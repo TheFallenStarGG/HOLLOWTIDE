@@ -304,7 +304,8 @@ public static class UiKit
     public static Button LinkBtn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, int fontSize = 46, TextAnchor align = TextAnchor.MiddleCenter, bool rule = true, FontRole role = FontRole.Italic)
     {
         var rt = RT(label + "Link", parent, anchor, pos, size);
-        Img(rt, White, new Color(1f, 1f, 1f, 0.003f), false, true);
+        var hit = Img(rt, White, new Color(1f, 1f, 1f, 0f), false, true);
+        hit.canvasRenderer.cullTransparentMesh = false;
         var t = Txt(rt, "Label", label, fontSize, align, Mid, Vector2.zero, size, false, false, role);
         t.color = Bone;
         if (rule)
