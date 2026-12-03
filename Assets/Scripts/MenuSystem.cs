@@ -22,7 +22,6 @@ public class MenuSystem : MonoBehaviour
     readonly Dictionary<string, Text> sliderLbl = new Dictionary<string, Text>();
     GameSettings.Slot selected;
     Slider scaleSlider;
-    Image glow;
     float glowT;
     CanvasGroup mainGroup;
     Text titleTxt;
@@ -73,8 +72,6 @@ public class MenuSystem : MonoBehaviour
         var side = UiKit.Stretch("SideShade", pg);
         side.anchorMax = new Vector2(0.62f, 1f);
         UiKit.Img(side, UiKit.SideFade, new Color(0f, 0f, 0f, 0.78f));
-        var g = UiKit.RT("Glow", pg, new Vector2(0f, 0.5f), new Vector2(560f, 60f), new Vector2(1300f, 800f));
-        glow = UiKit.Img(g, UiKit.Glow, new Color(0.25f, 0.55f, 0.55f, 0.10f));
 
         var L = new Vector2(0f, 0.5f);
         titleTxt = UiKit.Txt(pg, "TitleMain", "Hollowtide", 172, TextAnchor.MiddleLeft, L, new Vector2(660f, 140f), new Vector2(1100f, 220f), false, false, FontRole.Title);
@@ -342,11 +339,6 @@ public class MenuSystem : MonoBehaviour
             glowT += Time.unscaledDeltaTime;
             mainT += Time.unscaledDeltaTime;
             mainGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((mainT - 0.6f) / 1.8f));
-            if (glow != null)
-            {
-                float f = 0.08f + 0.04f * Mathf.PerlinNoise(glowT * 1.3f, 4f) + 0.02f * Mathf.Sin(glowT * 0.7f);
-                glow.color = new Color(0.25f, 0.55f, 0.55f, f);
-            }
             if (titleTxt != null)
             {
                 float fl = 0.93f + 0.07f * Mathf.PerlinNoise(glowT * 2.1f, 9f);
