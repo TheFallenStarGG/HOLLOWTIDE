@@ -24,6 +24,7 @@ public static class BuildScript
             PrepareAssets();
             ConfigurePlayer();
             ApplyIcon();
+            ApplySigning();
             KeepFogVariants();
 
             string outDir = GetArg("-customBuildPath") ?? "build/Android";
@@ -305,6 +306,36 @@ public static class BuildScript
         {
             Debug.LogWarning("ICON: failed (" + e.Message + "), using Unity's default icon.");
         }
+    }
+
+    // ------------------------------------------------------------------ signing
+    // Same scheme as HAIRTRIGGER: the workflow's "Prepare signing" step writes the password from the
+    // ANDROID_KEYSTORE_PASSWORD secret to signing/keystore-pass.txt, this reads it, and the workflow deletes it afterwards.
+    // game-ci's androidKeystore* inputs are ignored when a custom buildMethod is used, which is why they are not used.
+    static void ApplySigning()
+    {
+        string root = Directory.GetParent(Application.dataPath).FullName;
+        string keystore = Path.Combine(root, "signing", "hollowtide.keystore");
+        string passFile = Path.Combine(root, "signing", "keystore-pass.txt");
+
+        if (!File.Exists(keystore))
+        {
+            Debug.LogWarning("SIGNING: signing/hollowtide.keystore not found, so this APK is signed with a temporary debug key and the next update will need an uninstall first.");
+            return;
+        }
+        if (!File.Exists(passFile))
+            throw new Exception("SIGNING: keystore found but signing/keystore-pass.txt is missing. The 'Prepare signing' workflow step must run before the build.");
+
+        string pass = File.ReadAllText(passFile).Trim();
+        if (pass.Length == 0)
+            throw new Exception("SIGNING: signing/keystore-pass.txt is empty. Check the ANDROID_KEYSTORE_PASSWORD secret.");
+
+        PlayerSettings.Android.useCustomKeystore = true;
+        PlayerSettings.Android.keystoreName = keystore;
+        PlayerSettings.Android.keystorePass = pass;
+        PlayerSettings.Android.keyaliasName = "hollowtide";
+        PlayerSettings.Android.keyaliasPass = pass;
+        Debug.Log("SIGNING: using " + keystore + " (alias hollowtide).");
     }
 
     // ------------------------------------------------------------------ player settings
