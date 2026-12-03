@@ -3,8 +3,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Title screen, pause menu, settings, touch-layout editor, journal, note reader and the end-of-level screen.
-// The title is deliberately different from the old game: no big framed panel, just the title floating over the fog.
+// Title screen, pause menu, settings, touch-layout editor, journal, note reader and the end screen.
+// The title is deliberately plain: no framed panel, just the name set in old printed type on the left,
+// over the fog and a dark side fade, like a book cover.
 public class MenuSystem : MonoBehaviour
 {
     public enum Page { None, Main, Pause, Settings, Layout, Journal, Reader, Results }
@@ -26,6 +27,9 @@ public class MenuSystem : MonoBehaviour
     Slider scaleSlider;
     Image glow;
     float glowT;
+    CanvasGroup mainGroup;
+    Text titleTxt;
+    float mainT;
 
     public static MenuSystem Create(Transform parent)
     {
@@ -64,29 +68,39 @@ public class MenuSystem : MonoBehaviour
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
     // ------------------------------------------------------------ main (title)
+    // Everything hangs off a 110px left margin. Anchors are the left edge, so a box of width W is centred at 110 + W/2.
     void BuildMain()
     {
         var pg = NewPage(Page.Main).transform;
-        UiKit.Img(UiKit.Stretch("Vig", pg), UiKit.Vignette, new Color(0f, 0f, 0f, 0.9f));
-        var top = UiKit.RT("TopShade", pg, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(2200f, 420f));
-        top.pivot = new Vector2(0.5f, 1f);
-        UiKit.Img(top, UiKit.White, new Color(0f, 0f, 0f, 0.35f));
-        var g = UiKit.RT("Glow", pg, Mid, new Vector2(0f, 170f), new Vector2(1500f, 700f));
+        mainGroup = pg.gameObject.AddComponent<CanvasGroup>();
+
+        UiKit.Img(UiKit.Stretch("Vig", pg), UiKit.Vignette, new Color(0f, 0f, 0f, 0.85f));
+        var side = UiKit.Stretch("SideShade", pg);
+        side.anchorMax = new Vector2(0.62f, 1f);
+        UiKit.Img(side, UiKit.SideFade, new Color(0f, 0f, 0f, 0.78f));
+        var g = UiKit.RT("Glow", pg, new Vector2(0f, 0.5f), new Vector2(560f, 60f), new Vector2(1300f, 800f));
         glow = UiKit.Img(g, UiKit.Glow, new Color(0.25f, 0.55f, 0.55f, 0.10f));
 
-        var t = UiKit.Txt(pg, "Title", "H O L L O W    T I D E", 112, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 200f), new Vector2(1800f, 160f), false);
-        t.color = UiKit.Bone;
-        var rule = UiKit.RT("Rule", pg, Mid, new Vector2(0f, 118f), new Vector2(620f, 2f));
-        UiKit.Img(rule, UiKit.White, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.55f));
-        var sub = UiKit.Txt(pg, "Sub", "LEVEL ONE     GULL'S END LIGHT", 32, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 72f), new Vector2(1400f, 50f), false);
-        sub.color = UiKit.Accent;
+        var L = new Vector2(0f, 0.5f);
+        titleTxt = UiKit.Txt(pg, "TitleMain", "Hollowtide", 172, TextAnchor.MiddleLeft, L, new Vector2(660f, 140f), new Vector2(1100f, 220f), false, false, FontRole.Title);
+        titleTxt.color = UiKit.Bone;
+        var tsh = titleTxt.GetComponent<Shadow>();
+        tsh.effectDistance = new Vector2(4f, -4f);
+        tsh.effectColor = new Color(0f, 0f, 0f, 0.85f);
 
-        UiKit.LinkBtn(pg, "BEGIN", Mid, new Vector2(0f, -70f), new Vector2(520f, 90f), () => GameManager.I.StartGame());
-        UiKit.LinkBtn(pg, "SETTINGS", Mid, new Vector2(0f, -170f), new Vector2(520f, 90f), () => { settingsReturn = Page.Main; Show(Page.Settings); });
-        UiKit.LinkBtn(pg, "QUIT", Mid, new Vector2(0f, -270f), new Vector2(520f, 90f), () => Application.Quit());
+        var sub = UiKit.Txt(pg, "Sub", "Gull's End Light", 44, TextAnchor.MiddleLeft, L, new Vector2(666f, 24f), new Vector2(1100f, 60f), false, false, FontRole.Italic);
+        sub.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.6f);
 
-        var hint = UiKit.Txt(pg, "Hint", "HEADPHONES RECOMMENDED     BEST PLAYED IN THE DARK", 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400f, 40f), false);
-        hint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.5f);
+        var menuSize = new Vector2(520f, 84f);
+        UiKit.LinkBtn(pg, "Begin", L, new Vector2(370f, -110f), menuSize, () => GameManager.I.StartGame(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        UiKit.LinkBtn(pg, "Settings", L, new Vector2(370f, -200f), menuSize, () => { settingsReturn = Page.Main; Show(Page.Settings); }, 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        UiKit.LinkBtn(pg, "Quit", L, new Vector2(370f, -290f), menuSize, () => Application.Quit(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+
+        var hint = UiKit.Txt(pg, "Hint", "Headphones recommended. Best played in the dark.", 24, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(610f, 60f), new Vector2(1000f, 36f), false, false, FontRole.Ui);
+        hint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
+
+        var ver = UiKit.Txt(pg, "Version", "v" + Application.version, 22, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-260f, 60f), new Vector2(300f, 36f), false, false, FontRole.Ui);
+        ver.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.35f);
     }
 
     // ------------------------------------------------------------ pause
@@ -100,7 +114,7 @@ public class MenuSystem : MonoBehaviour
         UiKit.Btn(p, "RESUME", Mid, new Vector2(0f, 210f), new Vector2(480f, 96f), true, () => Show(Page.None));
         UiKit.Btn(p, "JOURNAL", Mid, new Vector2(0f, 100f), new Vector2(480f, 96f), false, () => { journalReturn = Page.Pause; Show(Page.Journal); });
         UiKit.Btn(p, "SETTINGS", Mid, new Vector2(0f, -10f), new Vector2(480f, 96f), false, () => { settingsReturn = Page.Pause; Show(Page.Settings); });
-        UiKit.Btn(p, "RESTART LEVEL", Mid, new Vector2(0f, -120f), new Vector2(480f, 96f), false, () => { Show(Page.None); GameManager.I.RestartLevel(); });
+        UiKit.Btn(p, "RESTART", Mid, new Vector2(0f, -120f), new Vector2(480f, 96f), false, () => { Show(Page.None); GameManager.I.RestartLevel(); });
         UiKit.Btn(p, "MAIN MENU", Mid, new Vector2(0f, -230f), new Vector2(480f, 96f), false, () => GameManager.I.ToTitle());
         var tip = UiKit.Txt(p, "Tip", "The island does not wait.", 26, TextAnchor.MiddleCenter, Mid, new Vector2(0f, -350f), new Vector2(560f, 40f), false);
         tip.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
@@ -246,10 +260,25 @@ public class MenuSystem : MonoBehaviour
         UiKit.Btn(p, "CLOSE", Mid, new Vector2(0f, -370f), new Vector2(400f, 86f), true, () => Back());
     }
 
+    // The body of each note is set in the kind of writing it is: typed, handwritten, printed, a child's crayon.
+    static FontRole NoteRole(string id)
+    {
+        switch (id)
+        {
+            case "notice": case "sign": return FontRole.Title;        // printed notices
+            case "hymn": return FontRole.Italic;                      // printed verse
+            case "gatelog": case "tide": case "mantle": case "boatlog": return FontRole.Typewriter;
+            case "diary": case "bell": case "base": case "last": return FontRole.Hand;
+            case "drawing": return FontRole.Child;
+            default: return FontRole.Typewriter;
+        }
+    }
+
     public void ShowReader(NoteData n, Page returnTo)
     {
         readerReturn = returnTo;
         readerTitle.text = n.Title;
+        UiKit.SetRole(readerBody, NoteRole(n.Id), 36);
         readerBody.text = n.Body;
         Show(Page.Reader);
     }
@@ -260,7 +289,7 @@ public class MenuSystem : MonoBehaviour
         var pg = NewPage(Page.Results).transform;
         UiKit.Img(UiKit.Stretch("Dim", pg), UiKit.White, new Color(0f, 0f, 0.01f, 0.8f), false, true);
         var p = UiKit.Panel(pg, "Panel", new Vector2(1100f, 800f));
-        var kicker = UiKit.Txt(p, "Kicker", "LEVEL ONE COMPLETE", 34, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 310f), new Vector2(900f, 50f), false);
+        var kicker = UiKit.Txt(p, "Kicker", "GULL'S END", 34, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 310f), new Vector2(900f, 50f), false);
         kicker.color = UiKit.Accent;
         resultsTitle = UiKit.Txt(p, "Title", "", 72, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 220f), new Vector2(1000f, 100f), false);
         resultsBody = UiKit.Txt(p, "Body", "", 34, TextAnchor.UpperCenter, Mid, new Vector2(0f, 30f), new Vector2(900f, 340f), false, true);
@@ -280,9 +309,9 @@ public class MenuSystem : MonoBehaviour
         var rt = UiKit.Stretch("Loading", root);
         loading = rt.gameObject;
         UiKit.Img(rt, UiKit.White, new Color(0f, 0f, 0f, 1f), false, true);
-        var t = UiKit.Txt(rt, "T", "H O L L O W    T I D E", 80, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 40f), new Vector2(1600f, 120f), false);
+        var t = UiKit.Txt(rt, "T", "Hollowtide", 96, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 40f), new Vector2(1600f, 140f), false, false, FontRole.Title);
         t.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.85f);
-        loadingTxt = UiKit.Txt(rt, "S", "", 30, TextAnchor.MiddleCenter, Mid, new Vector2(0f, -50f), new Vector2(1200f, 50f), false);
+        loadingTxt = UiKit.Txt(rt, "S", "", 34, TextAnchor.MiddleCenter, Mid, new Vector2(0f, -60f), new Vector2(1200f, 50f), false, false, FontRole.Italic);
         loadingTxt.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.8f);
     }
 
@@ -298,6 +327,7 @@ public class MenuSystem : MonoBehaviour
         Page old = page;
         foreach (var kv in pages) kv.Value.SetActive(false);
         page = p;
+        if (p == Page.Main) { mainT = 0f; mainGroup.alpha = 0f; }
         if (p != Page.None) pages[p].SetActive(true);
         if (p == Page.Journal) RefreshJournal();
         if (p == Page.Settings) RefreshSettings();
@@ -321,11 +351,23 @@ public class MenuSystem : MonoBehaviour
 
     void Update()
     {
-        if (page == Page.Main && glow != null)
+        if (page == Page.Main)
         {
             glowT += Time.unscaledDeltaTime;
-            float f = 0.08f + 0.04f * Mathf.PerlinNoise(glowT * 1.3f, 4f) + 0.02f * Mathf.Sin(glowT * 0.7f);
-            glow.color = new Color(0.25f, 0.55f, 0.55f, f);
+            mainT += Time.unscaledDeltaTime;
+            // the whole title block fades in slowly after the screen comes up from black
+            mainGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((mainT - 0.6f) / 1.8f));
+            if (glow != null)
+            {
+                float f = 0.08f + 0.04f * Mathf.PerlinNoise(glowT * 1.3f, 4f) + 0.02f * Mathf.Sin(glowT * 0.7f);
+                glow.color = new Color(0.25f, 0.55f, 0.55f, f);
+            }
+            if (titleTxt != null)
+            {
+                // faint lamplight wobble on the title
+                float fl = 0.93f + 0.07f * Mathf.PerlinNoise(glowT * 2.1f, 9f);
+                titleTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, fl);
+            }
         }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
