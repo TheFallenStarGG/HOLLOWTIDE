@@ -1,0 +1,14 @@
+# One asset pack per line:   name|direct download URL|optional fallback URL|optional fallback URL ...
+# Lines starting with # are ignored. Each pack lands in Assets/Resources/Downloaded/<n>/ during CI
+# (never committed: it is in .gitignore). The first URL that works wins; a pack that fails to download
+# is skipped with a warning and the game keeps its built-in procedural texture for that surface.
+#
+# The pack NAMES below are what the game code looks for (Surfaces.cs), so don't rename them:
+#   tex-rock   -> cliff / boulder surfaces      (ambientCG Rock030, CC0)
+#   tex-stone  -> walls, graves, lighthouse base (ambientCG PavingStones137, CC0)
+#
+# Add more by adding a line here AND a kind->pack mapping in Surfaces.PackFor().
+# All of these are CC0 (public domain): no credits required.
+
+tex-rock|https://ambientcg.com/get?file=Rock030_1K-JPG.zip
+tex-stone|https://ambientcg.com/get?file=PavingStones137_1K-JPG.zip

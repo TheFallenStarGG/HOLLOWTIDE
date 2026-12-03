@@ -1,0 +1,124 @@
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+// Saved player settings + touch-control layout. Everything persists in PlayerPrefs.
+public static class GameSettings
+{
+    public enum Anchor { BL, BR, TR }
+
+    public class Slot
+    {
+        public string Id, Name;
+        public Anchor Anchor;
+        public Vector2 DefPos, Pos;   // canvas units (1920x1080 reference), measured from the anchor corner
+        public float Size, Scale = 1f;
+    }
+
+    public static readonly Slot[] Slots =
+    {
+        Make("joy",      "MOVE",     Anchor.BL,  330f,  290f, 300f),
+        Make("interact", "INTERACT", Anchor.BR, -250f,  300f, 230f),
+        Make("lantern",  "LANTERN",  Anchor.BR, -540f,  170f, 160f),
+        Make("run",      "RUN",      Anchor.BR, -230f,  570f, 130f),
+        Make("journal",  "JOURNAL",  Anchor.TR, -200f,  -60f,  84f),
+        Make("pause",    "PAUSE",    Anchor.TR,  -70f,  -60f,  84f),
+    };
+
+    public static float Sensitivity = 1f;    // multiplies PlayerController.LookSensitivity
+    public static float Opacity = 0.85f;     // touch button opacity
+    public static float Volume = 1f;
+    public static float Brightness = 1f;     // 0.6 .. 1.8, raises the whole image (post exposure)
+    public static bool ShowFps = false;
+    public static bool Hints = true;         // objective hints at the top of the screen
+    public static bool Grain = true;         // film grain + chromatic aberration
+    public static int Quality = 1;           // 0 low, 1 medium, 2 high
+
+    static Slot Make(string id, string name, Anchor a, float x, float y, float size)
+    {
+        return new Slot { Id = id, Name = name, Anchor = a, DefPos = new Vector2(x, y), Pos = new Vector2(x, y), Size = size };
+    }
+
+    static GameSettings() { Load(); }
+
+    public static Vector2 AnchorVec(Anchor a)
+    {
+        switch (a)
+        {
+            case Anchor.BR: return new Vector2(1f, 0f);
+            case Anchor.TR: return new Vector2(1f, 1f);
+            default: return Vector2.zero;
+        }
+    }
+
+    public static Slot Get(string id)
+    {
+        foreach (var s in Slots) if (s.Id == id) return s;
+        return null;
+    }
+
+    public static string QualityName { get { return Quality == 0 ? "LOW" : (Quality == 1 ? "MEDIUM" : "HIGH"); } }
+
+    public static void Apply()
+    {
+        AudioListener.volume = Volume;
+        var rp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (rp != null)
+        {
+            rp.shadowDistance = Quality == 0 ? 22f : (Quality == 1 ? 36f : 55f);
+            rp.msaaSampleCount = Quality == 0 ? 1 : (Quality == 1 ? 2 : 4);
+            rp.renderScale = Quality == 0 ? 0.8f : 1f;
+        }
+    }
+
+    public static void Load()
+    {
+        Sensitivity = PlayerPrefs.GetFloat("HT2_sens", 1f);
+        Opacity = PlayerPrefs.GetFloat("HT2_opac", 0.85f);
+        Volume = PlayerPrefs.GetFloat("HT2_vol", 1f);
+        Brightness = PlayerPrefs.GetFloat("HT2_bright", 1f);
+        ShowFps = PlayerPrefs.GetInt("HT2_fps", 0) == 1;
+        Hints = PlayerPrefs.GetInt("HT2_hints", 1) == 1;
+        Grain = PlayerPrefs.GetInt("HT2_grain", 1) == 1;
+        Quality = Mathf.Clamp(PlayerPrefs.GetInt("HT2_quality", 1), 0, 2);
+        foreach (var s in Slots)
+        {
+            string v = PlayerPrefs.GetString("HT2_L_" + s.Id, "");
+            if (string.IsNullOrEmpty(v)) continue;
+            var p = v.Split(',');
+            float x, y, sc;
+            if (p.Length == 3
+                && float.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out x)
+                && float.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out y)
+                && float.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out sc))
+            {
+                s.Pos = new Vector2(x, y);
+                s.Scale = Mathf.Clamp(sc, 0.6f, 1.6f);
+            }
+        }
+    }
+
+    public static void Save()
+    {
+        PlayerPrefs.SetFloat("HT2_sens", Sensitivity);
+        PlayerPrefs.SetFloat("HT2_opac", Opacity);
+        PlayerPrefs.SetFloat("HT2_vol", Volume);
+        PlayerPrefs.SetFloat("HT2_bright", Brightness);
+        PlayerPrefs.SetInt("HT2_fps", ShowFps ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_hints", Hints ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_grain", Grain ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_quality", Quality);
+        foreach (var s in Slots)
+            PlayerPrefs.SetString("HT2_L_" + s.Id,
+                s.Pos.x.ToString("0.#", CultureInfo.InvariantCulture) + "," +
+                s.Pos.y.ToString("0.#", CultureInfo.InvariantCulture) + "," +
+                s.Scale.ToString("0.##", CultureInfo.InvariantCulture));
+        PlayerPrefs.Save();
+    }
+
+    public static void ResetLayout()
+    {
+        foreach (var s in Slots) { s.Pos = s.DefPos; s.Scale = 1f; }
+    }
+}
