@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The three buildings with puzzles in them: the chapel (candles, bell tower), the keeper's cottage, the boathouse.
 public static partial class World
 {
     static IEnumerator KnockSeq(Vector3 p, int n, float gap)
@@ -14,7 +13,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ chapel
     static CandleStand MakeCandleStand(Transform g, Vector3 pos, int index, CandlePuzzle puzzle)
     {
         Cyl(g, pos + new Vector3(0f, 0.03f, 0f), 0.18f, 0.06f, mIron);
@@ -36,7 +34,6 @@ public static partial class World
         return cs;
     }
 
-    // something each of the four dead left behind
     static void MakeRelic(Transform g, int who, Vector3 pos)
     {
         if (who == 0)
@@ -87,7 +84,6 @@ public static partial class World
         var floor = Box(g, new Vector3(31.5f, y0 + 0.05f, 57f), new Vector3(11f, 0.1f, 7f), mStoneDark, true); Tag(floor, "stone");
         MeshObj(g, MeshKit.Gable(8.2f, 2.8f, 12.2f), new Vector3(31.5f, y0 + wh, 57f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
 
-        // pews
         for (int r = 0; r < 4; r++)
             foreach (float z in new[] { 55.25f, 59.1f })
             {
@@ -99,7 +95,6 @@ public static partial class World
             }
         MakeFlask(g, new Vector3(29.9f, y0 + 0.49f, 59.1f));
 
-        // altar, cross, lectern with the hymn page
         Box(g, new Vector3(36.3f, y0 + 0.55f, 57f), new Vector3(1.0f, 1.1f, 2.4f), mStone, true);
         Box(g, new Vector3(36.3f, y0 + 1.12f, 57f), new Vector3(0.9f, 0.03f, 2.3f), mCloth, false);
         Box(g, new Vector3(36.3f, y0 + 1.6f, 57f), new Vector3(0.08f, 0.9f, 0.08f), mWoodDark, false);
@@ -108,7 +103,6 @@ public static partial class World
         Box(g, new Vector3(35.2f, y0 + 1.25f, 55.2f), new Vector3(0.42f, 0.05f, 0.55f), mWoodDark, false).transform.rotation = Quaternion.Euler(0f, 0f, 22f);
         MakeNote(g, "hymn", new Vector3(35.2f, y0 + 1.3f, 55.2f), 90f, 0f).transform.rotation = Quaternion.Euler(0f, 90f, 22f);
 
-        // candle puzzle: four stands, each with a relic. Order is on the hymn page: Captain, Widow, Child, Hound.
         var pg = new GameObject("CandlePuzzle"); pg.transform.SetParent(g, false);
         var puzzle = pg.AddComponent<CandlePuzzle>();
         float[] zs = { 54.7f, 56.2f, 57.8f, 59.3f };
@@ -121,7 +115,6 @@ public static partial class World
         }
         puzzle.stands = stands; puzzle.order = new[] { 0, 1, 2, 3 };
 
-        // offertory box by the door: the cottage key is inside, but the lid won't open until the candles are right
         Box(g, new Vector3(27.4f, y0 + 0.35f, 59.6f), new Vector3(0.7f, 0.5f, 0.45f), mWoodDark, true);
         var lid = Grp("Lid", g); lid.position = new Vector3(27.4f, y0 + 0.6f, 59.825f);
         Box(lid, new Vector3(0f, 0.03f, -0.225f), new Vector3(0.72f, 0.06f, 0.47f), mWoodMid, false);
@@ -130,7 +123,6 @@ public static partial class World
         key.gameObject.SetActive(false);
         puzzle.lid = lid; puzzle.keyItem = key.gameObject;
 
-        // bell tower
         float tt = 9.5f;
         Vector3 tsw = new Vector3(37f, y0, 55f), tse = new Vector3(41f, y0, 55f), tne = new Vector3(41f, y0, 59f), tnw = new Vector3(37f, y0, 59f);
         Op louver = new Op(1.2f, 2.8f, 7.0f, 9.0f);
@@ -172,7 +164,6 @@ public static partial class World
         cl.dest = dest; cl.destYaw = yaw; cl.prompt = label;
     }
 
-    // ------------------------------------------------------------------ keeper's cottage
     static void BuildCottage()
     {
         var g = Grp("Cottage", Root);
@@ -196,7 +187,6 @@ public static partial class World
         MakeDoor(g, new Vector3(-28f, y0, 59.3f), Vector3.forward, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(-30f, y0, 60f));
         var floor = Box(g, new Vector3(-28f, y0 + 0.05f, 60f), new Vector3(9f, 0.1f, 8f), mFloorWood, true); Tag(floor, "wood");
 
-        // ceiling / attic floor with a hatch
         float cy = y0 + 2.9f;
         foreach (var c in new[] { new Vector4(-30.6f, 60f, 3.8f, 8f), new Vector4(-25.4f, 60f, 3.8f, 8f), new Vector4(-28f, 61.05f, 1.4f, 5.9f), new Vector4(-28f, 56.45f, 1.4f, 0.9f) })
         {
@@ -205,14 +195,12 @@ public static partial class World
         MeshObj(g, MeshKit.Gable(10.2f, 2.6f, 9f), new Vector3(-28f, y0 + wh, 60f), Quaternion.identity, Vector3.one, mRoof, true);
         Box(g, new Vector3(-24.5f, y0 + 4f, 62f), new Vector3(0.7f, 3.0f, 0.7f), mStone, false);
 
-        // hatch ladder
         Box(g, new Vector3(-28.4f, y0 + 1.5f, 57.0f), new Vector3(0.05f, 3.0f, 0.05f), mWoodMid, false);
         Box(g, new Vector3(-27.6f, y0 + 1.5f, 57.0f), new Vector3(0.05f, 3.0f, 0.05f), mWoodMid, false);
         for (float ly = 0.3f; ly < 3.0f; ly += 0.33f) Box(g, new Vector3(-28f, y0 + ly, 57.0f), new Vector3(0.8f, 0.04f, 0.04f), mWoodMid, false);
         MakeClimb(g, new Vector3(-28f, y0 + 1.2f, 56.6f), new Vector3(1.2f, 2.4f, 0.7f), new Vector3(-28f, y0 + 3.05f, 60.4f), 0f, "CLIMB UP");
         MakeClimb(g, new Vector3(-28f, y0 + 3.7f, 58.6f), new Vector3(1.2f, 1.4f, 0.6f), new Vector3(-26.4f, y0 + 0.15f, 58.4f), 90f, "CLIMB DOWN");
 
-        // ---- kitchen
         var table = Box(g, new Vector3(-26.2f, y0 + 0.75f, 60.9f), new Vector3(1.3f, 0.06f, 0.9f), mWoodMid, true);
         foreach (var lx in new[] { -26.75f, -25.65f }) foreach (var lz in new[] { 60.55f, 61.25f })
             Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.07f, 0.72f, 0.07f), mWoodDark, false);
@@ -245,7 +233,6 @@ public static partial class World
         wl.type = LightType.Point; wl.range = 6.5f; wl.intensity = 1.3f; wl.color = new Color(1f, 0.62f, 0.3f);
         var wf = wl.gameObject.AddComponent<Flicker>(); wf.target = wl; wf.baseIntensity = 1.3f; wf.amount = 0.12f; wf.speed = 2.5f;
 
-        // ---- child's room
         Box(g, new Vector3(-31.85f, y0 + 0.25f, 57.2f), new Vector3(1.0f, 0.3f, 2.0f), mWoodDark, true);
         Box(g, new Vector3(-31.85f, y0 + 0.46f, 57.2f), new Vector3(0.9f, 0.12f, 1.9f), mBlanket, false);
         Box(g, new Vector3(-31.85f, y0 + 0.57f, 56.5f), new Vector3(0.6f, 0.1f, 0.35f), mBone, false);
@@ -260,7 +247,6 @@ public static partial class World
         var rocker = horse.gameObject.AddComponent<Rocker>();
         WallNote(g, "drawing", new Vector3(-31.8f, y0 + 1.4f, 63.83f), Vector3.back);
 
-        // wet footprints from the front door to the bed
         var trail = new GameObject("Footprints").AddComponent<FootprintTrail>();
         trail.transform.SetParent(g, false);
         Vector3[] pts = { new Vector3(-24.2f, 0f, 60.0f), new Vector3(-28.0f, 0f, 59.8f), new Vector3(-31.0f, 0f, 58.0f) };
@@ -286,7 +272,6 @@ public static partial class World
         trail.prints = prints.ToArray();
         foreach (var pt in prints) pt.gameObject.SetActive(false);
 
-        // ---- attic
         float ay = y0 + 3.0f;
         Box(g, new Vector3(-28f, ay + 0.25f, 62.8f), new Vector3(0.9f, 0.5f, 0.5f), mWoodMid, true);
         Box(g, new Vector3(-28f, ay + 0.52f, 62.55f), new Vector3(0.92f, 0.04f, 0.3f), mWoodDark, false);
@@ -294,7 +279,6 @@ public static partial class World
         MakeNote(g, "mantle", new Vector3(-27.2f, ay + 0.03f, 62.4f), 10f);
         Box(g, new Vector3(-29.0f, ay + 0.3f, 62.6f), new Vector3(0.6f, 0.6f, 0.6f), mWoodPale, true);
         Box(g, new Vector3(-27.0f, ay + 0.2f, 61.5f), new Vector3(0.5f, 0.4f, 0.4f), mWoodPale, true);
-        // a dressmaker's form, standing in the dust with its back to the hatch
         var man = Grp("Mannequin", g); man.position = new Vector3(-29.0f, ay, 61.2f); man.rotation = Quaternion.Euler(0f, 195f, 0f);
         var mm = Surfaces.Cloth(new Color(0.5f, 0.45f, 0.38f));
         Cyl(man, new Vector3(0f, 0.55f, 0f), 0.03f, 1.1f, mIron);
@@ -305,7 +289,6 @@ public static partial class World
         MakeLampPost(g, Ground(-21.3f, 63.4f), true, Ground(-21.6f, 61.3f, 0.05f), 270f);
         MakeFlask(g, Ground(-33.5f, 57.2f, 0.02f));
 
-        // zones: the room and attic add dread, the kitchen sets up the chair event
         Vector3 tablePos = new Vector3(-26.2f, y0 + 0.8f, 60.9f);
         bool turned = false;
         AddZone("kitchen", new Vector3(-25.75f, y0 + 1.5f, 60f), new Vector3(4.4f, 3f, 7.8f), 0.04f, null, () =>
@@ -322,7 +305,6 @@ public static partial class World
         AddZone("attic", new Vector3(-28f, ay + 1.2f, 60f), new Vector3(8f, 2.5f, 8f), 0.35f);
     }
 
-    // ------------------------------------------------------------------ boathouse
     static void BuildBoathouse()
     {
         var g = Grp("Boathouse", Root);
@@ -335,21 +317,18 @@ public static partial class World
         Window(g, ne, nw, 3.0f, 4.2f, 1.4f, 2.4f, mWoodMid);
         Wall(g, nw, sw, wh, th, mWoodDark, new Op(2.0f, 5.0f, 0f, 2.9f));
         MakeDoor(g, new Vector3(-33.5f, y0, 21.4f), Vector3.forward, 1.2f, 2.4f, mWoodMid, null, "", new Vector3(-38f, y0, 22f));
-        // the big sea doors, shut and swollen
         Box(g, new Vector3(-42.5f, y0 + 1.45f, 22.75f), new Vector3(0.14f, 2.9f, 1.5f), mWoodMid, true);
         Box(g, new Vector3(-42.5f, y0 + 1.45f, 21.25f), new Vector3(0.14f, 2.9f, 1.5f), mWoodMid, true);
         Box(g, new Vector3(-42.42f, y0 + 1.45f, 22.0f), new Vector3(0.05f, 2.9f, 0.04f), mBlack, false);
         var floor = Box(g, new Vector3(-38f, y0 + 0.05f, 22f), new Vector3(9f, 0.1f, 7f), mFloorWood, true); Tag(floor, "wood");
         MeshObj(g, MeshKit.Gable(7.9f, 1.7f, 10.0f), new Vector3(-38f, y0 + wh, 22f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
 
-        // a rowing boat on trestles
         MakeBoat(g, new Vector3(-38f, y0 + 0.85f, 21.8f), 90f, 0f);
         Box(g, new Vector3(-39.3f, y0 + 0.4f, 21.8f), new Vector3(0.15f, 0.8f, 1.2f), mWoodDark, false);
         Box(g, new Vector3(-36.7f, y0 + 0.4f, 21.8f), new Vector3(0.15f, 0.8f, 1.2f), mWoodDark, false);
         var bc = Box(g, new Vector3(-38f, y0 + 1.1f, 21.8f), new Vector3(3.4f, 0.9f, 1.4f), mWoodDark, true);
         bc.GetComponent<Renderer>().enabled = false;
 
-        // bench, shelf, oil can
         Box(g, new Vector3(-39f, y0 + 0.45f, 19.2f), new Vector3(2.4f, 0.9f, 0.7f), mWoodMid, true);
         MakeNote(g, "boatlog", new Vector3(-39.2f, y0 + 0.93f, 19.2f), -20f);
         Box(g, new Vector3(-38f, y0 + 1.3f, 25.2f), new Vector3(3.2f, 0.06f, 0.4f), mWoodDark, false);

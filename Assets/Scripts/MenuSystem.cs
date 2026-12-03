@@ -3,9 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Title screen, pause menu, settings, touch-layout editor, journal, note reader and the end screen.
-// The title is deliberately plain: no framed panel, just the name set in old printed type on the left,
-// over the fog and a dark side fade, like a book cover.
 public class MenuSystem : MonoBehaviour
 {
     public enum Page { None, Main, Pause, Settings, Layout, Journal, Reader, Results }
@@ -67,8 +64,6 @@ public class MenuSystem : MonoBehaviour
 
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
-    // ------------------------------------------------------------ main (title)
-    // Everything hangs off a 110px left margin. Anchors are the left edge, so a box of width W is centred at 110 + W/2.
     void BuildMain()
     {
         var pg = NewPage(Page.Main).transform;
@@ -103,7 +98,6 @@ public class MenuSystem : MonoBehaviour
         ver.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.35f);
     }
 
-    // ------------------------------------------------------------ pause
     void BuildPause()
     {
         var pg = NewPage(Page.Pause).transform;
@@ -120,7 +114,6 @@ public class MenuSystem : MonoBehaviour
         tip.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
     }
 
-    // ------------------------------------------------------------ settings
     void AddSlider(Transform p, string key, string label, float x, float y, float min, float max, float val, System.Func<float, string> fmt, System.Action<float> set)
     {
         var l = UiKit.Txt(p, key + "Lbl", label, 30, TextAnchor.MiddleLeft, Mid, new Vector2(x, y + 48f), new Vector2(620f, 44f));
@@ -164,7 +157,6 @@ public class MenuSystem : MonoBehaviour
         fpsLbl.text = "SHOW FPS:  " + (GameSettings.ShowFps ? "ON" : "OFF");
     }
 
-    // ------------------------------------------------------------ layout editor
     readonly Dictionary<string, RectTransform> proxies = new Dictionary<string, RectTransform>();
 
     void BuildLayout()
@@ -214,7 +206,6 @@ public class MenuSystem : MonoBehaviour
         if (scaleSlider != null) scaleSlider.SetValueWithoutNotify(s.Scale);
     }
 
-    // ------------------------------------------------------------ journal
     void BuildJournal()
     {
         var pg = NewPage(Page.Journal).transform;
@@ -247,7 +238,6 @@ public class MenuSystem : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------ reader
     void BuildReader()
     {
         var pg = NewPage(Page.Reader).transform;
@@ -260,13 +250,12 @@ public class MenuSystem : MonoBehaviour
         UiKit.Btn(p, "CLOSE", Mid, new Vector2(0f, -370f), new Vector2(400f, 86f), true, () => Back());
     }
 
-    // The body of each note is set in the kind of writing it is: typed, handwritten, printed, a child's crayon.
     static FontRole NoteRole(string id)
     {
         switch (id)
         {
-            case "notice": case "sign": return FontRole.Title;        // printed notices
-            case "hymn": return FontRole.Italic;                      // printed verse
+            case "notice": case "sign": return FontRole.Title;
+            case "hymn": return FontRole.Italic;
             case "gatelog": case "tide": case "mantle": case "boatlog": return FontRole.Typewriter;
             case "diary": case "bell": case "base": case "last": return FontRole.Hand;
             case "drawing": return FontRole.Child;
@@ -283,7 +272,6 @@ public class MenuSystem : MonoBehaviour
         Show(Page.Reader);
     }
 
-    // ------------------------------------------------------------ results
     void BuildResults()
     {
         var pg = NewPage(Page.Results).transform;
@@ -303,7 +291,6 @@ public class MenuSystem : MonoBehaviour
         Show(Page.Results);
     }
 
-    // ------------------------------------------------------------ loading
     void BuildLoading()
     {
         var rt = UiKit.Stretch("Loading", root);
@@ -321,7 +308,6 @@ public class MenuSystem : MonoBehaviour
         if (status != null) loadingTxt.text = status;
     }
 
-    // ------------------------------------------------------------ navigation
     public void Show(Page p)
     {
         Page old = page;
@@ -355,7 +341,6 @@ public class MenuSystem : MonoBehaviour
         {
             glowT += Time.unscaledDeltaTime;
             mainT += Time.unscaledDeltaTime;
-            // the whole title block fades in slowly after the screen comes up from black
             mainGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((mainT - 0.6f) / 1.8f));
             if (glow != null)
             {
@@ -364,7 +349,6 @@ public class MenuSystem : MonoBehaviour
             }
             if (titleTxt != null)
             {
-                // faint lamplight wobble on the title
                 float fl = 0.93f + 0.07f * Mathf.PerlinNoise(glowT * 2.1f, 9f);
                 titleTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, fl);
             }

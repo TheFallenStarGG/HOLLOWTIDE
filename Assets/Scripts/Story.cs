@@ -6,7 +6,6 @@ public class NoteData
     public NoteData(string id, string title, string body) { Id = id; Title = title; Body = body; }
 }
 
-// All readable text. Keep it short, specific, and quiet.
 public static class Story
 {
     public static readonly Dictionary<string, NoteData> Notes = new Dictionary<string, NoteData>();

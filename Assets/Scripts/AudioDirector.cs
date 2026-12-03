@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
 
-// Mixes the ambience (wind, sea, drones, pads), schedules slow random events (bells, creaks, whispers, knocks)
-// and owns a pool of one-shot sources. Everything reacts to two numbers: how enclosed the player is and how uneasy.
 public class AudioDirector : MonoBehaviour
 {
     public static AudioDirector I { get; private set; }
 
-    public float Unease;          // 0..1, set by GameManager
-    public float Intensity = 1f;  // overall ambience multiplier (menus 0.8, finale 0.5)
+    public float Unease;
+    public float Intensity = 1f;
     public float Indoor { get; private set; }
     public bool Ready { get; private set; }
 
@@ -41,7 +39,6 @@ public class AudioDirector : MonoBehaviour
 
     void Awake() { I = this; }
 
-    // builds the heavy loops over several frames so the title screen never hitches
     IEnumerator Preload()
     {
         yield return null;
@@ -75,7 +72,6 @@ public class AudioDirector : MonoBehaviour
         return s;
     }
 
-    // ------------------------------------------------------------------ one-shots
     public static void Play(string key, Vector3 pos, float vol = 1f, float pitch = 1f, float maxDist = 40f)
     {
         if (I == null) return;
@@ -98,13 +94,11 @@ public class AudioDirector : MonoBehaviour
         s.Play();
     }
 
-    // ------------------------------------------------------------------ mixing
     void Update()
     {
         if (!Ready || listener == null) return;
         float dt = Time.unscaledDeltaTime;
 
-        // how enclosed is the player? (a roof within a few metres)
         rayTimer -= dt;
         if (rayTimer <= 0f)
         {
@@ -128,7 +122,6 @@ public class AudioDirector : MonoBehaviour
         padOut.volume = 0.14f * (1f - Indoor) * k;
         padIn.volume = 0.16f * Indoor * k;
 
-        // heartbeat
         if (u > 0.5f)
         {
             heartTimer -= dt;
@@ -139,7 +132,6 @@ public class AudioDirector : MonoBehaviour
             }
         }
 
-        // slow random events
         eventTimer -= dt;
         if (eventTimer <= 0f)
         {
@@ -176,7 +168,6 @@ public class AudioDirector : MonoBehaviour
         }
     }
 
-    // three slow knocks from somewhere in the walls
     IEnumerator Knocks()
     {
         Vector3 p = Around(7f, 12f);

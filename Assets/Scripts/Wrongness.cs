@@ -1,11 +1,8 @@
 using System.Collections;
 using UnityEngine;
 
-// Small behaviours that make the island feel wrong without ever jumping out at the player.
-// The rule for every one of them: it only changes while the player is not looking.
 public static class LookCheck
 {
-    // is a world point on screen, close enough, and not hidden behind geometry?
     public static bool Seen(Camera cam, Vector3 p, float maxDist, Transform ignore = null)
     {
         if (cam == null) return false;
@@ -30,7 +27,6 @@ public class Billboard : MonoBehaviour
     }
 }
 
-// slow breathing glow (item glints, lamp halos)
 public class Pulse : MonoBehaviour
 {
     public float speed = 1.6f, min = 0.7f, max = 1.15f;
@@ -59,7 +55,6 @@ public class Flicker : MonoBehaviour
     }
 }
 
-// a still figure that only advances along its route while nobody is looking
 public class Watcher : MonoBehaviour
 {
     public Vector3[] points;
@@ -81,7 +76,6 @@ public class Watcher : MonoBehaviour
             if (dist < 11f) gm.player.AddUneaseRate(0.035f);
             return;
         }
-        // unseen: turn to face the player, and when it has been unseen long enough, step closer
         Vector3 to = cam.transform.position - pos; to.y = 0f;
         if (to.sqrMagnitude > 0.01f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Time.deltaTime * 1.5f);
@@ -100,7 +94,6 @@ public class Watcher : MonoBehaviour
     }
 }
 
-// chairs that are found facing the door
 public class ChairTurner : MonoBehaviour
 {
     public Transform[] chairs;
@@ -132,7 +125,6 @@ public class ChairTurner : MonoBehaviour
     }
 }
 
-// a door that eases itself shut once nobody is watching it
 public class DoorCloser : MonoBehaviour
 {
     public Door door;
@@ -151,7 +143,6 @@ public class DoorCloser : MonoBehaviour
     }
 }
 
-// rocking horse that only rocks while unseen
 public class Rocker : MonoBehaviour
 {
     public bool active;
@@ -168,7 +159,6 @@ public class Rocker : MonoBehaviour
     }
 }
 
-// wet footprints that appear one by one behind the player
 public class FootprintTrail : MonoBehaviour
 {
     public Transform[] prints;
@@ -191,7 +181,6 @@ public class FootprintTrail : MonoBehaviour
     }
 }
 
-// finale figure: rises out of the sea when the beam passes, turns to the tower and bows its head
 public class Drowned : MonoBehaviour
 {
     public Transform head;

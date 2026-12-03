@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Saved player settings + touch-control layout. Everything persists in PlayerPrefs.
 public static class GameSettings
 {
     public enum Anchor { BL, BR, TR }
@@ -12,7 +11,7 @@ public static class GameSettings
     {
         public string Id, Name;
         public Anchor Anchor;
-        public Vector2 DefPos, Pos;   // canvas units (1920x1080 reference), measured from the anchor corner
+        public Vector2 DefPos, Pos;
         public float Size, Scale = 1f;
     }
 
@@ -26,14 +25,14 @@ public static class GameSettings
         Make("pause",    "PAUSE",    Anchor.TR,  -70f,  -60f,  84f),
     };
 
-    public static float Sensitivity = 1f;    // multiplies PlayerController.LookSensitivity
-    public static float Opacity = 0.85f;     // touch button opacity
+    public static float Sensitivity = 1f;
+    public static float Opacity = 0.85f;
     public static float Volume = 1f;
-    public static float Brightness = 1f;     // 0.6 .. 1.8, raises the whole image (post exposure)
+    public static float Brightness = 1f;
     public static bool ShowFps = false;
-    public static bool Hints = true;         // objective hints at the top of the screen
-    public static bool Grain = true;         // film grain + chromatic aberration
-    public static int Quality = 1;           // 0 low, 1 medium, 2 high
+    public static bool Hints = true;
+    public static bool Grain = true;
+    public static int Quality = 1;
 
     static Slot Make(string id, string name, Anchor a, float x, float y, float size)
     {

@@ -3,9 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Shared UI look: generated sprites (no art files needed), icons drawn in code, and small widget builders.
-// HOLLOWTIDE palette: bone-white text, sea-glass teal accent, lantern amber only for flame things.
-// All text goes through Fonts (see Fonts.cs). Txt picks a role from the object's name unless you pass one.
 public static class UiKit
 {
     public static readonly Color Accent = new Color(0.48f, 0.83f, 0.78f, 1f);
@@ -14,7 +11,6 @@ public static class UiKit
     public static readonly Color PanelCol = new Color(0.025f, 0.04f, 0.05f, 0.95f);
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
-    // kept so any other script that still reads UiKit.Font gets the UI font instead of Arial
     public static Font Font { get { return Fonts.Get(FontRole.Ui); } }
 
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
@@ -33,7 +29,6 @@ public static class UiKit
     public static Sprite RRect(int r) { return Rounded(r, false, 0f); }
     public static Sprite RRectOutline(int r, float w) { return Rounded(r, true, w); }
 
-    // ------------------------------------------------------------ sprites
     static Sprite Finish(Color32[] px, int w, int h, Vector4 border, bool sliced)
     {
         var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
@@ -77,7 +72,6 @@ public static class UiKit
         return Finish(px, size, size, Vector4.zero, false);
     }
 
-    // soft radial glow, brightest in the middle (used for the flickering lantern light on the menu)
     static Sprite MakeGlow(int size)
     {
         var px = new Color32[size * size];
@@ -93,7 +87,6 @@ public static class UiKit
         return Finish(px, size, size, Vector4.zero, false);
     }
 
-    // horizontal gradient: opaque on the left edge, fading to nothing on the right (title screen shade)
     static Sprite MakeSideFade()
     {
         const int W = 128, H = 4;
@@ -108,7 +101,6 @@ public static class UiKit
         return Finish(px, W, H, Vector4.zero, false);
     }
 
-    // rounded rectangle, 9-sliced so it stretches to any size
     static Sprite Rounded(int r, bool outline, float w)
     {
         string key = (outline ? "o" : "f") + r + "_" + w;
@@ -132,8 +124,7 @@ public static class UiKit
         return s;
     }
 
-    // ------------------------------------------------------------ icons (drawn with distance functions)
-    const float PX = 64f;   // 128px icon spans -1..1
+    const float PX = 64f;
     static float Cov(float d, float w) { return Mathf.Clamp01((w - d) * PX + 0.5f); }
     static float Seg(Vector2 p, Vector2 a, Vector2 b)
     {
@@ -218,7 +209,6 @@ public static class UiKit
         return Mathf.Max(Line(p, 0.1f, V(-0.22f, -0.38f), V(-0.22f, 0.38f)), Line(p, 0.1f, V(0.22f, -0.38f), V(0.22f, 0.38f)));
     }
 
-    // ------------------------------------------------------------ widget builders
     public static RectTransform RT(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -249,8 +239,6 @@ public static class UiKit
         return img;
     }
 
-    // Which font a piece of text gets when the caller does not pass a role. HUD text is built in TouchControls
-    // under these object names, so captions, subtitles and toasts get their fonts without editing that file.
     static FontRole DefaultRole(string name, bool bold)
     {
         switch (name)
@@ -261,7 +249,6 @@ public static class UiKit
         }
     }
 
-    // sets the font for a role and scales the size so the different faces look evenly sized
     public static void SetRole(Text t, FontRole role, int baseSize)
     {
         t.font = Fonts.Get(role);
@@ -274,7 +261,7 @@ public static class UiKit
         var t = rt.gameObject.AddComponent<Text>();
         t.alignment = align; t.color = Bone; t.text = text;
         t.raycastTarget = false; t.supportRichText = true;
-        t.fontStyle = FontStyle.Normal;   // weight comes from the font itself, never faux-bold
+        t.fontStyle = FontStyle.Normal;
         SetRole(t, role ?? DefaultRole(name, bold), size);
         t.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -293,7 +280,6 @@ public static class UiKit
         return rt;
     }
 
-    // framed button (settings / pause / results)
     public static Button Btn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, bool primary, Action onClick, int fontSize = 40)
     {
         var rt = RT(label + "Btn", parent, anchor, pos, size);
@@ -315,8 +301,6 @@ public static class UiKit
         return b;
     }
 
-    // text-only menu entry for the title screen. The label itself dims when pressed.
-    // align = where the text sits in its box, rule = thin line under it, role = which font.
     public static Button LinkBtn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, int fontSize = 46, TextAnchor align = TextAnchor.MiddleCenter, bool rule = true, FontRole role = FontRole.Italic)
     {
         var rt = RT(label + "Link", parent, anchor, pos, size);
@@ -343,7 +327,7 @@ public static class UiKit
     public static Slider Sld(Transform parent, Vector2 pos, float width, float min, float max, float val, Action<float> onChange)
     {
         var rt = RT("Slider", parent, Mid, pos, new Vector2(width, 60f));
-        Img(rt, White, new Color(1f, 1f, 1f, 0.003f), false, true);   // invisible, makes the whole row tappable
+        Img(rt, White, new Color(1f, 1f, 1f, 0.003f), false, true);
         var track = RT("Track", rt, Mid, Vector2.zero, new Vector2(width, 12f));
         Img(track, RRect(6), new Color(1f, 1f, 1f, 0.14f), true);
         var fillArea = RT("FillArea", rt, Mid, Vector2.zero, new Vector2(width - 36f, 12f));
@@ -364,7 +348,6 @@ public static class UiKit
         return s;
     }
 
-    // round touch button: dark disc, bright rim, icon
     public static void BuildPad(RectTransform root, string id, bool raycast, out Image fill, out Image rim, out Image icon)
     {
         fill = Img(Stretch("Fill", root), Disc, new Color(0f, 0f, 0f, 0.42f), false, raycast);

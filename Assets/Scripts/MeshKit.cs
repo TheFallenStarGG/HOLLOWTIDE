@@ -2,11 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Procedural mesh builders: terrain, roofs, cones, rocks, grass, the lighthouse shell and light beams.
-// Unity front faces are clockwise; every face below is wound so cross(b-a, c-a) points outwards.
 public static class MeshKit
 {
-    // ------------------------------------------------------------------ small helpers
     class Buf
     {
         public readonly List<Vector3> V = new List<Vector3>();
@@ -15,7 +12,6 @@ public static class MeshKit
         public readonly List<Vector2> UV = new List<Vector2>();
         public readonly List<int> T = new List<int>();
 
-        // polygon fan with one flat normal (taken from the first three points)
         public void Face(Color col, params Vector3[] p)
         {
             Vector3 n = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized;
@@ -34,8 +30,6 @@ public static class MeshKit
         }
     }
 
-    // ------------------------------------------------------------------ terrain
-    // Height-field grid. H(x,z) gives the height, Col(x,z,h,normal) the sRGB vertex colour.
     public static Mesh Terrain(float x0, float x1, float z0, float z1, float step,
         System.Func<float, float, float> H, System.Func<float, float, float, Vector3, Color> Col)
     {
@@ -70,7 +64,6 @@ public static class MeshKit
         return m;
     }
 
-    // flat sea sheet cut into cells so per-pixel fog and lighting stay accurate far away
     public static Mesh Sheet(float half, int cells, float y)
     {
         int n = cells + 1;
@@ -97,8 +90,6 @@ public static class MeshKit
         return m;
     }
 
-    // ------------------------------------------------------------------ roofs and cones
-    // gable roof prism: base on y=0 (width w along X), ridge at y=h running along Z (length l), centred on x/z
     public static Mesh Gable(float w, float h, float l)
     {
         var b = new Buf();
@@ -111,7 +102,6 @@ public static class MeshKit
         return b.ToMesh("Gable");
     }
 
-    // cone with its base on y=0 and the apex at y=h
     public static Mesh Cone(float r, float h, int seg)
     {
         var b = new Buf();
@@ -130,7 +120,6 @@ public static class MeshKit
         return b.ToMesh("Cone");
     }
 
-    // glowing light cone along +Z: apex radius r0 at z=0, r1 at z=len. v runs 0..1 along the length.
     public static Mesh Beam(float len, float r0, float r1, int seg)
     {
         var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var nrm = new List<Vector3>(); var col = new List<Color>();
@@ -155,8 +144,6 @@ public static class MeshKit
         return m;
     }
 
-    // ------------------------------------------------------------------ rocks
-    // faceted boulder: noisy ellipsoid, flat shaded, with per-face colour variation (white * brightness)
     public static Mesh Rock(int seed, float flatten)
     {
         var rng = new System.Random(seed);
@@ -195,8 +182,6 @@ public static class MeshKit
         return b.ToMesh("Rock");
     }
 
-    // ------------------------------------------------------------------ grass
-    // Crossed blades as single triangles (double-sided material). Vertex alpha = wind sway mask (0 root, 1 tip).
     public static Mesh Tufts(List<Vector3> pos, Color rootCol, Color tipCol, int seed, float minH, float maxH)
     {
         var rng = new System.Random(seed);
@@ -228,11 +213,8 @@ public static class MeshKit
         return b.ToMesh("Tufts");
     }
 
-    // ------------------------------------------------------------------ lighthouse shell
     public struct Cut { public int Ring0, Ring1, Seg0, Seg1; public Cut(int r0, int r1, int s0, int s1) { Ring0 = r0; Ring1 = r1; Seg0 = s0; Seg1 = s1; } }
 
-    // Hollow tapered tower. Local +Z is the door side. One ring = 1 m of height. Cuts are rectangles of whole
-    // ring x segment cells left open (windows, door). Outer colours come from outerCol(ring).
     public static Mesh TowerShell(float r0, float r1, float thick, int rings, int segs, List<Cut> cuts,
         System.Func<int, Color> outerCol, Color innerCol)
     {
@@ -245,7 +227,7 @@ public static class MeshKit
         System.Func<int, float> R = r => Mathf.Lerp(r0, r1, r / (float)rings);
         System.Func<int, int, float, Vector3> P = (r, s, rad) =>
         {
-            float a = (s) * Mathf.PI * 2f / segs - Mathf.PI / segs;     // segment 0 is centred on +Z
+            float a = (s) * Mathf.PI * 2f / segs - Mathf.PI / segs;
             return new Vector3(Mathf.Sin(a) * rad, r, Mathf.Cos(a) * rad);
         };
         for (int r = 0; r < rings; r++)
@@ -254,20 +236,16 @@ public static class MeshKit
                 if (isCut(r, s)) continue;
                 float ro0 = R(r), ro1 = R(r + 1), ri0 = ro0 - thick, ri1 = ro1 - thick;
                 Color oc = outerCol(r).linear, ic = innerCol.linear;
-                // outer
                 Vector3 a = P(r, s, ro0), bb = P(r, s + 1, ro0), c = P(r + 1, s, ro1), d = P(r + 1, s + 1, ro1);
                 b.Face(oc, a, bb, c); b.Face(oc, bb, d, c);
-                // inner
                 Vector3 ia = P(r, s, ri0), ib = P(r, s + 1, ri0), icc = P(r + 1, s, ri1), id = P(r + 1, s + 1, ri1);
                 b.Face(ic, ia, icc, ib); b.Face(ic, ib, icc, id);
             }
-        // reveals around every cut
         foreach (var c in cuts)
         {
             Color rc = innerCol.linear * 0.8f; rc.a = 1f;
             for (int s = c.Seg0; s < c.Seg1; s++)
             {
-                // sill (bottom) and lintel (top)
                 float rb0 = R(c.Ring0), rb1 = R(c.Ring0) - thick, rt0 = R(c.Ring1), rt1 = R(c.Ring1) - thick;
                 b.Face(rc, P(c.Ring0, s, rb0), P(c.Ring0, s + 1, rb0), P(c.Ring0, s + 1, rb1), P(c.Ring0, s, rb1));
                 b.Face(rc, P(c.Ring1, s, rt1), P(c.Ring1, s + 1, rt1), P(c.Ring1, s + 1, rt0), P(c.Ring1, s, rt0));

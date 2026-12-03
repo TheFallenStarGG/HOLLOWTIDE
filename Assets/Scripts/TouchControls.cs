@@ -2,15 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// HUD + touch input. Multi-touch is handled directly from Input.touches:
-//   left side = floating joystick, right side = look, round pads = interact / lantern / run / journal / pause.
-// Static fields are what the player reads each frame.
 public class TouchControls : MonoBehaviour
 {
     public static TouchControls I;
     public static Vector2 Move;
-    public static Vector2 LookDelta;       // pixels this frame, cleared in LateUpdate
-    public static bool RunOn;              // run is a toggle
+    public static Vector2 LookDelta;
+    public static bool RunOn;
     public static bool InteractHeld;
     static bool interactDown, lanternDown;
 
@@ -61,7 +58,6 @@ public class TouchControls : MonoBehaviour
         return t;
     }
 
-    // ------------------------------------------------------------ build
     void Build()
     {
         canvas = gameObject.AddComponent<Canvas>();
@@ -81,7 +77,6 @@ public class TouchControls : MonoBehaviour
         hudGroup = UiKit.Stretch("Hud", root).gameObject;
         var hud = hudGroup.transform;
 
-        // joystick visuals (floating)
         joyBase = UiKit.RT("JoyBase", hud, Vector2.zero, Vector2.zero, new Vector2(230f, 230f));
         UiKit.Img(joyBase, UiKit.Ring, new Color(1f, 1f, 1f, 0.35f));
         joyKnob = UiKit.RT("JoyKnob", joyBase, mid, Vector2.zero, new Vector2(96f, 96f));
@@ -97,7 +92,6 @@ public class TouchControls : MonoBehaviour
             pads[s.Id] = p;
         }
 
-        // reticle, prompt, hold ring
         var dot = UiKit.RT("Dot", hud, mid, Vector2.zero, new Vector2(7f, 7f));
         reticleDot = UiKit.Img(dot, UiKit.Disc, new Color(1f, 1f, 1f, 0.5f));
         var ring = UiKit.RT("Ring", hud, mid, Vector2.zero, new Vector2(40f, 40f));
@@ -113,7 +107,6 @@ public class TouchControls : MonoBehaviour
         objective = new Timed { Txt = UiKit.Txt(hud, "Objective", "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(1300f, 60f), false) };
         subtitle.Txt.color = UiKit.Bone;
 
-        // lantern oil gauge (top-left)
         oilGroup = UiKit.RT("Oil", hud, new Vector2(0f, 1f), new Vector2(90f, -70f), new Vector2(200f, 60f)).gameObject;
         var ic = UiKit.RT("Icon", oilGroup.transform, mid, new Vector2(-70f, 0f), new Vector2(54f, 54f));
         oilIcon = UiKit.Img(ic, UiKit.Icon("lantern"), UiKit.Ember);
@@ -126,7 +119,6 @@ public class TouchControls : MonoBehaviour
 
         fpsTxt = UiKit.Txt(hud, "Fps", "", 24, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(200f, -150f), new Vector2(300f, 40f), false);
 
-        // full-screen fade and captions on top of everything in this canvas
         var fd = UiKit.Stretch("Fade", root);
         fade = UiKit.Img(fd, UiKit.White, new Color(0f, 0f, 0f, 1f));
         bigCap = UiKit.Txt(root, "CapBig", "", 76, TextAnchor.MiddleCenter, mid, new Vector2(0f, 30f), new Vector2(1700f, 120f), false);
@@ -151,7 +143,6 @@ public class TouchControls : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------ public HUD api
     public void SetHudActive(bool on, bool lookOnlyMode = false)
     {
         hudActive = on; lookOnly = lookOnlyMode;
@@ -186,7 +177,6 @@ public class TouchControls : MonoBehaviour
     public float Fade { get { return fadeAlpha; } }
     public void ShowCaption(string big, string small, float dur) { bigCap.text = big; smallCap.text = small; capHold = dur; capTimer = dur; }
 
-    // ------------------------------------------------------------ input
     Vector2 PadCenterPx(Pad p)
     {
         float sc = canvas.scaleFactor;
@@ -292,7 +282,6 @@ public class TouchControls : MonoBehaviour
         LookDelta = Vector2.zero;
         float dt = Time.unscaledDeltaTime;
 
-        // button looks
         foreach (var kv in pads)
         {
             var p = kv.Value;
@@ -307,7 +296,6 @@ public class TouchControls : MonoBehaviour
                 p.Icon.color = PlayerController.I.LanternOn ? new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, a) : new Color(1f, 1f, 1f, 0.55f * a);
         }
 
-        // reticle
         float target = canInteractNow ? 1f : 0f;
         promptAlpha = Mathf.MoveTowards(promptAlpha, target, dt * 6f);
         reticleRing.color = new Color(1f, 1f, 1f, promptAlpha * 0.85f);
@@ -319,7 +307,6 @@ public class TouchControls : MonoBehaviour
         subtitle.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 1f));
         objective.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.8f));
 
-        // captions (fade in, hold, fade out)
         if (capTimer > 0f)
         {
             capTimer -= dt;
@@ -333,7 +320,6 @@ public class TouchControls : MonoBehaviour
             smallCap.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0f);
         }
 
-        // fps
         fpsTxt.gameObject.SetActive(GameSettings.ShowFps);
         if (GameSettings.ShowFps)
         {
