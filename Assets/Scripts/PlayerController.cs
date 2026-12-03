@@ -7,7 +7,6 @@ public class LanternParts
     public GameObject flame;
 }
 
-// The oil lantern: used for the pickup on the dock post and for the one in the player's hand.
 public static class LanternModel
 {
     public static LanternParts Build(Transform parent, bool lit)
@@ -56,7 +55,6 @@ public static class LanternModel
     }
 }
 
-// First-person walker with the lantern, interaction ray, footsteps and the "unease" meter.
 public class PlayerController : MonoBehaviour
 {
     public static PlayerController I;
@@ -108,7 +106,6 @@ public class PlayerController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         lastSafe = transform.position;
 
-        // lantern rig
         holder = new GameObject("LanternHolder").transform;
         holder.SetParent(camT, false);
         holder.localPosition = new Vector3(0.3f, -0.32f, 0.55f);
@@ -213,7 +210,6 @@ public class PlayerController : MonoBehaviour
 
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-        // ---- movement
         float feetH = transform.position.y;
         bool wading = feetH < 0.05f && transform.position.y < 0.05f && World.H(transform.position.x, transform.position.z) < -0.1f && !OnDeck();
         float speed = (TouchControls.RunOn ? 4.0f : 2.4f);
@@ -227,7 +223,6 @@ public class PlayerController : MonoBehaviour
         if (cc.enabled) cc.Move((curVel + Vector3.up * vy) * dt);
         Moving = curVel.magnitude > 0.3f;
 
-        // keep the player out of the deep sea
         if (transform.position.y < -1.1f)
         {
             cc.enabled = false; transform.position = lastSafe; cc.enabled = true;
@@ -235,7 +230,6 @@ public class PlayerController : MonoBehaviour
         }
         else if (cc.isGrounded && transform.position.y > -0.5f) lastSafe = transform.position;
 
-        // ---- camera feel
         float hSpeed = new Vector2(curVel.x, curVel.z).magnitude;
         bobT += hSpeed * dt * 1.8f;
         float run = Mathf.InverseLerp(2.4f, 4f, hSpeed);
@@ -245,7 +239,6 @@ public class PlayerController : MonoBehaviour
         float roll = Mathf.Cos(bobT) * amp * 18f + Mathf.Sin(Time.time * 0.7f) * Unease * 0.8f;
         camT.localRotation = Quaternion.Euler(pitch, 0f, roll);
 
-        // ---- footsteps
         if (Moving && cc.isGrounded && gm.Playing)
         {
             stepDist += hSpeed * dt;
@@ -260,13 +253,10 @@ public class PlayerController : MonoBehaviour
         }
         else stepDist = Mathf.Min(stepDist, 1f);
 
-        // ---- lantern
         UpdateLantern(dt, hSpeed);
 
-        // ---- interaction
         if (active) Interact(dt); else { ClearTarget(); }
 
-        // ---- unease
         UpdateUnease(dt, gm);
     }
 
@@ -303,7 +293,6 @@ public class PlayerController : MonoBehaviour
         float n = Mathf.PerlinNoise(flick, 3.1f), n2 = Mathf.PerlinNoise(flick * 2.6f, 9.7f);
         float f = 0.9f + 0.12f * n + 0.06f * n2;
         if (low < 1f) f *= Mathf.Lerp(0.35f, 1f, low) * (0.75f + 0.25f * n2);
-        // unease makes the flame shiver
         f *= 1f - Unease * 0.18f * Mathf.PerlinNoise(Time.time * 3f, 1f);
         spot.enabled = LanternOn; fill.enabled = LanternOn;
         spot.intensity = 3.6f * f; fill.intensity = 1.1f * f;
@@ -311,7 +300,6 @@ public class PlayerController : MonoBehaviour
         lantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f);
         var mat = LanternOn ? matOn : matOff;
         if (lantern.glass.sharedMaterial != mat) lantern.glass.sharedMaterial = mat;
-        // sway
         float bx = Mathf.Sin(bobT) * 0.012f * Mathf.Clamp01(hSpeed / 2f);
         float by = Mathf.Abs(Mathf.Cos(bobT)) * 0.014f * Mathf.Clamp01(hSpeed / 2f);
         holder.localPosition = new Vector3(0.3f + bx + lagX, -0.32f + by + lagY, 0.55f);

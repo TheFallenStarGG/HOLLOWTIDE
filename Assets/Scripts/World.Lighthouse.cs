@@ -2,10 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// The lighthouse: hollow tapered tower, 96 spiral steps, windows that look over the island, the lamp room, and the finale.
 public static partial class World
 {
-    const float TowerTheta0 = 40f;      // angle of the first step, degrees from the door side
+    const float TowerTheta0 = 40f;
     const int TowerSteps = 96;
 
     static GameObject MakeFigure(Transform parent, out Transform head)
@@ -29,10 +28,9 @@ public static partial class World
         var tower = Grp("Lighthouse", Root);
         float baseY = 11.5f;
         tower.position = new Vector3(6f, baseY, 98f);
-        tower.rotation = Quaternion.Euler(0f, 180f, 0f);        // local +Z (the door) faces south, towards the path
+        tower.rotation = Quaternion.Euler(0f, 180f, 0f);
         Vector3 center = tower.position;
 
-        // ---- shell with windows beside the stair and a door
         var cuts = new List<MeshKit.Cut>();
         cuts.Add(new MeshKit.Cut(0, 3, 0, 1));
         int[] winSteps = { 16, 36, 56, 76 };
@@ -52,21 +50,18 @@ public static partial class World
         var shell = MeshObj(tower, mesh, Vector3.zero, Quaternion.identity, Vector3.one, shellMat, true);
         Tag(shell, "stone");
 
-        // base floor, newel post, door
         var bf = Cyl(tower, new Vector3(0f, -0.1f, 0f), 4.4f, 0.3f, mStone, true); Tag(bf, "stone");
         var newel = Cyl(tower, new Vector3(0f, 12.1f, 0f), 0.5f, 24.2f, mStoneDark, true); Tag(newel, "stone");
         Vector3 hingeW = tower.TransformPoint(new Vector3(-0.62f, 0f, 4.75f));
         Vector3 alongW = tower.TransformDirection(Vector3.right);
         var door = MakeDoor(tower, hingeW, alongW, 1.2f, 2.9f, mIron, "towerkey", "LOCKED   -   AN IRON DOOR", center);
         door.openAngle = 110f;
-        // a few worn steps up to the door and a stone ring around the foot of the tower
         for (int i = 0; i < 3; i++)
         {
             var st = Box(tower, new Vector3(0f, -0.1f - i * 0.12f + 0.12f, 5.6f + i * 0.5f), new Vector3(2.2f, 0.12f, 0.5f), mStone, true);
             Tag(st, "stone");
         }
 
-        // ---- spiral stair
         for (int i = 0; i < TowerSteps; i++)
         {
             float a = (TowerTheta0 + 18f * i) * Mathf.Deg2Rad;
@@ -77,7 +72,6 @@ public static partial class World
             if (i % 4 == 0) Prim(PrimitiveType.Cube, tower, dir * 2.3f + Vector3.up * (0.25f * (i + 1) - 0.5f), new Vector3(0.1f, 0.8f, 0.1f), Quaternion.LookRotation(dir), mIron, false);
         }
 
-        // ---- lamp room floor (a ring of wedges with the stair opening left out)
         for (int k = 0; k < 20; k++)
         {
             if (k >= 8 && k <= 15) continue;
@@ -86,7 +80,6 @@ public static partial class World
             var w = Prim(PrimitiveType.Cube, tower, dir * 1.65f + Vector3.up * 23.85f, new Vector3(1.15f, 0.3f, 3.3f), Quaternion.LookRotation(dir), mWoodDark, true);
             Tag(w, "wood");
         }
-        // gallery ring outside the glass
         for (int k = 0; k < 24; k++)
         {
             float a = k * 15f * Mathf.Deg2Rad;
@@ -94,7 +87,6 @@ public static partial class World
             Prim(PrimitiveType.Cube, tower, dir * 3.95f + Vector3.up * 23.9f, new Vector3(1.05f, 0.2f, 0.95f), Quaternion.LookRotation(dir), mIron, false);
             if (k % 2 == 0) Prim(PrimitiveType.Cube, tower, dir * 4.3f + Vector3.up * 24.5f, new Vector3(0.05f, 1.0f, 0.05f), Quaternion.identity, mIron, false);
         }
-        // glass and mullions
         var glass = Surfaces.Alpha(null, new Color(0.55f, 0.75f, 0.9f, 0.10f));
         for (int j = 0; j < 12; j++)
         {
@@ -111,7 +103,6 @@ public static partial class World
         Sph(tower, new Vector3(0f, 30.1f, 0f), 0.22f, mBrass);
         Cyl(tower, new Vector3(0f, 30.7f, 0f), 0.02f, 1.2f, mIron);
 
-        // ---- the lamp
         var ped = Cyl(tower, new Vector3(0f, 24.55f, 0f), 0.8f, 1.1f, mStoneDark, true);
         Tag(ped, "stone");
         Cyl(tower, new Vector3(0f, 25.6f, 0f), 0.62f, 1.7f, Surfaces.Alpha(null, new Color(0.6f, 0.8f, 0.95f, 0.14f)));
@@ -132,18 +123,15 @@ public static partial class World
         assembly.oilVisual = oilV; assembly.mantleVisual = manV; assembly.crankVisual = crankV.gameObject; assembly.flameVisual = flameV;
         assembly.lampLight = lampLight; assembly.towerPos = center;
 
-        // desk with the last page
         float da = 60f * Mathf.Deg2Rad;
         Vector3 dp = new Vector3(Mathf.Sin(da) * 1.9f, 24.0f, Mathf.Cos(da) * 1.9f);
         Prim(PrimitiveType.Cube, tower, dp + Vector3.up * 0.4f, new Vector3(0.5f, 0.8f, 1.1f), Quaternion.LookRotation(new Vector3(Mathf.Sin(da), 0f, Mathf.Cos(da))), mWoodDark, true);
         Vector3 notePos = tower.TransformPoint(dp + Vector3.up * 0.84f);
         MakeNote(tower, "last", notePos, 0f);
-        // note inside the door, on a crate
         Prim(PrimitiveType.Cube, tower, new Vector3(1.8f, 0.3f, 2.6f), new Vector3(0.7f, 0.6f, 0.7f), Quaternion.Euler(0f, 20f, 0f), mWoodPale, true);
         MakeNote(tower, "base", tower.TransformPoint(new Vector3(1.8f, 0.64f, 2.6f)), 10f);
         MakeFlask(tower, tower.TransformPoint(new Vector3(-1.7f, 0.1f, 3.0f)));
 
-        // ---- the beam (hidden until the finale)
         var beamRoot = new GameObject("BeamRoot").transform;
         beamRoot.SetParent(tower, false);
         beamRoot.localPosition = new Vector3(0f, 25.6f, 0f);
@@ -169,7 +157,6 @@ public static partial class World
         beamRoot.gameObject.SetActive(false);
         assembly.beamRoot = beamRoot; assembly.beamLight = firstLight;
 
-        // ---- those who wait in the water
         var figs = Grp("Drowned", Root);
         var list = new List<Drowned>();
         int tries = 0;
@@ -189,7 +176,6 @@ public static partial class World
         }
         assembly.figures = list.ToArray();
 
-        // ---- figures on the shingle, visible only after the player has climbed high enough to look down
         var shore = Grp("ShoreFigures", Root);
         int placed = 0; tries = 0;
         while (placed < 16 && tries < 800)
@@ -212,7 +198,6 @@ public static partial class World
         AddZone("towerHigh", center + new Vector3(0f, 17f, 0f), new Vector3(9f, 14f, 9f), 0.15f, () => shore.gameObject.SetActive(true), null, true);
         AddZone("tower", center + new Vector3(0f, 11f, 0f), new Vector3(9f, 24f, 9f), 0.12f);
 
-        // lamp at the foot of the tower and a last flask on the way up
         MakeLampPost(Root, Ground(10.6f, 88.0f), true, Ground(8.0f, 88.6f, 0.05f), 0f);
         MakeFlask(Root, Ground(2.2f, 86.5f, 0.02f));
     }

@@ -2,11 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Everything that makes the island feel abandoned: rocks, dead trees, swaying grass, graves, fences, a wreck,
-// the wicker watchers, and the low mist that drifts across the ground.
 public static partial class World
 {
-    // a cylinder from a to b
     static GameObject Stick(Transform p, Vector3 a, Vector3 b, float r, Material m, bool col = false)
     {
         Vector3 d = b - a;
@@ -31,7 +28,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ rocks
     static void BuildRocks(Transform g)
     {
         var meshes = new Mesh[7];
@@ -55,13 +51,11 @@ public static partial class World
             Tag(go, "stone");
             placed++;
         }
-        // sea stacks that show up as black shapes in the fog
         float[] st = { -58, 22, 4.5f, 54, 30, 3.6f, -62, 84, 5f, 44, 118, 4f, -34, 126, 4.8f, 20, -24, 3.2f, -22, -22, 3.8f, 62, 70, 4.4f, -50, 112, 3.4f, 10, 138, 5f, 72, 8, 3.8f, -66, -6, 3.5f };
         for (int i = 0; i + 2 < st.Length; i += 3)
             MeshObj(g, meshes[(i / 3) % meshes.Length], new Vector3(st[i], -0.6f, st[i + 1]), Quaternion.Euler(0f, Rnd(0f, 360f), 0f), new Vector3(st[i + 2], st[i + 2] * 1.6f, st[i + 2]), rockMat, false);
     }
 
-    // ------------------------------------------------------------------ dead trees
     static void Tree(Transform p, Vector3 pos, float h, int seed)
     {
         var r = new System.Random(seed);
@@ -94,7 +88,6 @@ public static partial class World
 
     static void BuildTrees(Transform g)
     {
-        // a few chosen positions first, then scattered ones
         float[] fixedTrees = { 10, 47, 4.6f, -12, 50, 4.2f, 22, 40, 4.4f, -20, 66, 4.8f, 38, 70, 3.8f, -36, 50, 4.2f, 14, 78, 5f, -10, 74, 4.6f, 20, 100, 4f, -4, 24, 3.6f, 9, 15, 3.8f };
         int seed = 1;
         for (int i = 0; i + 2 < fixedTrees.Length; i += 3) Tree(g, Ground(fixedTrees[i], fixedTrees[i + 1]), fixedTrees[i + 2], seed++);
@@ -111,7 +104,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ grass
     static void BuildGrass(Transform g)
     {
         var lists = new List<Vector3>[8];
@@ -142,7 +134,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ graveyard
     static void BuildGraves(Transform g)
     {
         float[] rows = { 41.5f, 44.5f, 47.5f, 65.5f, 68.5f, 71.5f };
@@ -167,7 +158,6 @@ public static partial class World
                     BoxE(g, new Vector3(x, y + 0.86f, z), new Vector3(0.62f, 0.1f, 0.17f), new Vector3(Rnd(-5f, 5f), yaw, Rnd(-9f, 9f)), mStone, false);
                 }
             }
-        // one grave is open, and has been for some time
         float ox = 24f, oz = 68f, oy = H(ox, oz);
         Box(g, new Vector3(ox, oy + 0.025f, oz), new Vector3(1.0f, 0.04f, 2.1f), mBlack, false);
         var mound = Sph(g, new Vector3(ox + 1.0f, oy, oz), 0.7f, dirt);
@@ -176,7 +166,6 @@ public static partial class World
         Box(g, new Vector3(ox + 1.5f, oy + 0.06f, oz - 0.85f), new Vector3(0.22f, 0.03f, 0.3f), mIron, false);
     }
 
-    // ------------------------------------------------------------------ fences
     static void Fence(Transform g, Vector3 a, Vector3 b, float breakChance)
     {
         float len = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
@@ -215,7 +204,6 @@ public static partial class World
         Fence(g, new Vector3(-36f, 0f, 52f), new Vector3(-19f, 0f, 52f), 0.2f);
     }
 
-    // ------------------------------------------------------------------ wreck and driftwood
     static void BuildWreck(Transform g)
     {
         float cx = 24f;
@@ -226,7 +214,7 @@ public static partial class World
             float zc = 4f + i * 0.9f;
             float y = H(cx, zc) + 0.1f;
             Vector3[] arch = { new Vector3(-1.6f, 0f, 0f), new Vector3(-1.9f, 0.9f, 0f), new Vector3(-1.4f, 1.75f, 0f), new Vector3(-0.5f, 2.2f, 0f) };
-            float cut = i == 2 || i == 5 ? 0.55f : 1f;       // some ribs are snapped
+            float cut = i == 2 || i == 5 ? 0.55f : 1f;
             for (int side = -1; side <= 1; side += 2)
             {
                 if (side == 1 && i % 2 == 1) continue;
@@ -239,7 +227,6 @@ public static partial class World
                 }
             }
         }
-        // driftwood along the tide line
         int logs = 0, tries = 0;
         while (logs < 12 && tries < 400)
         {
@@ -254,7 +241,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ watchers
     static Transform Wicker(Transform p, Vector3 pos, float yaw, float scale)
     {
         var w = Grp("Wicker", p);
@@ -291,13 +277,11 @@ public static partial class World
         MakeWatcher(g, new float[] { -11, 46, -8.2f, 48.4f, -5.2f, 50.2f });
         MakeWatcher(g, new float[] { 13, 80, 10.5f, 84f, 9f, 87.5f });
         MakeWatcher(g, new float[] { 30, 46, 30.5f, 49f, 29.6f, 51.4f });
-        // still ones: the cottage door has an audience, the gate has two
         Wicker(g, Ground(-20.6f, 57.3f), 270f, 1f);
         Wicker(g, Ground(-20.2f, 62.6f), 260f, 1.05f);
         Wicker(g, Ground(-19.6f, 60.0f), 275f, 0.95f);
         Wicker(g, Ground(-4f, 32.6f), 180f, 1f);
         Wicker(g, Ground(4.2f, 32.8f), 175f, 1f);
-        // the Marta Lise's lanterns, hung on a leaning post by the boathouse path
         var post = Grp("LanternPost", g);
         var dead = Surfaces.Glow(new Color(0.05f, 0.05f, 0.05f));
         Vector3 pp = Ground(-18f, 41f);
@@ -309,7 +293,6 @@ public static partial class World
         }
     }
 
-    // ------------------------------------------------------------------ mist
     static Texture2D mistTex;
     static Texture2D MistTexture()
     {
@@ -359,7 +342,6 @@ public static partial class World
     }
 }
 
-// a drifting layer of ground mist that follows the player
 public class MistLayer : MonoBehaviour
 {
     public float heightOffset = 0.3f, tiles = 6f;

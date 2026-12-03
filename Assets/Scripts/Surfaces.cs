@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Every material in the game. Procedural detail textures are generated here (colour in RGB as a ~0.5 multiplier,
-// height in alpha). ambientCG packs downloaded by tools/fetch_assets.sh override the rock and stone surfaces when present.
 public static class Surfaces
 {
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
@@ -32,8 +30,6 @@ public static class Surfaces
         if (alphaBase == null) alphaBase = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
     }
 
-    // ------------------------------------------------------------------ the main surface material
-    // kind: wood, stone, plaster, metal, rock, gravel, grass, cloth, water, none
     public static Material Surf(string kind, Color tint, float smooth = 0.15f, float tiling = 0.5f, float detail = 1f, float bump = 0.03f, bool doubleSided = false)
     {
         Init();
@@ -57,7 +53,6 @@ public static class Surfaces
         }
         else
         {
-            // fallback: plain URP Lit (no world-space texturing)
             m = new Material(litBase);
             m.SetColor("_BaseColor", tint);
             m.SetFloat("_Smoothness", smooth);
@@ -73,7 +68,6 @@ public static class Surfaces
     public static Material Cloth(Color tint) { return Surf("cloth", tint, 0.03f, 2.5f, 1f, 0.02f); }
     public static Material Flat(Color tint, float smooth = 0.1f) { return Surf("none", tint, smooth, 1f, 0f, 0f); }
 
-    // terrain: vertex colours carry the look, the detail texture adds grain and bump
     public static Material Terrain()
     {
         var m = Surf("ground", Color.white, 0.10f, 0.35f, 1.1f, 0.10f);
@@ -135,7 +129,6 @@ public static class Surfaces
         return m;
     }
 
-    // self-lit colour for flames, windows, dials (HDR values bloom)
     public static Material Glow(Color hdr)
     {
         Init();
@@ -148,7 +141,6 @@ public static class Surfaces
         return m;
     }
 
-    // additive soft-textured light (beams, halos): colour * texture alpha
     public static Material Additive(Texture tex, Color c)
     {
         Init();
@@ -167,7 +159,6 @@ public static class Surfaces
         return m;
     }
 
-    // ------------------------------------------------------------------ optional downloaded texture packs
     static readonly Dictionary<string, Texture2D> packTex = new Dictionary<string, Texture2D>();
     static bool packsLoaded;
 
@@ -196,7 +187,6 @@ public static class Surfaces
         }
     }
 
-    // ------------------------------------------------------------------ procedural detail textures
     static Texture2D Detail(string kind)
     {
         LoadPacks();
@@ -232,7 +222,6 @@ public static class Surfaces
         return tex;
     }
 
-    // tileable noise: four shifted Perlin samples blended so the texture wraps without seams
     static float Tile(int x, int y, int size, float freq, float off)
     {
         off += 100f;
@@ -337,7 +326,6 @@ public static class Surfaces
         }
     }
 
-    // ------------------------------------------------------------------ misc generated textures (cached)
     public static Texture2D BeamGradient()
     {
         Texture2D t;
@@ -375,7 +363,6 @@ public static class Surfaces
         return t;
     }
 
-    // wet footprint (shoe sole + heel) used by the footprint trail decals
     public static Texture2D Footprint()
     {
         Texture2D t;

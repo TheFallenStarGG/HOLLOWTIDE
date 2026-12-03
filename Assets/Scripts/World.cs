@@ -7,13 +7,11 @@ public class Zone
 {
     public string Name;
     public Bounds B;
-    public float Dread;                 // unease per second contribution while inside
+    public float Dread;
     public System.Action OnEnter, OnExit;
     public bool Once, Fired, Inside;
 }
 
-// Level one: Gull's End. Core of the world builder: height field, paths, zones, geometry helpers.
-// Buildings live in World.Sites.cs, the lighthouse in World.Lighthouse.cs, scattered dressing in World.Dressing.cs.
 public static partial class World
 {
     public static Transform Root;
@@ -24,23 +22,21 @@ public static partial class World
     static readonly List<LampStation> lamps = new List<LampStation>();
     static System.Random rng;
 
-    // ------------------------------------------------------------------ terrain definition
     struct Pad { public float x, z, r, fall, y; public Pad(float x, float z, float r, float fall, float y) { this.x = x; this.z = z; this.r = r; this.fall = fall; this.y = y; } }
     struct PathDef { public Vector3[] p; public float w; public PathDef(float w, params Vector3[] p) { this.w = w; this.p = p; } }
 
     static readonly Pad[] pads =
     {
-        new Pad(0f, 2f, 9f, 8f, 0.78f),          // beach by the dock
-        new Pad(-11f, 4f, 5.2f, 4f, 1.2f),       // radio hut
-        new Pad(0f, 30f, 6f, 5f, 4.1f),          // gate saddle
-        new Pad(0f, 53f, 10f, 8f, 3.9f),         // crossroads
-        new Pad(31f, 57f, 12f, 6f, 4.2f),        // chapel
-        new Pad(-28f, 60f, 11f, 6f, 4.0f),       // cottage
-        new Pad(-38f, 22f, 7f, 5f, 1.05f),       // boathouse
-        new Pad(6f, 98f, 13f, 8f, 11.5f),        // lighthouse
+        new Pad(0f, 2f, 9f, 8f, 0.78f),
+        new Pad(-11f, 4f, 5.2f, 4f, 1.2f),
+        new Pad(0f, 30f, 6f, 5f, 4.1f),
+        new Pad(0f, 53f, 10f, 8f, 3.9f),
+        new Pad(31f, 57f, 12f, 6f, 4.2f),
+        new Pad(-28f, 60f, 11f, 6f, 4.0f),
+        new Pad(-38f, 22f, 7f, 5f, 1.05f),
+        new Pad(6f, 98f, 13f, 8f, 11.5f),
     };
 
-    // path points are (x, height, z)
     static readonly PathDef[] paths =
     {
         new PathDef(1.7f, new Vector3(0f, .75f, -1f), new Vector3(0f, 1.0f, 7f), new Vector3(-2f, 1.6f, 13f), new Vector3(-5f, 2.5f, 20f), new Vector3(-3f, 3.4f, 26f), new Vector3(0f, 4.1f, 31f), new Vector3(1f, 4.0f, 38f), new Vector3(2f, 3.9f, 45f), new Vector3(0f, 3.9f, 52f)),
@@ -57,7 +53,6 @@ public static partial class World
         return Mathf.Exp(-(dx * dx + dz * dz) * 0.5f);
     }
 
-    // returns distance to the path centre line and writes the path height there
     static float PathDist(PathDef pd, float x, float z, out float py)
     {
         float best = 1e9f; py = 0f;
@@ -115,7 +110,6 @@ public static partial class World
         return m;
     }
 
-    // true if x,z is far enough from paths and building pads to take dressing (grass, rocks, trees)
     static bool OpenGround(float x, float z, float pathClear)
     {
         for (int i = 0; i < paths.Length; i++)
@@ -147,22 +141,18 @@ public static partial class World
         Color grassDry = new Color(0.20f, 0.19f, 0.11f);
         Color c = Color.Lerp(grassDark, grassDry, Mathf.SmoothStep(0.35f, 0.8f, noise));
         c *= 0.8f + 0.4f * fine;
-        // beach and wet sand
         float sand = 1f - Mathf.InverseLerp(0.5f, 1.7f, h + (noise - 0.5f) * 0.8f);
         c = Color.Lerp(c, new Color(0.26f, 0.235f, 0.19f) * (0.85f + 0.3f * fine), Mathf.Clamp01(sand));
         float wet = 1f - Mathf.InverseLerp(-0.2f, 0.45f, h);
         c = Color.Lerp(c, new Color(0.07f, 0.075f, 0.085f), Mathf.Clamp01(wet));
-        // rock on steep ground
         float slope = 1f - n.y;
         float rock = Mathf.SmoothStep(0.16f, 0.34f, slope);
         c = Color.Lerp(c, new Color(0.17f, 0.17f, 0.18f) * (0.8f + 0.4f * noise), rock);
-        // worn paths
         float pm = PathMask(x, z);
         if (pm > 0f) c = Color.Lerp(c, new Color(0.21f, 0.18f, 0.145f) * (0.8f + 0.4f * fine), Mathf.SmoothStep(0f, 1f, pm));
         return c;
     }
 
-    // ------------------------------------------------------------------ zones
     public static Zone AddZone(string name, Vector3 center, Vector3 size, float dread, System.Action onEnter = null, System.Action onExit = null, bool once = false)
     {
         var z = new Zone { Name = name, B = new Bounds(center, size), Dread = dread, OnEnter = onEnter, OnExit = onExit, Once = once };
@@ -205,7 +195,6 @@ public static partial class World
         return false;
     }
 
-    // ------------------------------------------------------------------ geometry helpers
     static Material mWoodDark, mWoodMid, mWoodPale, mPlaster, mPlasterBlue, mStone, mStoneDark, mRoof, mIron, mRust, mRope, mBlanket,
                     mPaper, mWhite, mRed, mBone, mBlack, mGlass, mWarm, mBrass, mFloorWood, mCloth, mShroud;
 
@@ -284,7 +273,6 @@ public static partial class World
         public Op(float a, float b, float y0, float y1) { this.a = a; this.b = b; this.y0 = y0; this.y1 = y1; }
     }
 
-    // wall from s to e (base y = s.y) with rectangular openings measured along the wall from s
     static void Wall(Transform p, Vector3 s, Vector3 e, float h, float th, Material m, params Op[] ops)
     {
         Vector3 d = e - s; d.y = 0f;
@@ -310,7 +298,6 @@ public static partial class World
         seg(cur, len, 0f, h);
     }
 
-    // dark glass pane + frame inside an opening (the pane blocks movement)
     static void Window(Transform p, Vector3 s, Vector3 e, float a, float b, float y0, float y1, Material frame, Material glass = null)
     {
         Vector3 d = e - s; d.y = 0f; d.Normalize();
@@ -325,8 +312,6 @@ public static partial class World
         Prim(PrimitiveType.Cube, p, c - Vector3.up * (h * 0.5f), new Vector3(0.12f, 0.07f, w + 0.12f), rot, frame, false);
     }
 
-    // hinged door; the pivot is the Door component. hinge = floor position of the hinge edge, along = unit direction
-    // from the hinge across the closed door, inward = any point inside the room (the door swings towards it).
     static Door MakeDoor(Transform p, Vector3 hinge, Vector3 along, float w, float h, Material m, string key, string lockedText, Vector3 inward)
     {
         along.y = 0f; along.Normalize();
@@ -348,7 +333,6 @@ public static partial class World
         return door;
     }
 
-    // ------------------------------------------------------------------ pickups and notes
     static GameObject Glint(Transform p, Vector3 localPos, Color c, float size)
     {
         var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -453,7 +437,6 @@ public static partial class World
         return n;
     }
 
-    // iron lamp post. lightable = the player can light it with the lantern (checkpoint).
     static LampStation MakeLampPost(Transform p, Vector3 pos, bool lightable, Vector3 respawn, float respawnYaw)
     {
         var g = Grp("LampPost", p);
@@ -487,7 +470,6 @@ public static partial class World
         return ls;
     }
 
-    // ------------------------------------------------------------------ build
     public static IEnumerator Build(System.Action<string> status)
     {
         if (Root != null) Object.Destroy(Root.gameObject);
@@ -544,7 +526,6 @@ public static partial class World
     }
 }
 
-// keeps the (huge) sea sheet centred under the player so it never ends
 public class SeaFollow : MonoBehaviour
 {
     void LateUpdate()

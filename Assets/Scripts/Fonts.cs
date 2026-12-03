@@ -3,17 +3,6 @@ using UnityEngine;
 
 public enum FontRole { Title, Italic, Ui, UiBold, Typewriter, Hand, Child }
 
-// Every font in the game comes from here. The font files are downloaded by CI (tools/asset_sources.txt, packs named
-// font-*) into Resources/Downloaded and loaded by role. If a pack is missing the role falls back to a neighbouring
-// role and the build log of the game prints a warning, so the UI never breaks, but you should never see Arial.
-//
-//   Title       IM Fell DW Pica        the title, panel headings, big captions (old printed type)
-//   Italic      IM Fell DW Pica Italic subtitles, captions, menu items on the title screen
-//   Ui          Barlow Condensed       buttons, prompts, settings, hints (signage style)
-//   UiBold      Barlow Condensed Semi  small headings and labels
-//   Typewriter  Special Elite          typed notes: radio log, receipts, boat log
-//   Hand        Reenie Beanie          handwritten notes: the diary, the keeper's last page
-//   Child       Schoolbell             the child's drawing
 public static class Fonts
 {
     static readonly Dictionary<FontRole, Font> cache = new Dictionary<FontRole, Font>();
@@ -48,8 +37,6 @@ public static class Fonts
         }
     }
 
-    // The faces differ a lot in apparent size at the same point size (Reenie Beanie is tiny, Barlow Condensed is narrow).
-    // UiKit multiplies the requested size by this so the HUD looks even.
     public static float Scale(FontRole r)
     {
         switch (r)
@@ -84,7 +71,6 @@ public static class Fonts
         {
             if (warned.Add(PackOf(role)))
                 Debug.LogWarning("Fonts: pack '" + PackOf(role) + "' is missing, falling back. Check the 'Download optional assets' step of the build.");
-            // walk the fallback chain (never more than 6 hops)
             var r = role;
             for (int i = 0; i < 6 && f == null; i++)
             {
@@ -101,7 +87,6 @@ public static class Fonts
         return f;
     }
 
-    // true when every pack made it into the build
     public static bool AllPresent
     {
         get

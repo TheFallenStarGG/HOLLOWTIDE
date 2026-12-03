@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Every sound in the game is synthesised here (no audio files). Clips are built lazily and cached.
-// Loops are cross-faded so they repeat without a click. Voices are formant-filtered noise/saw: murmurs, never words.
 public static class ProcAudio
 {
     const int SR = 22050;
@@ -19,7 +17,6 @@ public static class ProcAudio
 
     public static bool Has(string key) { return cache.ContainsKey(key); }
 
-    // ------------------------------------------------------------------ helpers
     static float Rnd(System.Random r) { return (float)(r.NextDouble() * 2.0 - 1.0); }
     static float Rnd01(System.Random r) { return (float)r.NextDouble(); }
 
@@ -46,7 +43,6 @@ public static class ProcAudio
         return c;
     }
 
-    // d holds len + fade samples; the tail is cross-faded into the head
     static AudioClip MkLoop(string name, float[] d, int len, int fade, float peak)
     {
         var o = new float[len];
@@ -61,7 +57,6 @@ public static class ProcAudio
 
     static float Env(float t, float a, float decay) { return Mathf.Min(1f, t / Mathf.Max(0.0001f, a)) * Mathf.Exp(-t * decay); }
 
-    // ------------------------------------------------------------------ builders
     static AudioClip Build(string key)
     {
         switch (key)
@@ -459,7 +454,6 @@ public static class ProcAudio
         return Mk("horn", d, 0.7f);
     }
 
-    // formant-filtered murmur: breathy whisper (voiced=false) or garbled radio voice (voiced=true)
     static AudioClip Voice(string name, float len, int seed, bool voiced)
     {
         int n = (int)(SR * len);
@@ -494,7 +488,6 @@ public static class ProcAudio
         }
         if (voiced)
         {
-            // telephone band + crunch + hiss
             for (int i = 0; i < n; i++)
             {
                 lpIn += (d[i] - lpIn) * 0.45f;

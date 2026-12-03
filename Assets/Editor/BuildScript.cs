@@ -8,10 +8,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Called by GameCI (buildMethod: BuildScript.BuildAndroid).
-// Everything the project needs that normally comes from clicking in the editor is created here:
-// URP pipeline asset, base materials (lit, emissive, additive FX, vertex shader, sky), the (empty) start scene
-// and Android player settings. The game itself is built in code at runtime (Bootstrap.cs).
 public static class BuildScript
 {
     const string ScenePath = "Assets/Scenes/Main.unity";
@@ -69,7 +65,6 @@ public static class BuildScript
         return null;
     }
 
-    // ------------------------------------------------------------------ assets
     static void PrepareAssets()
     {
         Directory.CreateDirectory("Assets/Resources");
@@ -80,19 +75,15 @@ public static class BuildScript
         MakeMaterial("Assets/Resources/BaseUnlit.mat", "Universal Render Pipeline/Unlit");
         MakeMaterial("Assets/Resources/BaseParticle.mat", "Universal Render Pipeline/Particles/Unlit");
 
-        // additive unlit (light beams, glows, god rays): blend state is stored in the asset so the right variant ships
         var add = MakeMaterial("Assets/Resources/FxAdd.mat", "Universal Render Pipeline/Unlit");
         MakeTransparent(add, true);
-        // alpha-blended unlit (decals, fog cards, soft shadows)
         var alpha = MakeMaterial("Assets/Resources/FxAlpha.mat", "Universal Render Pipeline/Unlit");
         MakeTransparent(alpha, false);
 
-        // the project's own surface shader (vertex colour + triplanar detail + bump + lantern shadows)
         var hs = Shader.Find("Hollow/Vertex");
         if (hs != null) MakeMaterialFromShader("Assets/Resources/HollowVertex.mat", hs);
         else Debug.LogWarning("Shader Hollow/Vertex not found; the game will fall back to URP Lit.");
 
-        // night sky: equirectangular panorama that Bootstrap paints (stars, moon, clouds) at runtime
         var sky = MakeMaterial("Assets/Resources/Sky.mat", "Skybox/Panoramic");
         sky.SetFloat("_Exposure", 1.25f);
         sky.SetFloat("_Mapping", 1f);
@@ -102,7 +93,6 @@ public static class BuildScript
         CreateUrpAsset();
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        // fog must be ON in the saved scene or Unity strips every fog shader variant from the build
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = 0.02f;
@@ -147,8 +137,6 @@ public static class BuildScript
         EditorUtility.SetDirty(m);
     }
 
-    // Unity strips fog shader variants that no scene uses. The scene is saved with exp2 fog above; this also pins it
-    // in Graphics Settings (through reflection because the asset has no public API). Failure here is harmless.
     static void KeepFogVariants()
     {
         try
@@ -159,7 +147,7 @@ public static class BuildScript
             if (gs == null) return;
             var so = new SerializedObject(gs);
             var strip = so.FindProperty("m_FogStripping");
-            if (strip != null) strip.enumValueIndex = 1;       // Custom
+            if (strip != null) strip.enumValueIndex = 1;
             var p = so.FindProperty("m_FogKeepLinear"); if (p != null) p.boolValue = false;
             p = so.FindProperty("m_FogKeepExp"); if (p != null) p.boolValue = false;
             p = so.FindProperty("m_FogKeepExp2"); if (p != null) p.boolValue = true;
@@ -177,7 +165,6 @@ public static class BuildScript
 
         ScriptableRendererData rd = null;
 
-        // 1) the same internal helper the "Create > URP Asset (with Universal Renderer)" menu uses
         try
         {
             var asm = typeof(UniversalRenderPipelineAsset).Assembly;
@@ -192,7 +179,6 @@ public static class BuildScript
         }
         catch (Exception e) { Debug.LogWarning("CreateRendererAsset reflection failed: " + e.Message); }
 
-        // 2) fallback: create it by hand and let ResourceReloader fill in shaders / post-process data
         if (rd == null)
         {
             Debug.LogWarning("Falling back to manual UniversalRendererData creation.");
@@ -208,7 +194,6 @@ public static class BuildScript
         var rp = UniversalRenderPipelineAsset.Create(rd);
         AssetDatabase.CreateAsset(rp, assetPath);
 
-        // tuned for phones; set through SerializedObject so a renamed field only skips that line
         var so = new SerializedObject(rp);
         SetFloat(so, "m_ShadowDistance", 40f);
         SetInt(so, "m_ShadowCascadeCount", 2);
@@ -217,9 +202,9 @@ public static class BuildScript
         SetFloat(so, "m_RenderScale", 1f);
         SetInt(so, "m_MainLightShadowmapResolution", 2048);
         SetBool(so, "m_SoftShadowsSupported", true);
-        SetInt(so, "m_AdditionalLightsRenderingMode", 1);        // per-pixel extra lights (lamps, candles, lantern)
+        SetInt(so, "m_AdditionalLightsRenderingMode", 1);
         SetInt(so, "m_AdditionalLightsPerObjectLimit", 4);
-        SetBool(so, "m_AdditionalLightShadowsSupported", true);   // the player's lantern casts real shadows
+        SetBool(so, "m_AdditionalLightShadowsSupported", true);
         SetInt(so, "m_AdditionalLightsShadowmapResolution", 1024);
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(rp);
@@ -246,9 +231,6 @@ public static class BuildScript
     static void SetInt(SerializedObject so, string n, int v) { var p = so.FindProperty(n); if (p != null) p.intValue = v; else Debug.LogWarning("URP field missing: " + n); }
     static void SetBool(SerializedObject so, string n, bool v) { var p = so.FindProperty(n); if (p != null) p.boolValue = v; else Debug.LogWarning("URP field missing: " + n); }
 
-    // ------------------------------------------------------------------ app icon
-    // Upload a square PNG named icon.png (any capitalisation) to the repo root and it becomes the app icon.
-    // No icon.png, or any problem with it, just means Unity's default icon is used; this never fails the build.
     static void ApplyIcon()
     {
         try
@@ -308,10 +290,6 @@ public static class BuildScript
         }
     }
 
-    // ------------------------------------------------------------------ signing
-    // Same scheme as HAIRTRIGGER: the workflow's "Prepare signing" step writes the password from the
-    // ANDROID_KEYSTORE_PASSWORD secret to signing/keystore-pass.txt, this reads it, and the workflow deletes it afterwards.
-    // game-ci's androidKeystore* inputs are ignored when a custom buildMethod is used, which is why they are not used.
     static void ApplySigning()
     {
         string root = Directory.GetParent(Application.dataPath).FullName;
@@ -338,7 +316,6 @@ public static class BuildScript
         Debug.Log("SIGNING: using " + keystore + " (alias hollowtide).");
     }
 
-    // ------------------------------------------------------------------ player settings
     static void ConfigurePlayer()
     {
         PlayerSettings.companyName = "TheFallenStar";
@@ -352,7 +329,6 @@ public static class BuildScript
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Low);
 
-        // the whole game is built from code, so the stripper can't tell which engine components are used
         PlayerSettings.stripEngineCode = false;
 
         PlayerSettings.colorSpace = ColorSpace.Linear;

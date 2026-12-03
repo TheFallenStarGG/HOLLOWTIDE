@@ -4,14 +4,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Entry point. The scene is empty; everything (camera, sky, light, post-processing, world, UI) is created here.
 public class Bootstrap : MonoBehaviour
 {
-    // ---- look tuning: change these and rebuild if the night is too dark or too bright
     const float MoonIntensity = 0.85f;
     static readonly Color MoonColor = new Color(0.60f, 0.70f, 1.00f);
     static readonly Color FogColor = new Color(0.040f, 0.056f, 0.082f);
-    const float MoonAzimuth = -25f;     // degrees west of north
+    const float MoonAzimuth = -25f;
     const float MoonElevation = 36f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -34,7 +32,6 @@ public class Bootstrap : MonoBehaviour
         if (FindObjectOfType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
-        // camera
         var camGo = new GameObject("MainCamera");
         camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>();
@@ -44,7 +41,6 @@ public class Bootstrap : MonoBehaviour
         var data = camGo.AddComponent<UniversalAdditionalCameraData>();
         data.renderPostProcessing = true;
 
-        // UI first, so there is a loading screen while the island is built
         var uiRoot = new GameObject("UI").transform;
         TouchControls.Create(uiRoot);
         MenuSystem.Create(uiRoot);
@@ -56,7 +52,6 @@ public class Bootstrap : MonoBehaviour
         GameManager.I = gm;
         yield return null;
 
-        // moon direction (the sky texture and the light must agree)
         float az = MoonAzimuth * Mathf.Deg2Rad, el = MoonElevation * Mathf.Deg2Rad;
         Vector3 moonDir = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
 
@@ -67,7 +62,6 @@ public class Bootstrap : MonoBehaviour
         RenderSettings.skybox = sky;
         yield return null;
 
-        // atmosphere
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = FogColor;
@@ -88,10 +82,8 @@ public class Bootstrap : MonoBehaviour
         BuildPostProcessing(gm);
         yield return null;
 
-        // the island
         yield return World.Build(s => MenuSystem.I.SetLoading(true, s));
 
-        // player, audio, then the title screen
         var player = PlayerController.Create(cam, GameManager.TitlePos, 8f);
         gm.Init(player, cam);
         AudioDirector.Create(player.transform);
@@ -102,7 +94,6 @@ public class Bootstrap : MonoBehaviour
         yield return gm.FadeTo(0f, 2.2f);
     }
 
-    // ------------------------------------------------------------------ post processing
     static void BuildPostProcessing(GameManager gm)
     {
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -139,20 +130,17 @@ public class Bootstrap : MonoBehaviour
         gm.bloom = bloom; gm.vignette = vig; gm.grain = grain; gm.chroma = ca; gm.color = col; gm.lens = lens;
     }
 
-    // ------------------------------------------------------------------ the night sky (equirectangular)
-    // Matches Unity's Skybox/Panoramic mapping: u = 0.5 - atan2(z, x) / 2pi, v = 1 - acos(y) / pi.
     static Texture2D PaintSky(Vector3 moonDir)
     {
         const int W = 2048, Hh = 1024;
         var px = new Color32[W * Hh];
         var rng = new System.Random(77);
 
-        // low-resolution cloud field, sampled bilinearly below
         const int CW = 512, CH = 256;
         var cloud = new float[CW * CH];
         for (int y = 0; y < CH; y++)
         {
-            float lat = (1f - (y + 0.5f) / CH) * Mathf.PI;          // 0 = zenith
+            float lat = (1f - (y + 0.5f) / CH) * Mathf.PI;
             float yy = Mathf.Cos(lat), sl = Mathf.Sin(lat);
             for (int x = 0; x < CW; x++)
             {
@@ -194,13 +182,11 @@ public class Bootstrap : MonoBehaviour
                 float md = dx * moonDir.x + yy * moonDir.y + dz * moonDir.z;
                 float lit = md > 0.5f ? Mathf.Pow(Mathf.Clamp01(md), 14f) : 0f;
                 Vector3 c = baseC;
-                // moon glow in the clear sky
                 if (md > 0.8f)
                 {
                     float ang = Mathf.Acos(Mathf.Clamp01(md));
                     c += new Vector3(0.36f, 0.45f, 0.62f) * (0.5f / (1f + (ang / 0.09f) * (ang / 0.09f)));
                 }
-                // clouds are darker than the sky, edged with moonlight
                 Vector3 cc = Vector3.Lerp(new Vector3(0.012f, 0.018f, 0.03f), new Vector3(0.26f, 0.30f, 0.38f), Mathf.Clamp01(lit * 1.5f + 0.06f));
                 c = Vector3.Lerp(c, cc, cl * 0.88f);
                 px[y * W + x] = new Color32(
@@ -208,7 +194,6 @@ public class Bootstrap : MonoBehaviour
             }
         }
 
-        // stars
         for (int i = 0; i < 3400; i++)
         {
             float yy = Mathf.Lerp(0.02f, 1f, Mathf.Pow((float)rng.NextDouble(), 0.8f));
@@ -231,7 +216,6 @@ public class Bootstrap : MonoBehaviour
                 }
         }
 
-        // the moon itself: soft disc with a few dark maria
         {
             float mLat = Mathf.Acos(Mathf.Clamp(moonDir.y, -1f, 1f));
             float mLon = Mathf.Atan2(moonDir.z, moonDir.x);

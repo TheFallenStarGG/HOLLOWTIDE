@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Everything the player can aim at and use. PlayerController raycasts from the screen centre and calls Interact().
 public abstract class Interactable : MonoBehaviour
 {
     public string prompt = "USE";
@@ -18,7 +17,7 @@ public class SurfaceTag : MonoBehaviour { public string kind = "wood"; }
 public class ItemPickup : Interactable
 {
     public string itemId, itemName;
-    public float oil;                       // > 0: a flask that refills the lantern
+    public float oil;
     public System.Action<ItemPickup> onTaken;
     public override void Interact()
     {
@@ -45,7 +44,7 @@ public class Door : Interactable
 {
     public Transform leafA, leafB;
     public float signA = 1f, signB = -1f, openAngle = 100f;
-    public string keyId;                    // null = never locked
+    public string keyId;
     public string lockedText = "LOCKED";
     public GameObject chain;
     public System.Action onOpened;
@@ -286,7 +285,6 @@ public class RadioSet : Interactable
         GameManager.I.OnRadioHeard();
     }
 
-    // later in the game the radio is heard turning itself on, far behind the player
     public void ChatterFromAfar()
     {
         EnsureLoop();
@@ -294,7 +292,6 @@ public class RadioSet : Interactable
     }
 }
 
-// the lamp at the top of the lighthouse: install the three parts, then light it
 public class LampAssembly : Interactable
 {
     public GameObject oilVisual, mantleVisual, crankVisual, flameVisual;
@@ -365,7 +362,6 @@ public class LampAssembly : Interactable
         AudioDirector.Play2D("ignite", 1f);
         if (flameVisual != null) flameVisual.SetActive(true);
         if (lampLight != null) { lampLight.enabled = true; lampLight.intensity = 0f; }
-        // lamp catches
         for (float t = 0f; t < 1f; t += Time.deltaTime / 3f)
         {
             if (lampLight != null) lampLight.intensity = Mathf.Lerp(0f, 5f, t);
@@ -373,7 +369,6 @@ public class LampAssembly : Interactable
         }
         gm.PlayHum();
         yield return new WaitForSeconds(1.5f);
-        // the beam begins to turn
         beamRoot.gameObject.SetActive(true);
         foreach (var bl in beamRoot.GetComponentsInChildren<Light>(true)) bl.enabled = true;
         turning = true;
@@ -411,7 +406,6 @@ public class LampAssembly : Interactable
     }
 }
 
-// forwards to another interactable (the second leaf of the gate)
 public class InteractProxy : Interactable
 {
     public Interactable target;

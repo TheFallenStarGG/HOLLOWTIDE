@@ -4,8 +4,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Game state: title / playing / finale / complete, inventory, journal, checkpoints, fades, blackout recovery,
-// and the colour grading that follows the player's unease.
 public class GameManager : MonoBehaviour
 {
     public enum State { Loading, Title, Playing, Finale, Complete }
@@ -15,7 +13,6 @@ public class GameManager : MonoBehaviour
     public PlayerController player;
     public Camera cam;
 
-    // post processing (set by Bootstrap)
     public Bloom bloom; public Vignette vignette; public FilmGrain grain; public ChromaticAberration chroma;
     public ColorAdjustments color; public LensDistortion lens;
     public float baseFog = 0.021f;
@@ -37,7 +34,6 @@ public class GameManager : MonoBehaviour
 
     public static readonly Vector3 TitlePos = new Vector3(0.7f, 0.9f, -11.8f);
 
-    // ------------------------------------------------------------ inventory / journal
     public bool HasItem(string id) { return items.Contains(id); }
     public bool HasNote(string id) { return notes.Contains(id); }
     public int NotesFound { get { return notes.Count; } }
@@ -91,7 +87,6 @@ public class GameManager : MonoBehaviour
         if (!GateOpen && !HasItem("gatekey")) Say("The key must be somewhere in this hut.", 4f);
     }
 
-    // ------------------------------------------------------------ HUD helpers
     public void Toast(string s) { if (TouchControls.I != null) TouchControls.I.ShowToast(s); }
     public void Say(string s, float dur) { if (TouchControls.I != null) TouchControls.I.ShowSubtitle(s, dur); }
     public void ShowCaption(string big, string small, float dur) { CaptionShown = true; TouchControls.I.ShowCaption(big, small, dur); }
@@ -113,7 +108,6 @@ public class GameManager : MonoBehaviour
 
     public void ApplyQuality() { if (player != null) player.RefreshQuality(); }
 
-    // ------------------------------------------------------------ flow
     public void Init(PlayerController p, Camera c)
     {
         I = this; player = p; cam = c;
@@ -237,7 +231,6 @@ public class GameManager : MonoBehaviour
         transitioning = was;
     }
 
-    // Unease reached 1: slow fade out, wake at the last lit lamp. No sound sting, no penalty beyond time.
     public void Blackout()
     {
         if (blackingOut || state != State.Playing) return;
@@ -259,7 +252,6 @@ public class GameManager : MonoBehaviour
         transitioning = false; blackingOut = false;
     }
 
-    // ------------------------------------------------------------ finale
     public void BeginFinale()
     {
         state = State.Finale;
@@ -305,7 +297,6 @@ public class GameManager : MonoBehaviour
         MenuSystem.I.ShowResults("THE LIGHT IS LIT", body);
     }
 
-    // ------------------------------------------------------------ per-frame
     void Update()
     {
         if (player == null || TouchControls.I == null) return;
@@ -320,7 +311,6 @@ public class GameManager : MonoBehaviour
 
         World.TickZones(player.transform.position, state == State.Playing);
 
-        // objective hint refresh
         if (state == State.Playing)
         {
             lastObjCheck += Time.unscaledDeltaTime;
@@ -332,7 +322,6 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        // colour grading follows unease
         float b = GameSettings.Brightness;
         if (color != null)
         {
