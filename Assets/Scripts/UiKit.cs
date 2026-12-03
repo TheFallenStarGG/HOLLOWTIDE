@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 // Shared UI look: generated sprites (no art files needed), icons drawn in code, and small widget builders.
 // HOLLOWTIDE palette: bone-white text, sea-glass teal accent, lantern amber only for flame things.
+// All text goes through Fonts (see Fonts.cs). Txt picks a role from the object's name unless you pass one.
 public static class UiKit
 {
     public static readonly Color Accent = new Color(0.48f, 0.83f, 0.78f, 1f);
@@ -13,14 +14,11 @@ public static class UiKit
     public static readonly Color PanelCol = new Color(0.025f, 0.04f, 0.05f, 0.95f);
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
-    static Font font;
-    public static Font Font
-    {
-        get { if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); return font; }
-    }
+    // kept so any other script that still reads UiKit.Font gets the UI font instead of Arial
+    public static Font Font { get { return Fonts.Get(FontRole.Ui); } }
 
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
-    static Sprite white, disc, ring, ringThick, vignette, glow;
+    static Sprite white, disc, ring, ringThick, vignette, glow, sideFade;
 
     public static Sprite White
     {
@@ -31,6 +29,7 @@ public static class UiKit
     public static Sprite RingThick { get { if (ringThick == null) ringThick = MakeRing(256, 0.84f); return ringThick; } }
     public static Sprite Vignette { get { if (vignette == null) vignette = MakeVignette(128); return vignette; } }
     public static Sprite Glow { get { if (glow == null) glow = MakeGlow(128); return glow; } }
+    public static Sprite SideFade { get { if (sideFade == null) sideFade = MakeSideFade(); return sideFade; } }
     public static Sprite RRect(int r) { return Rounded(r, false, 0f); }
     public static Sprite RRectOutline(int r, float w) { return Rounded(r, true, w); }
 
@@ -92,6 +91,21 @@ public static class UiKit
                 px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
             }
         return Finish(px, size, size, Vector4.zero, false);
+    }
+
+    // horizontal gradient: opaque on the left edge, fading to nothing on the right (title screen shade)
+    static Sprite MakeSideFade()
+    {
+        const int W = 128, H = 4;
+        var px = new Color32[W * H];
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float u = (x + 0.5f) / W;
+                float a = Mathf.Pow(1f - u, 1.6f);
+                px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+        return Finish(px, W, H, Vector4.zero, false);
     }
 
     // rounded rectangle, 9-sliced so it stretches to any size
@@ -235,13 +249,33 @@ public static class UiKit
         return img;
     }
 
-    public static Text Txt(Transform parent, string name, string text, int size, TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box, bool bold = true, bool wrap = false)
+    // Which font a piece of text gets when the caller does not pass a role. HUD text is built in TouchControls
+    // under these object names, so captions, subtitles and toasts get their fonts without editing that file.
+    static FontRole DefaultRole(string name, bool bold)
+    {
+        switch (name)
+        {
+            case "Title": case "CapBig": return FontRole.Title;
+            case "CapSmall": case "Subtitle": case "Objective": case "Kicker": case "Sub": case "Tip": return FontRole.Italic;
+            default: return bold ? FontRole.UiBold : FontRole.Ui;
+        }
+    }
+
+    // sets the font for a role and scales the size so the different faces look evenly sized
+    public static void SetRole(Text t, FontRole role, int baseSize)
+    {
+        t.font = Fonts.Get(role);
+        t.fontSize = Mathf.RoundToInt(baseSize * Fonts.Scale(role));
+    }
+
+    public static Text Txt(Transform parent, string name, string text, int size, TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box, bool bold = true, bool wrap = false, FontRole? role = null)
     {
         var rt = RT(name, parent, anchor, pos, box);
         var t = rt.gameObject.AddComponent<Text>();
-        t.font = Font; t.fontSize = size; t.alignment = align; t.color = Bone; t.text = text;
+        t.alignment = align; t.color = Bone; t.text = text;
         t.raycastTarget = false; t.supportRichText = true;
-        t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+        t.fontStyle = FontStyle.Normal;   // weight comes from the font itself, never faux-bold
+        SetRole(t, role ?? DefaultRole(name, bold), size);
         t.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
         var sh = rt.gameObject.AddComponent<Shadow>();
@@ -267,7 +301,7 @@ public static class UiKit
         var img = Img(rt, RRect(8), bg, true, true);
         var line = Stretch("Outline", rt);
         Img(line, RRectOutline(8, 2f), primary ? new Color(Accent.r, Accent.g, Accent.b, 0.8f) : new Color(1f, 1f, 1f, 0.14f), true);
-        var t = Txt(rt, "Label", label, fontSize, TextAnchor.MiddleCenter, Mid, Vector2.zero, size);
+        var t = Txt(rt, "Label", label, fontSize, TextAnchor.MiddleCenter, Mid, Vector2.zero, size, true, false, FontRole.UiBold);
         t.color = primary ? Color.white : Bone;
         var b = rt.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
@@ -281,21 +315,25 @@ public static class UiKit
         return b;
     }
 
-    // text-only menu entry for the title screen: bone text, thin rule under it
-    public static Button LinkBtn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, int fontSize = 46)
+    // text-only menu entry for the title screen. The label itself dims when pressed.
+    // align = where the text sits in its box, rule = thin line under it, role = which font.
+    public static Button LinkBtn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, int fontSize = 46, TextAnchor align = TextAnchor.MiddleCenter, bool rule = true, FontRole role = FontRole.Italic)
     {
         var rt = RT(label + "Link", parent, anchor, pos, size);
-        var hit = Img(rt, White, new Color(1f, 1f, 1f, 0.003f), false, true);
-        var t = Txt(rt, "Label", label, fontSize, TextAnchor.MiddleCenter, Mid, Vector2.zero, size, false);
+        Img(rt, White, new Color(1f, 1f, 1f, 0.003f), false, true);
+        var t = Txt(rt, "Label", label, fontSize, align, Mid, Vector2.zero, size, false, false, role);
         t.color = Bone;
-        var rule = RT("Rule", rt, Mid, new Vector2(0f, -size.y * 0.42f), new Vector2(size.x * 0.38f, 2f));
-        Img(rule, White, new Color(Accent.r, Accent.g, Accent.b, 0.35f));
+        if (rule)
+        {
+            var r = RT("Rule", rt, Mid, new Vector2(0f, -size.y * 0.42f), new Vector2(size.x * 0.38f, 2f));
+            Img(r, White, new Color(Accent.r, Accent.g, Accent.b, 0.35f));
+        }
         var b = rt.gameObject.AddComponent<Button>();
-        b.targetGraphic = hit;
+        b.targetGraphic = t;
         b.transition = Selectable.Transition.ColorTint;
         var cb = b.colors;
         cb.normalColor = Color.white; cb.highlightedColor = Color.white; cb.selectedColor = Color.white;
-        cb.pressedColor = new Color(0.5f, 0.9f, 0.85f, 1f); cb.fadeDuration = 0.05f;
+        cb.pressedColor = new Color(1f, 1f, 1f, 0.5f); cb.fadeDuration = 0.05f;
         b.colors = cb;
         b.navigation = new Navigation { mode = Navigation.Mode.None };
         if (onClick != null) b.onClick.AddListener(() => onClick());
