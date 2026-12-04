@@ -6,9 +6,9 @@ using UnityEngine.Rendering.Universal;
 
 public class Bootstrap : MonoBehaviour
 {
-    const float MoonIntensity = 0.85f;
-    static readonly Color MoonColor = new Color(0.60f, 0.70f, 1.00f);
-    static readonly Color FogColor = new Color(0.040f, 0.056f, 0.082f);
+    const float MoonIntensity = 0.26f;
+    static readonly Color MoonColor = new Color(0.55f, 0.66f, 1.00f);
+    static readonly Color FogColor = new Color(0.030f, 0.043f, 0.066f);
     const float MoonAzimuth = -25f;
     const float MoonElevation = 36f;
 
@@ -36,7 +36,7 @@ public class Bootstrap : MonoBehaviour
         camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>();
         cam.clearFlags = CameraClearFlags.Skybox;
-        cam.nearClipPlane = 0.06f; cam.farClipPlane = 170f; cam.fieldOfView = 68f; cam.allowHDR = true;
+        cam.nearClipPlane = 0.06f; cam.farClipPlane = 150f; cam.fieldOfView = 68f; cam.allowHDR = true;
         camGo.AddComponent<AudioListener>();
         var data = camGo.AddComponent<UniversalAdditionalCameraData>();
         data.renderPostProcessing = true;
@@ -67,15 +67,15 @@ public class Bootstrap : MonoBehaviour
         RenderSettings.fogColor = FogColor;
         RenderSettings.fogDensity = gm.baseFog;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.10f, 0.14f, 0.24f);
-        RenderSettings.ambientEquatorColor = new Color(0.065f, 0.085f, 0.14f);
-        RenderSettings.ambientGroundColor = new Color(0.03f, 0.035f, 0.05f);
+        RenderSettings.ambientSkyColor = new Color(0.040f, 0.056f, 0.105f);
+        RenderSettings.ambientEquatorColor = new Color(0.026f, 0.036f, 0.066f);
+        RenderSettings.ambientGroundColor = new Color(0.012f, 0.015f, 0.026f);
 
         var moonGo = new GameObject("Moon");
         var moon = moonGo.AddComponent<Light>();
         moon.type = LightType.Directional;
         moon.color = MoonColor; moon.intensity = MoonIntensity;
-        moon.shadows = LightShadows.Soft; moon.shadowStrength = 0.9f; moon.shadowBias = 0.05f; moon.shadowNormalBias = 0.4f;
+        moon.shadows = LightShadows.Soft; moon.shadowStrength = 0.8f; moon.shadowBias = 0.05f; moon.shadowNormalBias = 0.4f;
         moonGo.transform.rotation = Quaternion.LookRotation(-moonDir);
         RenderSettings.sun = moon;
 
@@ -105,17 +105,17 @@ public class Bootstrap : MonoBehaviour
         tone.mode.value = TonemappingMode.ACES;
 
         var col = profile.Add<ColorAdjustments>(true);
-        col.postExposure.value = 0.35f; col.contrast.value = 12f; col.saturation.value = -8f;
+        col.postExposure.value = 0.5f; col.contrast.value = 14f; col.saturation.value = -10f;
         col.colorFilter.value = new Color(0.92f, 0.97f, 1f);
 
         var wb = profile.Add<WhiteBalance>(true);
         wb.temperature.value = -9f; wb.tint.value = -3f;
 
         var vig = profile.Add<Vignette>(true);
-        vig.intensity.value = 0.3f; vig.smoothness.value = 0.5f; vig.color.value = Color.black;
+        vig.intensity.value = 0.34f; vig.smoothness.value = 0.5f; vig.color.value = Color.black;
 
         var grain = profile.Add<FilmGrain>(true);
-        grain.type.value = FilmGrainLookup.Thin1; grain.intensity.value = 0.16f; grain.response.value = 0.8f;
+        grain.type.value = FilmGrainLookup.Thin1; grain.intensity.value = 0.18f; grain.response.value = 0.8f;
 
         var ca = profile.Add<ChromaticAberration>(true);
         ca.intensity.value = 0f;
@@ -162,7 +162,7 @@ public class Bootstrap : MonoBehaviour
             float lon = (0.5f - (x + 0.5f) / W) * Mathf.PI * 2f;
             cosLon[x] = Mathf.Cos(lon); sinLon[x] = Mathf.Sin(lon);
         }
-        Vector3 horizon = new Vector3(0.036f, 0.052f, 0.078f), zenith = new Vector3(0.006f, 0.012f, 0.032f);
+        Vector3 horizon = new Vector3(0.030f, 0.044f, 0.068f), zenith = new Vector3(0.005f, 0.010f, 0.028f);
         for (int y = 0; y < Hh; y++)
         {
             float lat = (1f - (y + 0.5f) / Hh) * Mathf.PI;
@@ -185,9 +185,9 @@ public class Bootstrap : MonoBehaviour
                 if (md > 0.8f)
                 {
                     float ang = Mathf.Acos(Mathf.Clamp01(md));
-                    c += new Vector3(0.36f, 0.45f, 0.62f) * (0.5f / (1f + (ang / 0.09f) * (ang / 0.09f)));
+                    c += new Vector3(0.30f, 0.38f, 0.54f) * (0.5f / (1f + (ang / 0.09f) * (ang / 0.09f)));
                 }
-                Vector3 cc = Vector3.Lerp(new Vector3(0.012f, 0.018f, 0.03f), new Vector3(0.26f, 0.30f, 0.38f), Mathf.Clamp01(lit * 1.5f + 0.06f));
+                Vector3 cc = Vector3.Lerp(new Vector3(0.010f, 0.015f, 0.026f), new Vector3(0.22f, 0.26f, 0.34f), Mathf.Clamp01(lit * 1.5f + 0.05f));
                 c = Vector3.Lerp(c, cc, cl * 0.88f);
                 px[y * W + x] = new Color32(
                     (byte)(Mathf.Clamp01(c.x) * 255f), (byte)(Mathf.Clamp01(c.y) * 255f), (byte)(Mathf.Clamp01(c.z) * 255f), 255);
