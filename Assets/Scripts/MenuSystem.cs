@@ -18,14 +18,17 @@ public class MenuSystem : MonoBehaviour
     Text loadingTxt, resultsTitle, resultsBody, readerTitle, readerBody;
     RectTransform journalDyn;
     Text objectiveTxt, itemsTxt;
-    Text qualityLbl, grainLbl, hintsLbl, fpsLbl;
+    Text qualityLbl, grainLbl, hintsLbl, fpsLbl, fullLbl;
     readonly Dictionary<string, Text> sliderLbl = new Dictionary<string, Text>();
+    readonly List<GameObject> mobileOnly = new List<GameObject>();
+    readonly List<GameObject> pcOnly = new List<GameObject>();
     GameSettings.Slot selected;
     Slider scaleSlider;
     float glowT;
     CanvasGroup mainGroup;
     Text titleTxt;
     float mainT;
+    int shownFrame = -1;
 
     public static MenuSystem Create(Transform parent)
     {
@@ -52,6 +55,20 @@ public class MenuSystem : MonoBehaviour
 
         BuildMain(); BuildPause(); BuildSettings(); BuildLayout(); BuildJournal(); BuildReader(); BuildResults(); BuildLoading();
         foreach (var kv in pages) kv.Value.SetActive(false);
+        if (PlatformInfo.IsPc) StylePcButtons(transform);
+    }
+
+    static void StylePcButtons(Transform under)
+    {
+        var dim = new Color(0.82f, 0.82f, 0.82f, 1f);
+        foreach (var b in under.GetComponentsInChildren<Button>(true))
+        {
+            var cb = b.colors;
+            cb.normalColor = dim;
+            cb.highlightedColor = Color.white;
+            cb.selectedColor = Color.white;
+            b.colors = cb;
+        }
     }
 
     GameObject NewPage(Page p)
@@ -111,12 +128,12 @@ public class MenuSystem : MonoBehaviour
         tip.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
     }
 
-    void AddSlider(Transform p, string key, string label, float x, float y, float min, float max, float val, System.Func<float, string> fmt, System.Action<float> set)
+    Slider AddSlider(Transform p, string key, string label, float x, float y, float min, float max, float val, System.Func<float, string> fmt, System.Action<float> set)
     {
         var l = UiKit.Txt(p, key + "Lbl", label, 30, TextAnchor.MiddleLeft, Mid, new Vector2(x, y + 48f), new Vector2(620f, 44f));
         sliderLbl[key] = l;
         l.text = label + "     " + fmt(val);
-        UiKit.Sld(p, new Vector2(x, y), 620f, min, max, val, v => { set(v); l.text = label + "     " + fmt(v); });
+        return UiKit.Sld(p, new Vector2(x, y), 620f, min, max, val, v => { set(v); l.text = label + "     " + fmt(v); });
     }
 
     void BuildSettings()
@@ -127,10 +144,12 @@ public class MenuSystem : MonoBehaviour
         var title = UiKit.Txt(p, "Title", "SETTINGS", 60, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 410f), new Vector2(800f, 80f));
         title.color = UiKit.Accent;
 
-        AddSlider(p, "sens", "LOOK SPEED", -400f, 250f, 0.3f, 2f, GameSettings.Sensitivity, v => v.ToString("0.00"), v => GameSettings.Sensitivity = v);
+        AddSlider(p, "sens", PlatformInfo.IsPc ? "MOUSE SENSITIVITY" : "LOOK SPEED", -400f, 250f, 0.3f, 2f, GameSettings.Sensitivity, v => v.ToString("0.00"), v => GameSettings.Sensitivity = v);
         AddSlider(p, "bright", "BRIGHTNESS", -400f, 100f, 0.6f, 1.8f, GameSettings.Brightness, v => v.ToString("0.00"), v => GameSettings.Brightness = v);
         AddSlider(p, "vol", "VOLUME", -400f, -50f, 0f, 1f, GameSettings.Volume, v => Mathf.RoundToInt(v * 100f) + "%", v => { GameSettings.Volume = v; AudioListener.volume = v; });
-        AddSlider(p, "opac", "BUTTON OPACITY", -400f, -200f, 0.3f, 1f, GameSettings.Opacity, v => Mathf.RoundToInt(v * 100f) + "%", v => GameSettings.Opacity = v);
+        var opac = AddSlider(p, "opac", "BUTTON OPACITY", -400f, -200f, 0.3f, 1f, GameSettings.Opacity, v => Mathf.RoundToInt(v * 100f) + "%", v => GameSettings.Opacity = v);
+        mobileOnly.Add(sliderLbl["opac"].gameObject);
+        mobileOnly.Add(opac.gameObject);
 
         var q = UiKit.Btn(p, "", Mid, new Vector2(400f, 290f), new Vector2(560f, 80f), false, () => { GameSettings.Quality = (GameSettings.Quality + 1) % 3; GameSettings.Apply(); GameManager.I.ApplyQuality(); RefreshSettings(); }, 32);
         qualityLbl = q.GetComponentInChildren<Text>();
@@ -140,9 +159,24 @@ public class MenuSystem : MonoBehaviour
         hintsLbl = h.GetComponentInChildren<Text>();
         var f = UiKit.Btn(p, "", Mid, new Vector2(400f, 5f), new Vector2(560f, 80f), false, () => { GameSettings.ShowFps = !GameSettings.ShowFps; RefreshSettings(); }, 32);
         fpsLbl = f.GetComponentInChildren<Text>();
-        UiKit.Btn(p, "EDIT BUTTON LAYOUT", Mid, new Vector2(400f, -90f), new Vector2(560f, 80f), false, () => Show(Page.Layout), 32);
-        UiKit.Btn(p, "RESET BUTTON LAYOUT", Mid, new Vector2(400f, -185f), new Vector2(560f, 80f), false, () => { GameSettings.ResetLayout(); TouchControls.I.ApplyLayout(); }, 32);
+
+        var edit = UiKit.Btn(p, "EDIT BUTTON LAYOUT", Mid, new Vector2(400f, -90f), new Vector2(560f, 80f), false, () => Show(Page.Layout), 32);
+        var reset = UiKit.Btn(p, "RESET BUTTON LAYOUT", Mid, new Vector2(400f, -185f), new Vector2(560f, 80f), false, () => { GameSettings.ResetLayout(); TouchControls.I.ApplyLayout(); }, 32);
+        mobileOnly.Add(edit.gameObject);
+        mobileOnly.Add(reset.gameObject);
+
+        var full = UiKit.Btn(p, "", Mid, new Vector2(400f, -90f), new Vector2(560f, 80f), false, () => { GameSettings.ToggleFullscreen(); RefreshSettings(); }, 32);
+        fullLbl = full.GetComponentInChildren<Text>();
+        pcOnly.Add(full.gameObject);
+
+        var controls = UiKit.Txt(p, "Controls", "MOVE   W A S D\nLOOK   MOUSE\nRUN   SHIFT\nINTERACT   E  /  LEFT CLICK\nLANTERN   F  /  RIGHT CLICK\nJOURNAL   J  /  TAB\nPAUSE   ESC\nFULLSCREEN   F11", 26, TextAnchor.UpperLeft, Mid, new Vector2(-470f, -250f), new Vector2(480f, 290f), false, true);
+        controls.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.8f);
+        pcOnly.Add(controls.gameObject);
+
         UiKit.Btn(p, "BACK", Mid, new Vector2(0f, -400f), new Vector2(420f, 90f), true, () => Back());
+
+        foreach (var go in mobileOnly) go.SetActive(!PlatformInfo.IsPc);
+        foreach (var go in pcOnly) go.SetActive(PlatformInfo.IsPc);
         RefreshSettings();
     }
 
@@ -152,6 +186,7 @@ public class MenuSystem : MonoBehaviour
         grainLbl.text = "FILM GRAIN:  " + (GameSettings.Grain ? "ON" : "OFF");
         hintsLbl.text = "HINTS:  " + (GameSettings.Hints ? "ON" : "OFF");
         fpsLbl.text = "SHOW FPS:  " + (GameSettings.ShowFps ? "ON" : "OFF");
+        if (fullLbl != null) fullLbl.text = "FULLSCREEN:  " + (GameSettings.Fullscreen ? "ON" : "OFF");
     }
 
     readonly Dictionary<string, RectTransform> proxies = new Dictionary<string, RectTransform>();
@@ -233,6 +268,7 @@ public class MenuSystem : MonoBehaviour
             var b = UiKit.Btn(journalDyn, found ? n.Title : "- - - - - -", Mid, pos, new Vector2(500f, 58f), false, found ? (System.Action)(() => ShowReader(n, Page.Journal)) : null, 22);
             b.interactable = found;
         }
+        if (PlatformInfo.IsPc) StylePcButtons(journalDyn);
     }
 
     void BuildReader()
@@ -305,9 +341,16 @@ public class MenuSystem : MonoBehaviour
         if (status != null) loadingTxt.text = status;
     }
 
+    public void OpenJournalFromHud()
+    {
+        journalReturn = Page.None;
+        Show(Page.Journal);
+    }
+
     public void Show(Page p)
     {
         Page old = page;
+        shownFrame = Time.frameCount;
         foreach (var kv in pages) kv.Value.SetActive(false);
         page = p;
         if (p == Page.Main) { mainT = 0f; mainGroup.alpha = 0f; }
@@ -332,6 +375,25 @@ public class MenuSystem : MonoBehaviour
         }
     }
 
+    void PcKeys()
+    {
+        if (Input.GetKeyDown(KeyCode.F11))
+        {
+            GameSettings.ToggleFullscreen();
+            if (page == Page.Settings) RefreshSettings();
+        }
+
+        var gm = GameManager.I;
+        if (gm == null) return;
+
+        bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+        bool confirm = !alt && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space));
+
+        if (page == Page.Main && confirm) gm.StartGame();
+        else if (page == Page.Reader && confirm) Back();
+        else if (page == Page.Journal && (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Tab))) Back();
+    }
+
     void Update()
     {
         if (page == Page.Main)
@@ -352,7 +414,9 @@ public class MenuSystem : MonoBehaviour
             if (page == Page.None && gm.Playing) Show(Page.Pause);
             else if (page == Page.Main) { }
             else Back();
+            return;
         }
+        if (PlatformInfo.IsPc && Time.frameCount != shownFrame) PcKeys();
     }
 }
 
