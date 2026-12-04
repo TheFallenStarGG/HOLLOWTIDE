@@ -184,10 +184,12 @@ public class FootprintTrail : MonoBehaviour
 public class Drowned : MonoBehaviour
 {
     public Transform head;
+    public GameObject glint;
     public Vector3 restPos;
     public Vector3 towerPos;
     public float bearing;
-    bool shown;
+    bool shown, sunk;
+    float tilt;
     Vector3 hidePos;
     void Awake() { }
     public void Setup(Vector3 rest, Vector3 tower)
@@ -204,6 +206,7 @@ public class Drowned : MonoBehaviour
         Vector3 d = towerPos - restPos; d.y = 0f;
         Quaternion face = Quaternion.LookRotation(d);
         transform.rotation = face;
+        if (glint != null) glint.SetActive(true);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 5f)
         {
             transform.position = Vector3.Lerp(hidePos, restPos, Mathf.SmoothStep(0f, 1f, t));
@@ -213,8 +216,44 @@ public class Drowned : MonoBehaviour
         yield return new WaitForSeconds(2.5f + Random.value * 2f);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 4f)
         {
-            if (head != null) head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0f, 38f, t), 0f, 0f);
+            tilt = Mathf.SmoothStep(0f, 38f, t);
+            if (head != null) head.localRotation = Quaternion.Euler(tilt, 0f, 0f);
             yield return null;
         }
+        tilt = 38f;
+    }
+    public void LookUp(float delay)
+    {
+        if (!gameObject.activeInHierarchy || sunk) return;
+        StartCoroutine(Look(delay));
+    }
+    IEnumerator Look(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        float from = tilt;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 3.5f)
+        {
+            tilt = Mathf.Lerp(from, -26f, Mathf.SmoothStep(0f, 1f, t));
+            if (head != null) head.localRotation = Quaternion.Euler(tilt, 0f, 0f);
+            yield return null;
+        }
+    }
+    public void Sink(float delay)
+    {
+        if (sunk || !gameObject.activeInHierarchy) return;
+        sunk = true;
+        StartCoroutine(SinkRoutine(delay));
+    }
+    IEnumerator SinkRoutine(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        if (glint != null) glint.SetActive(false);
+        Vector3 from = transform.position;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 4.5f)
+        {
+            transform.position = Vector3.Lerp(from, hidePos, Mathf.SmoothStep(0f, 1f, t));
+            yield return null;
+        }
+        gameObject.SetActive(false);
     }
 }
