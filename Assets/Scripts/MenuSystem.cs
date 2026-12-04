@@ -210,10 +210,10 @@ public class MenuSystem : MonoBehaviour
         var p = UiKit.Panel(pg, "Panel", new Vector2(1560f, 980f));
         var title = UiKit.Txt(p, "Title", "JOURNAL", 60, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 410f), new Vector2(800f, 80f));
         title.color = UiKit.Accent;
-        objectiveTxt = UiKit.Txt(p, "Obj", "", 32, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 330f), new Vector2(1400f, 50f), false);
-        itemsTxt = UiKit.Txt(p, "Items", "", 28, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 280f), new Vector2(1400f, 50f), false);
+        objectiveTxt = UiKit.Txt(p, "Obj", "", 30, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 340f), new Vector2(1480f, 50f), false);
+        itemsTxt = UiKit.Txt(p, "Items", "", 26, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 292f), new Vector2(1480f, 50f), false);
         itemsTxt.color = new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, 0.95f);
-        journalDyn = UiKit.RT("Notes", p, Mid, Vector2.zero, new Vector2(1500f, 600f));
+        journalDyn = UiKit.RT("Notes", p, Mid, Vector2.zero, new Vector2(1540f, 600f));
         UiKit.Btn(p, "BACK", Mid, new Vector2(0f, -410f), new Vector2(420f, 90f), true, () => Back());
     }
 
@@ -226,11 +226,11 @@ public class MenuSystem : MonoBehaviour
         var ids = Story.Order;
         for (int i = 0; i < ids.Count; i++)
         {
-            int col = i % 2, row = i / 2;
-            var pos = new Vector2(col == 0 ? -385f : 385f, 240f - row * 92f);
+            int col = i % 3, row = i / 3;
+            var pos = new Vector2(-520f + col * 520f, 222f - row * 66f);
             var n = Story.Get(ids[i]);
             bool found = gm.HasNote(ids[i]);
-            var b = UiKit.Btn(journalDyn, found ? n.Title : "- - - - - -", Mid, pos, new Vector2(740f, 78f), false, found ? (System.Action)(() => ShowReader(n, Page.Journal)) : null, 28);
+            var b = UiKit.Btn(journalDyn, found ? n.Title : "- - - - - -", Mid, pos, new Vector2(500f, 58f), false, found ? (System.Action)(() => ShowReader(n, Page.Journal)) : null, 22);
             b.interactable = found;
         }
     }
@@ -251,11 +251,11 @@ public class MenuSystem : MonoBehaviour
     {
         switch (id)
         {
-            case "notice": case "sign": return FontRole.Title;
-            case "hymn": return FontRole.Italic;
-            case "gatelog": case "tide": case "mantle": case "boatlog": return FontRole.Typewriter;
-            case "diary": case "bell": case "base": case "last": return FontRole.Hand;
-            case "drawing": return FontRole.Child;
+            case "notice": case "sign": case "beacons": case "boarded": case "stones": case "orchard": return FontRole.Title;
+            case "hymn": case "hollow1": case "shrine": return FontRole.Italic;
+            case "gatelog": case "tide": case "mantle": case "boatlog": case "marsh": case "cannery1": case "cannery2": case "lens": return FontRole.Typewriter;
+            case "diary": case "bell": case "base": case "last": case "wreckcap": case "school1": case "hollow2": return FontRole.Hand;
+            case "drawing": case "school2": return FontRole.Child;
             default: return FontRole.Typewriter;
         }
     }
