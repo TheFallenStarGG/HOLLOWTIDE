@@ -18,8 +18,9 @@ public static class BuildScript
         try
         {
             PrepareAssets();
-            ConfigurePlayer();
-            ApplyIcon();
+            ConfigureCommon();
+            ConfigureAndroid();
+            ApplyIcon(NamedBuildTarget.Android);
             ApplySigning();
             KeepFogVariants();
 
@@ -41,20 +42,58 @@ public static class BuildScript
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.None
             };
-            var report = BuildPipeline.BuildPlayer(options);
-            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
-            {
-                Debug.LogError("BUILD FAILED: " + report.summary.result + " (" + report.summary.totalErrors + " errors)");
-                EditorApplication.Exit(1);
-                return;
-            }
-            Debug.Log("BUILD OK: " + apk);
+            RunBuild(options, apk);
         }
         catch (Exception e)
         {
             Debug.LogException(e);
             EditorApplication.Exit(1);
         }
+    }
+
+    public static void BuildWindows()
+    {
+        try
+        {
+            PrepareAssets();
+            ConfigureCommon();
+            ConfigureWindows();
+            ApplyIcon(NamedBuildTarget.Standalone);
+            KeepFogVariants();
+
+            string outDir = GetArg("-customBuildPath") ?? "build/StandaloneWindows64";
+            if (outDir.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                outDir = Path.GetDirectoryName(outDir);
+            Directory.CreateDirectory(outDir);
+            string exe = Path.Combine(outDir, "HOLLOWTIDE.exe");
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = exe,
+                target = BuildTarget.StandaloneWindows64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None
+            };
+            RunBuild(options, exe);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            EditorApplication.Exit(1);
+        }
+    }
+
+    static void RunBuild(BuildPlayerOptions options, string output)
+    {
+        var report = BuildPipeline.BuildPlayer(options);
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        {
+            Debug.LogError("BUILD FAILED: " + report.summary.result + " (" + report.summary.totalErrors + " errors)");
+            EditorApplication.Exit(1);
+            return;
+        }
+        Debug.Log("BUILD OK: " + output);
     }
 
     static string GetArg(string name)
@@ -231,7 +270,7 @@ public static class BuildScript
     static void SetInt(SerializedObject so, string n, int v) { var p = so.FindProperty(n); if (p != null) p.intValue = v; else Debug.LogWarning("URP field missing: " + n); }
     static void SetBool(SerializedObject so, string n, bool v) { var p = so.FindProperty(n); if (p != null) p.boolValue = v; else Debug.LogWarning("URP field missing: " + n); }
 
-    static void ApplyIcon()
+    static void ApplyIcon(NamedBuildTarget target)
     {
         try
         {
@@ -278,11 +317,11 @@ public static class BuildScript
             if (tex.width < 192)
                 Debug.LogWarning("ICON: icon.png is only " + tex.width + "px wide, 512x512 or larger looks best.");
 
-            int[] sizes = PlayerSettings.GetIconSizes(NamedBuildTarget.Android, IconKind.Application);
+            int[] sizes = PlayerSettings.GetIconSizes(target, IconKind.Application);
             var icons = new Texture2D[sizes.Length];
             for (int i = 0; i < icons.Length; i++) icons[i] = tex;
-            PlayerSettings.SetIcons(NamedBuildTarget.Android, icons, IconKind.Application);
-            Debug.Log("ICON: applied " + source + " (" + tex.width + "x" + tex.height + ") to " + icons.Length + " Android icon sizes.");
+            PlayerSettings.SetIcons(target, icons, IconKind.Application);
+            Debug.Log("ICON: applied " + source + " (" + tex.width + "x" + tex.height + ") to " + icons.Length + " " + target.TargetName + " icon sizes.");
         }
         catch (Exception e)
         {
@@ -316,12 +355,18 @@ public static class BuildScript
         Debug.Log("SIGNING: using " + keystore + " (alias hollowtide).");
     }
 
-    static void ConfigurePlayer()
+    static void ConfigureCommon()
     {
         PlayerSettings.companyName = "TheFallenStar";
         PlayerSettings.productName = "HOLLOWTIDE";
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.thefallenstar.hollowtide");
         PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.stripEngineCode = false;
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+    }
+
+    static void ConfigureAndroid()
+    {
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.thefallenstar.hollowtide");
 
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -329,9 +374,6 @@ public static class BuildScript
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Low);
 
-        PlayerSettings.stripEngineCode = false;
-
-        PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -340,5 +382,21 @@ public static class BuildScript
 
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+    }
+
+    static void ConfigureWindows()
+    {
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
+
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        PlayerSettings.defaultScreenWidth = 1920;
+        PlayerSettings.defaultScreenHeight = 1080;
+        PlayerSettings.resizableWindow = true;
+        PlayerSettings.runInBackground = false;
+        PlayerSettings.forceSingleInstance = false;
+
+        EditorUserBuildSettings.development = false;
     }
 }
