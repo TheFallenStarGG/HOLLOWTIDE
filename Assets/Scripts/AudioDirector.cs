@@ -22,7 +22,7 @@ public class AudioDirector : MonoBehaviour
         var go = new GameObject("AudioDirector");
         var a = go.AddComponent<AudioDirector>();
         a.listener = listener;
-        a.pool = new AudioSource[14];
+        a.pool = new AudioSource[16];
         for (int i = 0; i < a.pool.Length; i++)
         {
             var g = new GameObject("Sfx" + i);
@@ -47,7 +47,7 @@ public class AudioDirector : MonoBehaviour
         drone = Loop("Drone", "drone", 0f, out _); yield return null;
         padOut = Loop("PadOut", "padOut", 0f, out _); yield return null;
         padIn = Loop("PadIn", "padIn", 0f, out _); yield return null;
-        foreach (var k in new[] { "step_gravel", "step_wood", "step_stone", "step_grass", "step_water", "click", "pickup", "paper", "door_open", "door_close", "locked", "creak", "key" })
+        foreach (var k in new[] { "step_gravel", "step_wood", "step_stone", "step_grass", "step_water", "click", "pickup", "paper", "door_open", "door_close", "locked", "creak", "key", "ladder", "knock", "bell" })
         {
             ProcAudio.Get(k);
             yield return null;
@@ -135,8 +135,9 @@ public class AudioDirector : MonoBehaviour
         eventTimer -= dt;
         if (eventTimer <= 0f)
         {
-            eventTimer = Random.Range(9f, 20f) * Mathf.Lerp(1f, 0.6f, u);
-            Event();
+            int tier = GameManager.I != null ? GameManager.I.Tier : 0;
+            eventTimer = Random.Range(9f, 20f) * Mathf.Lerp(1f, 0.6f, u) * Mathf.Lerp(1f, 0.65f, tier / 6f);
+            Event(tier);
         }
     }
 
@@ -146,16 +147,18 @@ public class AudioDirector : MonoBehaviour
         return listener.position + new Vector3(Mathf.Sin(a) * d, Random.Range(-0.5f, 1.5f), Mathf.Cos(a) * d);
     }
 
-    void Event()
+    void Event(int tier)
     {
         float r = Random.value;
         bool indoor = Indoor > 0.5f;
         if (!indoor)
         {
-            if (r < 0.28f) Play("bell", Around(40f, 70f), 0.55f, Random.Range(0.85f, 1.05f), 120f);
-            else if (r < 0.38f) Play("horn", Around(50f, 80f), 0.7f, 1f, 150f);
-            else if (r < 0.6f && Unease > 0.2f) Play("whisper" + Random.Range(0, 3), Around(3f, 5f), 0.32f, Random.Range(0.9f, 1.1f), 14f);
-            else if (r < 0.8f) Play("creak", Around(9f, 18f), 0.4f, Random.Range(0.8f, 1.2f), 40f);
+            if (r < 0.22f) Play("bell", Around(40f, 70f), 0.55f, Random.Range(0.85f, 1.05f), 120f);
+            else if (r < 0.30f) Play("horn", Around(50f, 80f), 0.7f, 1f, 150f);
+            else if (r < 0.42f && tier >= 2) Play("voice" + Random.Range(0, 3), Around(30f, 60f), 0.3f, Random.Range(0.8f, 0.95f), 90f);
+            else if (r < 0.54f && tier >= 1) StartCoroutine(Knocks());
+            else if (r < 0.70f && Unease > 0.2f) Play("whisper" + Random.Range(0, 3), Around(3f, 5f), 0.32f, Random.Range(0.9f, 1.1f), 14f);
+            else if (r < 0.86f) Play("creak", Around(9f, 18f), 0.4f, Random.Range(0.8f, 1.2f), 40f);
             else Play("drip", Around(4f, 9f), 0.3f, Random.Range(0.8f, 1.2f), 20f);
         }
         else
