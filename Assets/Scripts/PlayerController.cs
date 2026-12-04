@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public class LanternParts
@@ -65,13 +66,17 @@ public class PlayerController : MonoBehaviour
     public float Oil = 100f;
     public float Unease;
     public float LookSensitivity = 0.13f;
+    public bool Cinema;
+    public float CineYaw, CinePitch, CineSpeed = 0.8f, CineShake;
 
     CharacterController cc;
     Transform camT, holder;
-    Light spot, fill;
+    Light spot, fill, pool;
     LanternParts lantern;
     AudioSource stepSrc;
     float yaw, pitch, vy, bobT, stepDist, uneaseAdd, holdT, flick, lagX, lagY;
+    float spotDist = 8f, dip = 4f, dipT, echoCool = 20f;
+    int echoSteps;
     Vector3 curVel, lastSafe;
     Interactable cur;
     bool holdBlocked;
@@ -118,17 +123,24 @@ public class PlayerController : MonoBehaviour
         sg.transform.SetParent(camT, false);
         sg.transform.localPosition = new Vector3(0.18f, -0.12f, 0.15f);
         spot = sg.AddComponent<Light>();
-        spot.type = LightType.Spot; spot.range = 18f; spot.spotAngle = 105f; spot.innerSpotAngle = 35f;
-        spot.color = new Color(1f, 0.66f, 0.34f); spot.intensity = 3.6f;
+        spot.type = LightType.Spot; spot.range = 26f; spot.spotAngle = 98f; spot.innerSpotAngle = 28f;
+        spot.color = new Color(1f, 0.66f, 0.34f); spot.intensity = 6f;
         spot.shadows = GameSettings.Quality > 0 ? LightShadows.Soft : LightShadows.None;
-        spot.shadowStrength = 0.9f; spot.shadowBias = 0.03f; spot.shadowNormalBias = 0.4f;
+        spot.shadowStrength = 0.85f; spot.shadowBias = 0.05f; spot.shadowNormalBias = 0.6f;
 
         var fg = new GameObject("LanternFill");
         fg.transform.SetParent(holder, false);
         fg.transform.localPosition = new Vector3(0f, 0.1f, 0f);
         fill = fg.AddComponent<Light>();
-        fill.type = LightType.Point; fill.range = 7f; fill.intensity = 1.1f; fill.color = new Color(1f, 0.58f, 0.28f);
+        fill.type = LightType.Point; fill.range = 7f; fill.intensity = 1.8f; fill.color = new Color(1f, 0.58f, 0.28f);
         fill.shadows = LightShadows.None;
+
+        var pg = new GameObject("LanternPool");
+        pg.transform.SetParent(transform, false);
+        pg.transform.localPosition = new Vector3(0f, 0.95f, 0.2f);
+        pool = pg.AddComponent<Light>();
+        pool.type = LightType.Point; pool.range = 9f; pool.intensity = 4.6f; pool.color = new Color(1f, 0.6f, 0.3f);
+        pool.shadows = LightShadows.None;
 
         stepSrc = gameObject.AddComponent<AudioSource>();
         stepSrc.spatialBlend = 0f; stepSrc.playOnAwake = false;
@@ -141,6 +153,7 @@ public class PlayerController : MonoBehaviour
         holder.gameObject.SetActive(v);
         spot.enabled = v && LanternOn;
         fill.enabled = v && LanternOn;
+        pool.enabled = v && LanternOn;
     }
 
     public void EquipLantern()
@@ -174,6 +187,13 @@ public class PlayerController : MonoBehaviour
         AudioDirector.Play2D("click", 0.7f, LanternOn ? 1.1f : 0.9f);
     }
 
+    IEnumerator EchoStep(string kind)
+    {
+        yield return new WaitForSeconds(Random.Range(0.4f, 0.55f));
+        Vector3 pos = transform.position - transform.forward * Random.Range(2.5f, 4f) + transform.right * Random.Range(-1f, 1f);
+        AudioDirector.Play("step_" + kind, pos, 0.55f, Random.Range(0.82f, 0.98f), 24f);
+    }
+
     void Update()
     {
         var gm = GameManager.I;
@@ -201,11 +221,17 @@ public class PlayerController : MonoBehaviour
             if (title) yaw = titleYaw + Mathf.Sin(Time.time * 0.12f) * 7f;
         }
 
-        if (gm.state == GameManager.State.Finale && !Frozen)
+        if (gm.state == GameManager.State.Finale && !Frozen && !Cinema)
         {
             Vector2 ld = TouchControls.LookDelta;
             float k = LookSensitivity * GameSettings.Sensitivity * (1080f / Mathf.Max(480f, Screen.height));
             yaw += ld.x * k; pitch = Mathf.Clamp(pitch - ld.y * k, -80f, 80f);
+        }
+
+        if (Cinema)
+        {
+            yaw = Mathf.LerpAngle(yaw, CineYaw, dt * CineSpeed);
+            pitch = Mathf.Lerp(pitch, CinePitch, dt * CineSpeed);
         }
 
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -236,6 +262,7 @@ public class PlayerController : MonoBehaviour
         float amp = Mathf.Clamp01(hSpeed / 2.4f) * (0.032f + run * 0.02f);
         float breathe = Mathf.Sin(Time.time * 1.15f) * 0.004f * (1f + Unease * 2f);
         camT.localPosition = new Vector3(Mathf.Cos(bobT) * amp * 0.6f, 1.62f + Mathf.Sin(bobT * 2f) * amp + breathe, 0f);
+        if (CineShake > 0.001f) camT.localPosition += Random.insideUnitSphere * CineShake * 0.03f;
         float roll = Mathf.Cos(bobT) * amp * 18f + Mathf.Sin(Time.time * 0.7f) * Unease * 0.8f;
         camT.localRotation = Quaternion.Euler(pitch, 0f, roll);
 
@@ -249,6 +276,7 @@ public class PlayerController : MonoBehaviour
                 string kind = wading ? "water" : DetectSurface();
                 stepSrc.pitch = Random.Range(0.88f, 1.1f);
                 stepSrc.PlayOneShot(ProcAudio.Get("step_" + kind), (0.35f + run * 0.3f) * (kind == "water" ? 0.9f : 1f));
+                if (echoSteps > 0) { echoSteps--; StartCoroutine(EchoStep(kind)); }
             }
         }
         else stepDist = Mathf.Min(stepDist, 1f);
@@ -285,7 +313,7 @@ public class PlayerController : MonoBehaviour
         if (!HasLantern) return;
         if (LanternOn)
         {
-            Oil -= 0.17f * dt;
+            Oil -= 0.13f * dt;
             if (Oil <= 0f) { Oil = 0f; LanternOn = false; GameManager.I.Toast("THE FLAME GUTTERS OUT"); AudioDirector.Play2D("snuff", 0.6f); }
         }
         float low = Mathf.Clamp01(Oil / 14f);
@@ -294,8 +322,26 @@ public class PlayerController : MonoBehaviour
         float f = 0.9f + 0.12f * n + 0.06f * n2;
         if (low < 1f) f *= Mathf.Lerp(0.35f, 1f, low) * (0.75f + 0.25f * n2);
         f *= 1f - Unease * 0.18f * Mathf.PerlinNoise(Time.time * 3f, 1f);
-        spot.enabled = LanternOn; fill.enabled = LanternOn;
-        spot.intensity = 3.6f * f; fill.intensity = 1.1f * f;
+        if (Unease > 0.55f)
+        {
+            dip -= dt;
+            if (dip <= 0f) { dip = Random.Range(2f, 6f); dipT = 0.25f; }
+        }
+        if (dipT > 0f) { dipT -= dt; f *= 0.45f; }
+
+        if (LanternOn)
+        {
+            float want = 12f;
+            RaycastHit rh;
+            if (Physics.Raycast(camT.position, camT.forward, out rh, 14f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) want = rh.distance;
+            spotDist = Mathf.MoveTowards(spotDist, want, dt * 16f);
+        }
+        float adapt = Mathf.Lerp(0.5f, 2.3f, Mathf.Clamp01((spotDist - 1f) / 8f));
+
+        spot.enabled = LanternOn; fill.enabled = LanternOn; pool.enabled = LanternOn;
+        spot.intensity = 6.2f * adapt * f;
+        fill.intensity = 1.8f * f;
+        pool.intensity = 4.6f * f;
         lantern.flame.SetActive(LanternOn);
         lantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f);
         var mat = LanternOn ? matOn : matOff;
@@ -366,5 +412,12 @@ public class PlayerController : MonoBehaviour
         else if (!dark && dread <= 0.01f) rate -= 0.03f;
         Unease = Mathf.Clamp01(Unease + rate * dt);
         if (Unease >= 1f) gm.Blackout();
+
+        echoCool -= dt;
+        if (echoCool <= 0f && Moving)
+        {
+            echoCool = Random.Range(25f, 55f);
+            if (gm.Tier >= 1 && Random.value < 0.25f + dread * 0.8f + Unease * 0.5f) echoSteps = Random.Range(5, 10);
+        }
     }
 }
