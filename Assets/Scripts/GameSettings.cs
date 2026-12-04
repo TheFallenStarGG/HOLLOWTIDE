@@ -32,6 +32,7 @@ public static class GameSettings
     public static bool ShowFps = false;
     public static bool Hints = true;
     public static bool Grain = true;
+    public static bool Fullscreen = true;
     public static int Quality = 1;
 
     static Slot Make(string id, string name, Anchor a, float x, float y, float size)
@@ -62,6 +63,11 @@ public static class GameSettings
     public static void Apply()
     {
         AudioListener.volume = Volume;
+        if (PlatformInfo.IsPc)
+        {
+            QualitySettings.vSyncCount = 1;
+            Application.targetFrameRate = -1;
+        }
         var rp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (rp != null)
         {
@@ -69,6 +75,20 @@ public static class GameSettings
             rp.msaaSampleCount = Quality == 0 ? 1 : (Quality == 1 ? 2 : 4);
             rp.renderScale = Quality == 0 ? 0.8f : 1f;
         }
+    }
+
+    public static void ApplyWindow()
+    {
+        if (!PlatformInfo.IsPc) return;
+        if (Fullscreen) Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+        else Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+    }
+
+    public static void ToggleFullscreen()
+    {
+        Fullscreen = !Fullscreen;
+        ApplyWindow();
+        Save();
     }
 
     public static void Load()
@@ -80,6 +100,7 @@ public static class GameSettings
         ShowFps = PlayerPrefs.GetInt("HT2_fps", 0) == 1;
         Hints = PlayerPrefs.GetInt("HT2_hints", 1) == 1;
         Grain = PlayerPrefs.GetInt("HT2_grain", 1) == 1;
+        Fullscreen = PlayerPrefs.GetInt("HT2_full", 1) == 1;
         Quality = Mathf.Clamp(PlayerPrefs.GetInt("HT2_quality", 1), 0, 2);
         foreach (var s in Slots)
         {
@@ -107,6 +128,7 @@ public static class GameSettings
         PlayerPrefs.SetInt("HT2_fps", ShowFps ? 1 : 0);
         PlayerPrefs.SetInt("HT2_hints", Hints ? 1 : 0);
         PlayerPrefs.SetInt("HT2_grain", Grain ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_full", Fullscreen ? 1 : 0);
         PlayerPrefs.SetInt("HT2_quality", Quality);
         foreach (var s in Slots)
             PlayerPrefs.SetString("HT2_L_" + s.Id,
