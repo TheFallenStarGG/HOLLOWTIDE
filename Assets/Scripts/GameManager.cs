@@ -165,6 +165,21 @@ public class GameManager : MonoBehaviour
         I = this; player = p; cam = c;
         hum = gameObject.AddComponent<AudioSource>();
         hum.loop = true; hum.volume = 0f; hum.spatialBlend = 0f; hum.playOnAwake = false;
+        GameSettings.ApplyWindow();
+    }
+
+    void OnApplicationFocus(bool focus)
+    {
+        if (focus || !PlatformInfo.IsPc) return;
+        if (state == State.Playing && !menuOpen && !transitioning && MenuSystem.I != null)
+            MenuSystem.I.Show(MenuSystem.Page.Pause);
+    }
+
+    void UpdateCursor()
+    {
+        bool free = menuOpen || state == State.Loading || state == State.Title || state == State.Complete;
+        Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = free;
     }
 
     public void EnterTitle()
@@ -354,6 +369,7 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (player == null || TouchControls.I == null) return;
+        if (PlatformInfo.IsPc) UpdateCursor();
         float dt = Time.deltaTime;
         if (state == State.Playing && !menuOpen) playTime += dt;
 
