@@ -1,15 +1,24 @@
-name: 2 - Build Android APK
+name: 2 - Build Android + Windows
 
-# Manual only: Actions tab -> "2 - Build Android APK" -> Run workflow.
-# Reads the version from version.txt (e.g. 0.1.0), builds, publishes HOLLOWTIDEv<version>.apk as a GitHub
-# release tagged v<version>, then bumps version.txt (0.1.0 -> 0.1.1) and commits it. The bump only happens
-# after the release is published, so failed builds never change the version.
-# App icon: upload a square PNG named icon.png to the repo root.
-# Signing: signing/hollowtide.keystore is used automatically; its password comes from the
-# ANDROID_KEYSTORE_PASSWORD secret and is written to a temporary file for the build, then deleted.
-# (BuildScript.ApplySigning reads that file. Run "3 - Generate Android signing key" once to create the keystore.)
 on:
   workflow_dispatch:
+    inputs:
+      build_android:
+        description: "Build the Android APK"
+        type: boolean
+        default: true
+      build_windows:
+        description: "Build the Windows PC version"
+        type: boolean
+        default: true
+      one_at_a_time:
+        description: "Build one after the other instead of at the same time (use this if Unity says no seats are free)"
+        type: boolean
+        default: false
+      allow_partial:
+        description: "Publish the release even if one of the two builds failed"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -19,10 +28,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build APK
+  android:
+    name: Build Android APK
+    if: ${{ inputs.build_android }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: ${{ inputs.one_at_a_time && 'hollowtide-seat' || 'hollowtide-seat-android' }}
+      cancel-in-progress: false
     env:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -128,7 +141,6 @@ jobs:
         if: always()
         run: rm -f signing/keystore-pass.txt
 
-      # The build step always exits with code 1 (ignored above), so these save only when an APK exists.
       - name: Save Unity Library
         if: hashFiles('build/**/*.apk') != ''
         uses: actions/cache/save@v4
@@ -157,12 +169,188 @@ jobs:
           echo "path=release/$NAME" >> "$GITHUB_OUTPUT"
           echo "Named APK: $NAME"
 
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    name: Build Windows PC version
+    if: ${{ inputs.build_windows }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: ${{ inputs.one_at_a_time && 'hollowtide-seat' || 'hollowtide-seat-windows' }}
+      cancel-in-progress: false
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        run: |
+          if [ -f version.txt ]; then
+            VER=$(tr -d '[:space:]' < version.txt)
+          else
+            VER="0.1.0"
+          fi
+          VER="${VER#v}"
+          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::version.txt must look like 0.1.0 (found: '$VER')"
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Building version $VER"
+
+      - name: Compute cache keys
+        id: keys
+        run: echo "lib=Library-v2-Windows-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt', 'tools/asset_sources.txt') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore downloaded assets
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: Assets/Resources/Downloaded
+          key: assets-v2-${{ hashFiles('tools/asset_sources.txt', 'tools/fetch_assets.sh') }}
+
+      - name: Download optional assets (tools/asset_sources.txt)
+        if: steps.assets.outputs.cache-hit != 'true'
+        run: bash tools/fetch_assets.sh
+
+      - name: Check every asset pack downloaded
+        id: packs
+        run: |
+          want=$(grep -cvE '^\s*(#|$)' tools/asset_sources.txt || true)
+          have=$(find Assets/Resources/Downloaded -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+          echo "packs wanted=$want present=$have"
+          if [ "$want" -eq "$have" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore Unity Library
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: ${{ steps.keys.outputs.lib }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ steps.keys.outputs.lib }}-
+            Library-v2-Windows-
+
+      - name: Build Windows PC version
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6.0.0
+        with:
+          cliVersion: v0.1.72
+          unityVersion: 2022.3.62f1
+          targetPlatform: StandaloneWindows64
+          buildMethod: BuildScript.BuildWindows
+          buildName: game
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Save Unity Library
+        if: hashFiles('build/**/HOLLOWTIDE.exe') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: ${{ steps.keys.outputs.lib }}-${{ github.run_id }}
+
+      - name: Save downloaded assets (only when the Android build is off)
+        if: hashFiles('build/**/HOLLOWTIDE.exe') != '' && !inputs.build_android && steps.assets.outputs.cache-hit != 'true' && steps.packs.outputs.complete == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Assets/Resources/Downloaded
+          key: assets-v2-${{ hashFiles('tools/asset_sources.txt', 'tools/fetch_assets.sh') }}
+
+      - name: Verify an exe was produced and zip it
+        id: pkg
+        run: |
+          EXE=$(find build -name HOLLOWTIDE.exe | head -n 1)
+          if [ -z "$EXE" ]; then
+            echo "::error::No HOLLOWTIDE.exe was produced. Open the 'Build Windows PC version' step and search for 'error CS' or 'Build Finished'."
+            exit 1
+          fi
+          DIR=$(dirname "$EXE")
+          NAME="HOLLOWTIDEv${{ steps.ver.outputs.version }}-Windows.zip"
+          mkdir -p stage/HOLLOWTIDE release
+          cp -a "$DIR"/. stage/HOLLOWTIDE/
+          rm -rf stage/HOLLOWTIDE/*_BurstDebugInformation_DoNotShip stage/HOLLOWTIDE/*_BackUpThisFolder_ButDontShipItWithYourGame
+          (cd stage && zip -qr "$GITHUB_WORKSPACE/release/$NAME" HOLLOWTIDE)
+          echo "path=release/$NAME" >> "$GITHUB_OUTPUT"
+          echo "Packaged: $NAME"
+
+      - name: Upload Windows zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ${{ steps.pkg.outputs.path }}
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Publish release
+    needs: [android, windows]
+    if: ${{ !cancelled() && contains(needs.*.result, 'success') && (inputs.allow_partial || !contains(needs.*.result, 'failure')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        run: |
+          if [ -f version.txt ]; then
+            VER=$(tr -d '[:space:]' < version.txt)
+          else
+            VER="0.1.0"
+          fi
+          VER="${VER#v}"
+          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::version.txt must look like 0.1.0 (found: '$VER')"
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Download built files
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: List files to publish
+        run: |
+          find release -type f
+          if [ -z "$(find release -type f)" ]; then
+            echo "::error::Nothing to publish."
+            exit 1
+          fi
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: HOLLOWTIDE v${{ steps.ver.outputs.version }}
-          files: ${{ steps.apk.outputs.path }}
+          files: release/*
           fail_on_unmatched_files: true
           generate_release_notes: true
 
