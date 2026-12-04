@@ -294,113 +294,86 @@ public class RadioSet : Interactable
 
 public class LampAssembly : Interactable
 {
-    public GameObject oilVisual, mantleVisual, crankVisual, flameVisual;
+    public GameObject[] visuals;
+    public GameObject flameVisual;
     public Light lampLight;
     public Transform beamRoot;
     public Light beamLight;
-    public Material beamMat;
     public Drowned[] figures;
     public Vector3 towerPos;
-    bool oilIn, mantleIn, crankIn, finale;
-    float rot;
-    bool turning;
+    public bool turning;
+    public float rot, turnSpeed = 22f;
+    readonly bool[] placed = new bool[5];
+    bool finale;
 
     void Awake() { prompt = "LAMP"; }
 
-    string NextPart()
+    int NextPart()
     {
         var gm = GameManager.I;
-        if (!oilIn && gm.HasItem("oil")) return "oil";
-        if (!mantleIn && gm.HasItem("mantle")) return "mantle";
-        if (!crankIn && gm.HasItem("crank")) return "crank";
-        return null;
+        for (int i = 0; i < GameManager.Parts.Length; i++)
+            if (!placed[i] && gm.HasItem(GameManager.Parts[i])) return i;
+        return -1;
     }
-    bool Complete { get { return oilIn && mantleIn && crankIn; } }
+
+    bool Complete
+    {
+        get
+        {
+            for (int i = 0; i < placed.Length; i++) if (!placed[i]) return false;
+            return true;
+        }
+    }
 
     public override string GetPrompt()
     {
-        string n = NextPart();
-        if (n == "oil") return "POUR LAMP OIL";
-        if (n == "mantle") return "SEAT THE MANTLE";
-        if (n == "crank") return "FIT THE CRANK";
+        int n = NextPart();
+        if (n >= 0)
+        {
+            switch (GameManager.Parts[n])
+            {
+                case "oil": return "POUR LAMP OIL";
+                case "mantle": return "SEAT THE MANTLE";
+                case "crank": return "FIT THE CRANK";
+                case "lens": return "SET THE LENS";
+                default: return "HANG THE WEIGHT";
+            }
+        }
         if (Complete) return "LIGHT THE LAMP";
         return "THE LAMP IS INCOMPLETE";
     }
+
     public override bool Available() { return !finale; }
 
     public override void Interact()
     {
         var gm = GameManager.I;
-        string n = NextPart();
-        if (n != null)
+        int n = NextPart();
+        if (n >= 0)
         {
-            if (n == "oil") { oilIn = true; if (oilVisual != null) oilVisual.SetActive(true); }
-            if (n == "mantle") { mantleIn = true; if (mantleVisual != null) mantleVisual.SetActive(true); }
-            if (n == "crank") { crankIn = true; if (crankVisual != null) crankVisual.SetActive(true); }
+            placed[n] = true;
+            if (visuals != null && n < visuals.Length && visuals[n] != null) visuals[n].SetActive(true);
             AudioDirector.Play("ladder", transform.position, 0.6f, 1.4f);
-            gm.Toast(Story.ItemName(n) + " FITTED");
+            gm.Toast(Story.ItemName(GameManager.Parts[n]) + " FITTED");
             if (Complete) { holdTime = 2.4f; gm.Say("It is ready. All that is left is to light it.", 4f); }
             return;
         }
         if (!Complete)
         {
             var miss = new List<string>();
-            if (!oilIn) miss.Add("OIL");
-            if (!mantleIn) miss.Add("MANTLE");
-            if (!crankIn) miss.Add("CRANK");
+            for (int i = 0; i < placed.Length; i++) if (!placed[i]) miss.Add(Story.ItemName(GameManager.Parts[i]));
             gm.Toast("STILL MISSING:  " + string.Join(", ", miss.ToArray()));
             return;
         }
         finale = true;
-        gm.StartCoroutine(Finale());
-    }
-
-    IEnumerator Finale()
-    {
-        var gm = GameManager.I;
-        gm.BeginFinale();
-        AudioDirector.Play2D("ignite", 1f);
-        if (flameVisual != null) flameVisual.SetActive(true);
-        if (lampLight != null) { lampLight.enabled = true; lampLight.intensity = 0f; }
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 3f)
-        {
-            if (lampLight != null) lampLight.intensity = Mathf.Lerp(0f, 5f, t);
-            yield return null;
-        }
-        gm.PlayHum();
-        yield return new WaitForSeconds(1.5f);
-        beamRoot.gameObject.SetActive(true);
-        foreach (var bl in beamRoot.GetComponentsInChildren<Light>(true)) bl.enabled = true;
-        turning = true;
-        gm.StartFogThin(3.5f);
-        float time = 0f;
-        var revealed = new bool[figures.Length];
-        while (time < 30f)
-        {
-            time += Time.deltaTime;
-            float yaw = beamRoot.eulerAngles.y;
-            for (int i = 0; i < figures.Length; i++)
-            {
-                if (revealed[i]) continue;
-                Vector3 d = figures[i].restPos - beamRoot.position; d.y = 0f;
-                float bearing = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-                if (Mathf.Abs(Mathf.DeltaAngle(yaw, bearing)) < 14f || Mathf.Abs(Mathf.DeltaAngle(yaw + 180f, bearing)) < 14f)
-                {
-                    revealed[i] = true;
-                    figures[i].Reveal(Random.value * 1.5f);
-                }
-            }
-            if (time > 9f && !gm.CaptionShown) gm.ShowCaption("THE LIGHT IS LIT", "Something answers.", 6f);
-            yield return null;
-        }
-        gm.CompleteLevel();
+        gm.StartCoroutine(FinaleDirector.Run(this));
     }
 
     void Update()
     {
         if (turning && beamRoot != null)
         {
-            rot += Time.deltaTime * 22f;
+            rot += Time.deltaTime * turnSpeed;
             beamRoot.rotation = Quaternion.Euler(0f, rot, 0f);
         }
     }
