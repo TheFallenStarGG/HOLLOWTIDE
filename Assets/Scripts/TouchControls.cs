@@ -34,12 +34,14 @@ public class TouchControls : MonoBehaviour
         }
     }
 
+    const float KeyHintSeconds = 18f;
+
     Canvas canvas;
     RectTransform root;
     readonly Dictionary<string, Pad> pads = new Dictionary<string, Pad>();
     RectTransform joyBase, joyKnob;
     Image reticleRing, reticleDot, holdRing, unease, fade, oilFill, oilIcon, hudCanvasDim;
-    Text promptTxt, fpsTxt, bigCap, smallCap;
+    Text promptTxt, fpsTxt, bigCap, smallCap, keyHint;
     Timed toast, subtitle, objective;
     GameObject hudGroup, oilGroup;
     int joyFinger = -1, lookFinger = -1;
@@ -47,6 +49,8 @@ public class TouchControls : MonoBehaviour
     float promptAlpha, capTimer, capHold, fpsTimer; int fpsFrames;
     bool hudActive, lookOnly, canInteractNow;
     float fadeAlpha;
+    float keyHintTimer = -1f;
+    bool keyHintDone, pcWasLocked, clickArmed;
 
     public static TouchControls Create(Transform parent)
     {
@@ -90,6 +94,7 @@ public class TouchControls : MonoBehaviour
             p.Rt = UiKit.RT("Pad_" + s.Id, hud, GameSettings.AnchorVec(s.Anchor), s.Pos, Vector2.one * s.Size * s.Scale);
             UiKit.BuildPad(p.Rt, s.Id, false, out p.Fill, out p.Rim, out p.Icon);
             pads[s.Id] = p;
+            if (PlatformInfo.IsPc) p.Rt.gameObject.SetActive(false);
         }
 
         var dot = UiKit.RT("Dot", hud, mid, Vector2.zero, new Vector2(7f, 7f));
@@ -106,6 +111,9 @@ public class TouchControls : MonoBehaviour
         subtitle = new Timed { Txt = UiKit.Txt(hud, "Subtitle", "", 34, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(1500f, 130f), false, true) };
         objective = new Timed { Txt = UiKit.Txt(hud, "Objective", "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(1300f, 60f), false) };
         subtitle.Txt.color = UiKit.Bone;
+
+        keyHint = UiKit.Txt(hud, "KeyHint", PlatformInfo.IsPc ? "WASD  MOVE        SHIFT  RUN        E / CLICK  INTERACT        F  LANTERN        J  JOURNAL        ESC  PAUSE" : "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1700f, 40f), false);
+        keyHint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
 
         oilGroup = UiKit.RT("Oil", hud, new Vector2(0f, 1f), new Vector2(90f, -70f), new Vector2(200f, 60f)).gameObject;
         var ic = UiKit.RT("Icon", oilGroup.transform, mid, new Vector2(-70f, 0f), new Vector2(54f, 54f));
@@ -147,11 +155,21 @@ public class TouchControls : MonoBehaviour
     {
         hudActive = on; lookOnly = lookOnlyMode;
         hudGroup.SetActive(on);
+        if (on && !lookOnlyMode && PlatformInfo.IsPc && !keyHintDone)
+        {
+            keyHintDone = true;
+            keyHintTimer = KeyHintSeconds;
+        }
         if (!on) ReleaseAll();
     }
 
     public void SetPrompt(string text, bool can, float hold01)
     {
+        if (PlatformInfo.IsPc && can && text.Length > 0)
+        {
+            if (text.StartsWith("HOLD   ")) text = "HOLD  [E]   " + text.Substring(7);
+            else text = "[E]   " + text;
+        }
         promptTxt.text = text;
         canInteractNow = can;
         holdRing.gameObject.SetActive(hold01 > 0.001f);
@@ -202,9 +220,67 @@ public class TouchControls : MonoBehaviour
         if (joyBase != null) joyBase.gameObject.SetActive(false);
     }
 
+    void UpdatePc()
+    {
+        bool locked = Cursor.lockState == CursorLockMode.Locked;
+        bool fresh = locked && !pcWasLocked;
+        pcWasLocked = locked;
+
+        if (!locked)
+        {
+            clickArmed = false;
+            Move = Vector2.zero;
+            InteractHeld = false;
+            return;
+        }
+        if (fresh) return;
+
+        Vector2 axes = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+        Move = lookOnly ? Vector2.zero : Vector2.ClampMagnitude(axes, 1f);
+
+        float mouseScale = 7f * Screen.height / 1080f;
+        LookDelta += new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * mouseScale;
+
+        if (lookOnly)
+        {
+            RunOn = false;
+            InteractHeld = false;
+            return;
+        }
+
+        RunOn = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
+        bool mouse = Input.GetMouseButton(0);
+        if (!mouse) clickArmed = true;
+        bool clickDown = clickArmed && Input.GetMouseButtonDown(0);
+        bool clickHeld = clickArmed && mouse;
+
+        if (Input.GetKeyDown(KeyCode.E) || clickDown) interactDown = true;
+        InteractHeld = Input.GetKey(KeyCode.E) || clickHeld;
+        if (Input.GetKeyDown(KeyCode.F) || Input.GetMouseButtonDown(1)) lanternDown = true;
+
+        if (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Tab))
+        {
+            ReleaseAll();
+            MenuSystem.I.OpenJournalFromHud();
+        }
+    }
+
     void Update()
     {
-        if (!hudActive) { Move = Vector2.zero; InteractHeld = false; return; }
+        if (!hudActive)
+        {
+            Move = Vector2.zero;
+            InteractHeld = false;
+            pcWasLocked = false;
+            return;
+        }
+
+        if (PlatformInfo.IsPc)
+        {
+            UpdatePc();
+            return;
+        }
 
         for (int i = 0; i < Input.touchCount; i++)
         {
@@ -219,7 +295,7 @@ public class TouchControls : MonoBehaviour
                     if (pad == "interact") { interactDown = true; InteractHeld = true; }
                     else if (pad == "lantern") lanternDown = true;
                     else if (pad == "run") RunOn = !RunOn;
-                    else if (pad == "journal") { ReleaseAll(); MenuSystem.I.Show(MenuSystem.Page.Journal); return; }
+                    else if (pad == "journal") { ReleaseAll(); MenuSystem.I.OpenJournalFromHud(); return; }
                     else if (pad == "pause") { ReleaseAll(); MenuSystem.I.Show(MenuSystem.Page.Pause); return; }
                 }
                 else if (!lookOnly && p.x < Screen.width * 0.42f && joyFinger < 0)
@@ -262,18 +338,6 @@ public class TouchControls : MonoBehaviour
             }
         }
 
-#if UNITY_EDITOR || UNITY_STANDALONE
-        if (Input.touchCount == 0)
-        {
-            Move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-            if (Input.GetMouseButton(1)) LookDelta += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 14f;
-            if (Input.GetKeyDown(KeyCode.E)) interactDown = true;
-            InteractHeld = Input.GetKey(KeyCode.E);
-            if (Input.GetKeyDown(KeyCode.F)) lanternDown = true;
-            if (Input.GetKeyDown(KeyCode.LeftShift)) RunOn = !RunOn;
-            if (Input.GetKeyDown(KeyCode.J)) { ReleaseAll(); MenuSystem.I.Show(MenuSystem.Page.Journal); return; }
-        }
-#endif
         if (lookOnly) Move = Vector2.zero;
     }
 
@@ -306,6 +370,12 @@ public class TouchControls : MonoBehaviour
         toast.Tick(dt, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 1f));
         subtitle.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 1f));
         objective.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.8f));
+
+        if (keyHintTimer > 0f && hudActive && !lookOnly) keyHintTimer -= dt;
+        float hintAlpha = keyHintTimer > 0f
+            ? Mathf.Clamp01(keyHintTimer / 1.5f) * Mathf.Clamp01((KeyHintSeconds - keyHintTimer) / 1f) * 0.6f
+            : 0f;
+        keyHint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, hintAlpha);
 
         if (capTimer > 0f)
         {
