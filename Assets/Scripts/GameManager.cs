@@ -15,7 +15,11 @@ public class GameManager : MonoBehaviour
 
     public Bloom bloom; public Vignette vignette; public FilmGrain grain; public ChromaticAberration chroma;
     public ColorAdjustments color; public LensDistortion lens;
-    public float baseFog = 0.021f;
+    public float baseFog = 0.024f;
+    public float FovBias, ExposureBias, BloomBias;
+
+    public static readonly string[] Parts = { "oil", "mantle", "crank", "lens", "weight" };
+    static readonly string[] ItemOrder = { "lantern", "gatekey", "cottagekey", "towerkey", "schoolkey", "hollowkey", "crowbar", "oil", "mantle", "crank", "lens", "weight" };
 
     public bool Playing { get { return state == State.Playing; } }
     public bool GateOpen { get; private set; }
@@ -26,7 +30,7 @@ public class GameManager : MonoBehaviour
     readonly HashSet<string> items = new HashSet<string>();
     readonly HashSet<string> notes = new HashSet<string>();
     bool menuOpen, transitioning, blackingOut, dirty;
-    float playTime, uSmooth, fogMul = 1f, lastObjCheck;
+    float playTime, uSmooth, fogMul = 1f, lastObjCheck, snuffTimer;
     Vector3 checkpoint; float checkpointYaw;
     string lastObjective = "";
     AudioSource hum;
@@ -37,6 +41,18 @@ public class GameManager : MonoBehaviour
     public bool HasItem(string id) { return items.Contains(id); }
     public bool HasNote(string id) { return notes.Contains(id); }
     public int NotesFound { get { return notes.Count; } }
+
+    public int PartsHeld
+    {
+        get
+        {
+            int n = 0;
+            foreach (var p in Parts) if (items.Contains(p)) n++;
+            return n;
+        }
+    }
+
+    public int Tier { get { return (GateOpen ? 1 : 0) + PartsHeld; } }
 
     public void GiveItem(string id)
     {
@@ -55,12 +71,44 @@ public class GameManager : MonoBehaviour
         MenuSystem.I.ShowReader(n, MenuSystem.Page.None);
     }
 
+    public void AddNote(string id)
+    {
+        if (notes.Add(id)) Toast("ADDED TO JOURNAL");
+    }
+
     public string ItemsText()
     {
         var l = new List<string>();
-        foreach (var k in new[] { "lantern", "gatekey", "cottagekey", "towerkey", "oil", "mantle", "crank" })
+        foreach (var k in ItemOrder)
             if (items.Contains(k)) l.Add(Story.ItemName(k));
         return l.Count == 0 ? "CARRYING:  nothing" : "CARRYING:  " + string.Join("   /   ", l.ToArray());
+    }
+
+    string PartLabel(string p)
+    {
+        switch (p)
+        {
+            case "oil": return "oil";
+            case "mantle": return "a mantle";
+            case "crank": return "a crank";
+            case "lens": return "the lens";
+            default: return "the weight";
+        }
+    }
+
+    string PartHint(string p)
+    {
+        switch (p)
+        {
+            case "oil": return HasItem("crowbar") ? "Oil is kept in the boathouse." : "The boathouse door is nailed shut. Look to the marsh.";
+            case "mantle": return HasItem("cottagekey") ? "The mantle waits in the cottage attic." : "The cottage is locked. The chapel keeps its key.";
+            case "crank": return "Try the bell tower.";
+            case "lens":
+                if (HasItem("hollowkey")) return "The lens is inside the Hollow quarry.";
+                if (HasItem("schoolkey")) return "The school keeps a key to the Hollow.";
+                return "The Hollow quarry keeps the lens. The tide stones guard the way.";
+            default: return "The cannery safe holds it. Remember the tide table.";
+        }
     }
 
     public string ObjectiveText()
@@ -68,18 +116,22 @@ public class GameManager : MonoBehaviour
         if (!HasItem("lantern")) return "Find a light.";
         if (!GateOpen) return HasItem("gatekey") ? "Unlock the cliff gate." : "Something here will open the cliff gate. Search the radio hut.";
         var miss = new List<string>();
-        if (!HasItem("oil")) miss.Add("oil");
-        if (!HasItem("mantle")) miss.Add("a mantle");
-        if (!HasItem("crank")) miss.Add("a crank");
-        if (miss.Count > 0)
-            return (HasItem("towerkey") ? "" : "The lighthouse is locked. ") + "The lamp still needs " + string.Join(", ", miss.ToArray()) + ".";
+        string hint = null;
+        foreach (var p in Parts)
+        {
+            if (HasItem(p)) continue;
+            miss.Add(PartLabel(p));
+            if (hint == null) hint = PartHint(p);
+        }
+        if (miss.Count > 0) return "The lamp needs " + string.Join(", ", miss.ToArray()) + ".   " + hint;
+        if (!HasItem("towerkey")) return "Every part is found. The lighthouse door is locked. Try the keeper's cottage.";
         return "Climb the lighthouse. Light the lamp.";
     }
 
     public void OnGateOpened()
     {
         GateOpen = true;
-        Say("The chain slides away. Beyond the gate, the path is very quiet.", 5f);
+        Say("The chain slides away. Beyond the gate, the island is very quiet.", 5f);
     }
 
     public void OnRadioHeard()
@@ -131,9 +183,11 @@ public class GameManager : MonoBehaviour
     {
         items.Clear(); notes.Clear();
         GateOpen = false; CaptionShown = false; blackingOut = false; transitioning = false; menuOpen = false;
-        playTime = 0f; blackouts = 0; fogMul = 1f; lastObjective = "";
+        playTime = 0f; blackouts = 0; fogMul = 1f; lastObjective = ""; snuffTimer = 0f;
+        FovBias = 0f; ExposureBias = 0f; BloomBias = 0f;
         player.HasLantern = false; player.LanternOn = false; player.Oil = 100f; player.Unease = 0f;
         player.MoveLocked = false; player.Frozen = false;
+        player.Cinema = false; player.CineShake = 0f;
         checkpoint = World.Spawn; checkpointYaw = World.SpawnYaw;
         if (hum != null) { hum.Stop(); hum.volume = 0f; }
         Time.timeScale = 1f; AudioListener.pause = false;
@@ -245,7 +299,7 @@ public class GameManager : MonoBehaviour
         player.SetPose(checkpoint, checkpointYaw, 0f);
         player.Unease = 0.4f;
         player.MoveLocked = false;
-        if (player.HasLantern && player.Oil < 12f) player.AddOil(12f - player.Oil);
+        if (player.HasLantern && player.Oil < 14f) player.AddOil(14f - player.Oil);
         yield return new WaitForSeconds(1.2f);
         Say("You wake near the last light.", 4f);
         yield return FadeTo(0f, 2.2f);
@@ -290,10 +344,10 @@ public class GameManager : MonoBehaviour
         state = State.Complete;
         RefreshHud();
         int m = Mathf.FloorToInt(playTime / 60f), s = Mathf.FloorToInt(playTime % 60f);
-        string body = "TIME   " + m.ToString("00") + ":" + s.ToString("00")
+        string body = "The beam turns. One by one, the lights in the water go out.\n\nThey are not cold any more.\n\nSomebody has to keep the lamp burning.\n\n"
+                    + "TIME   " + m.ToString("00") + ":" + s.ToString("00")
                     + "\nNOTES FOUND   " + notes.Count + " / " + Story.Total
-                    + "\nTIMES YOU LOST YOUR NERVE   " + blackouts
-                    + "\n\nSomething is standing at the edge of the light.\nIt is not leaving.";
+                    + "\nTIMES YOU LOST YOUR NERVE   " + blackouts;
         MenuSystem.I.ShowResults("THE LIGHT IS LIT", body);
     }
 
@@ -320,21 +374,30 @@ public class GameManager : MonoBehaviour
                 string o = ObjectiveText();
                 if (o != lastObjective && !transitioning) { lastObjective = o; TouchControls.I.ShowObjective(o); }
             }
+            if (Tier >= 2 && !menuOpen)
+            {
+                snuffTimer += dt;
+                if (snuffTimer > 7f)
+                {
+                    snuffTimer = 0f;
+                    World.SnuffUnseenLamps(player.transform.position, 32f, 0.05f);
+                }
+            }
         }
 
         float b = GameSettings.Brightness;
         if (color != null)
         {
-            color.postExposure.value = 0.35f + (b - 1f) * 1.6f;
-            color.saturation.value = -8f - uSmooth * 42f;
-            color.contrast.value = 12f + uSmooth * 14f;
+            color.postExposure.value = 0.5f + (b - 1f) * 1.6f + ExposureBias;
+            color.saturation.value = -10f - uSmooth * 42f;
+            color.contrast.value = 14f + uSmooth * 14f;
         }
-        if (vignette != null) vignette.intensity.value = 0.30f + uSmooth * 0.32f;
-        if (bloom != null) bloom.intensity.value = 0.55f + (state == State.Finale ? 0.35f : 0f);
-        if (grain != null) { grain.active = GameSettings.Grain; grain.intensity.value = 0.16f + uSmooth * 0.45f; }
+        if (vignette != null) vignette.intensity.value = 0.34f + uSmooth * 0.32f;
+        if (bloom != null) bloom.intensity.value = 0.55f + BloomBias + (state == State.Finale ? 0.2f : 0f);
+        if (grain != null) { grain.active = GameSettings.Grain; grain.intensity.value = 0.18f + uSmooth * 0.45f; }
         if (chroma != null) { chroma.active = GameSettings.Grain; chroma.intensity.value = uSmooth * 0.6f; }
         if (lens != null) lens.intensity.value = -uSmooth * 0.22f * (0.7f + 0.3f * Mathf.Sin(Time.time * 1.7f));
         RenderSettings.fogDensity = baseFog * fogMul * (1f + uSmooth * 0.3f);
-        if (cam != null) cam.fieldOfView = 68f + Mathf.Sin(Time.time * 1.4f) * uSmooth * 2.2f;
+        if (cam != null) cam.fieldOfView = 68f + FovBias + Mathf.Sin(Time.time * 1.4f) * uSmooth * 2.2f;
     }
 }
