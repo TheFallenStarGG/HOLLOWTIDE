@@ -4,24 +4,69 @@ using UnityEngine.Rendering;
 
 public static partial class World
 {
+    static Mesh stickMesh;
+
+    static Mesh StickMesh()
+    {
+        if (stickMesh != null) return stickMesh;
+        const int sides = 6;
+        var v = new Vector3[sides * 2];
+        var n = new Vector3[sides * 2];
+        var t = new List<int>();
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * Mathf.PI * 2f / sides;
+            float s = Mathf.Sin(a), c = Mathf.Cos(a);
+            v[i * 2] = new Vector3(s * 0.5f, -1f, c * 0.5f);
+            v[i * 2 + 1] = new Vector3(s * 0.5f, 1f, c * 0.5f);
+            n[i * 2] = new Vector3(s, 0f, c); n[i * 2 + 1] = new Vector3(s, 0f, c);
+            int j = (i + 1) % sides;
+            int a0 = i * 2, a1 = i * 2 + 1, b0 = j * 2, b1 = j * 2 + 1;
+            t.Add(a0); t.Add(a1); t.Add(b0);
+            t.Add(b0); t.Add(a1); t.Add(b1);
+        }
+        stickMesh = new Mesh { name = "Stick" };
+        stickMesh.vertices = v; stickMesh.normals = n; stickMesh.triangles = t.ToArray();
+        stickMesh.RecalculateBounds();
+        return stickMesh;
+    }
+
     static GameObject Stick(Transform p, Vector3 a, Vector3 b, float r, Material m, bool col = false)
     {
         Vector3 d = b - a;
         float len = d.magnitude;
-        var go = Prim(PrimitiveType.Cylinder, p, (a + b) * 0.5f, new Vector3(r * 2f, len * 0.5f, r * 2f), Quaternion.FromToRotation(Vector3.up, d / Mathf.Max(0.001f, len)), m, col);
-        return go;
+        return MeshObj(p, StickMesh(), (a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, d / Mathf.Max(0.001f, len)), new Vector3(r * 2f, len * 0.5f, r * 2f), m, col);
+    }
+
+    static Transform CellGroup(Dictionary<int, Transform> map, Transform parent, float x, float z)
+    {
+        int key = (Mathf.FloorToInt(x / 36f) + 20) * 100 + (Mathf.FloorToInt(z / 36f) + 20);
+        Transform t;
+        if (!map.TryGetValue(key, out t)) { t = Grp("Cell", parent); map[key] = t; }
+        return t;
+    }
+
+    static void CombineChildren(Transform parent)
+    {
+        var kids = new List<Transform>();
+        foreach (Transform c in parent) kids.Add(c);
+        foreach (var c in kids) StaticBatchingUtility.Combine(c.gameObject);
     }
 
     static void BuildDressing()
     {
         var g = Grp("Dressing", Root);
-        BuildRocks(Grp("Rocks", g));
-        BuildTrees(Grp("Trees", g));
+        var rocks = Grp("Rocks", g);
+        var trees = Grp("Trees", g);
+        BuildRocks(rocks);
+        BuildTrees(trees);
         BuildGrass(Grp("Grass", g));
         BuildGraves(Grp("Graves", g));
         BuildFences(Grp("Fences", g));
         BuildWreck(Grp("Wreck", g));
-        foreach (var n in new[] { "Rocks", "Trees", "Fences", "Graves", "Wreck" })
+        CombineChildren(rocks);
+        CombineChildren(trees);
+        foreach (var n in new[] { "Fences", "Graves", "Wreck" })
         {
             var t = g.Find(n);
             if (t != null) StaticBatchingUtility.Combine(t.gameObject);
@@ -30,30 +75,34 @@ public static partial class World
 
     static void BuildRocks(Transform g)
     {
+        var cells = new Dictionary<int, Transform>();
         var meshes = new Mesh[7];
         for (int i = 0; i < meshes.Length; i++) meshes[i] = MeshKit.Rock(100 + i * 13, 0.75f);
         var rockMat = Surfaces.Surf("rock", new Color(0.30f, 0.30f, 0.315f), 0.18f, 0.6f, 1f, 0.07f);
         int placed = 0, tries = 0;
-        while (placed < 120 && tries < 3000)
+        while (placed < 300 && tries < 9000)
         {
             tries++;
-            float x = Rnd(-70f, 70f), z = Rnd(-26f, 128f);
+            float x = Rnd(-150f, 150f), z = Rnd(-26f, 228f);
             float h = H(x, z);
             if (h < -0.9f || h > 13f) continue;
             bool shore = h < 1.4f;
             float slope = Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h);
             bool take = (shore && Rnd() < 0.5f) || (slope > 0.7f && Rnd() < 0.7f) || Rnd() < 0.04f;
             if (!take || !OpenGround(x, z, 0.8f)) continue;
+            if (MarshAt(x, z) > 0.4f && Rnd() < 0.7f) continue;
             float s = Rnd(0.35f, shore ? 1.7f : 1.1f);
             if (slope > 1.0f) s *= 1.5f;
-            var go = MeshObj(g, meshes[rng.Next(meshes.Length)], new Vector3(x, h - 0.12f * s, z),
+            var go = MeshObj(CellGroup(cells, g, x, z), meshes[rng.Next(meshes.Length)], new Vector3(x, h - 0.12f * s, z),
                 Quaternion.Euler(Rnd(-8f, 8f), Rnd(0f, 360f), Rnd(-8f, 8f)), new Vector3(s, s * Rnd(0.7f, 1.1f), s), rockMat, true);
             Tag(go, "stone");
             placed++;
         }
-        float[] st = { -58, 22, 4.5f, 54, 30, 3.6f, -62, 84, 5f, 44, 118, 4f, -34, 126, 4.8f, 20, -24, 3.2f, -22, -22, 3.8f, 62, 70, 4.4f, -50, 112, 3.4f, 10, 138, 5f, 72, 8, 3.8f, -66, -6, 3.5f };
+        float[] st = { -58, 22, 4.5f, 54, 30, 3.6f, -62, 84, 5f, 44, 118, 4f, -34, 126, 4.8f, 20, -24, 3.2f, -22, -22, 3.8f, 62, 70, 4.4f, -50, 112, 3.4f, 10, 138, 5f, 72, 8, 3.8f, -66, -6, 3.5f,
+                       -140, 60, 4.2f, -142, 110, 4.8f, 142, 60, 4.5f, 140, 112, 4.2f, -70, 170, 4.4f, 92, 214, 4.6f, 20, 234, 5f, -34, 220, 4f, 80, 158, 4.2f };
+        var far = Grp("Far", g);
         for (int i = 0; i + 2 < st.Length; i += 3)
-            MeshObj(g, meshes[(i / 3) % meshes.Length], new Vector3(st[i], -0.6f, st[i + 1]), Quaternion.Euler(0f, Rnd(0f, 360f), 0f), new Vector3(st[i + 2], st[i + 2] * 1.6f, st[i + 2]), rockMat, false);
+            MeshObj(far, meshes[(i / 3) % meshes.Length], new Vector3(st[i], -0.6f, st[i + 1]), Quaternion.Euler(0f, Rnd(0f, 360f), 0f), new Vector3(st[i + 2], st[i + 2] * 1.6f, st[i + 2]), rockMat, false);
     }
 
     static void Tree(Transform p, Vector3 pos, float h, int seed)
@@ -88,47 +137,56 @@ public static partial class World
 
     static void BuildTrees(Transform g)
     {
+        var cells = new Dictionary<int, Transform>();
         float[] fixedTrees = { 10, 47, 4.6f, -12, 50, 4.2f, 22, 40, 4.4f, -20, 66, 4.8f, 38, 70, 3.8f, -36, 50, 4.2f, 14, 78, 5f, -10, 74, 4.6f, 20, 100, 4f, -4, 24, 3.6f, 9, 15, 3.8f };
         int seed = 1;
-        for (int i = 0; i + 2 < fixedTrees.Length; i += 3) Tree(g, Ground(fixedTrees[i], fixedTrees[i + 1]), fixedTrees[i + 2], seed++);
+        for (int i = 0; i + 2 < fixedTrees.Length; i += 3)
+            Tree(CellGroup(cells, g, fixedTrees[i], fixedTrees[i + 1]), Ground(fixedTrees[i], fixedTrees[i + 1]), fixedTrees[i + 2], seed++);
         int placed = 0, tries = 0;
-        while (placed < 26 && tries < 1500)
+        while (placed < 130 && tries < 7000)
         {
             tries++;
-            float x = Rnd(-60f, 60f), z = Rnd(-5f, 125f);
+            float x = Rnd(-140f, 140f), z = Rnd(-5f, 228f);
             float h = H(x, z);
             if (h < 1.8f || h > 12f || !OpenGround(x, z, 2.5f)) continue;
+            if (MarshAt(x, z) > 0.2f) continue;
+            float qx = x - 98f, qz = z - 84f;
+            if (qx * qx + qz * qz < 900f) continue;
             if (Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h) > 0.6f) continue;
-            Tree(g, new Vector3(x, h - 0.1f, z), Rnd(3f, 5.6f), seed++);
+            Tree(CellGroup(cells, g, x, z), new Vector3(x, h - 0.1f, z), Rnd(3f, 5.6f), seed++);
             placed++;
         }
     }
 
     static void BuildGrass(Transform g)
     {
-        var lists = new List<Vector3>[8];
-        for (int i = 0; i < lists.Length; i++) lists[i] = new List<Vector3>();
+        var lists = new Dictionary<int, List<Vector3>>();
         int n = 0, tries = 0;
-        while (n < 5200 && tries < 20000)
+        while (n < 11000 && tries < 60000)
         {
             tries++;
-            float x = Rnd(-68f, 68f), z = Rnd(-24f, 130f);
+            float x = Rnd(-150f, 150f), z = Rnd(-26f, 228f);
             float h = H(x, z);
             if (h < 0.9f || !OpenGround(x, z, 0.9f)) continue;
+            if (MarshAt(x, z) > 0.25f) continue;
+            float qx = x - 98f, qz = z - 84f;
+            if (qx * qx + qz * qz < 729f) continue;
             if (Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h) > 0.9f) continue;
             float noise = Mathf.PerlinNoise(x * 0.09f + 5f, z * 0.09f + 1f);
             if (noise < 0.25f && Rnd() < 0.7f) continue;
-            int q = (x > 0f ? 1 : 0) + (z > 55f ? 2 : 0) + (Mathf.PerlinNoise(x * 0.05f + 20f, z * 0.05f) > 0.5f ? 4 : 0);
-            lists[q].Add(new Vector3(x, h - 0.03f, z));
+            int dry = Mathf.PerlinNoise(x * 0.05f + 20f, z * 0.05f) > 0.5f ? 1 : 0;
+            int key = ((Mathf.FloorToInt(x / 30f) + 20) * 100 + (Mathf.FloorToInt(z / 30f) + 20)) * 2 + dry;
+            List<Vector3> l;
+            if (!lists.TryGetValue(key, out l)) { l = new List<Vector3>(); lists[key] = l; }
+            l.Add(new Vector3(x, h - 0.03f, z));
             n++;
         }
         var mat = Surfaces.Grass(Color.white);
-        for (int q = 0; q < lists.Length; q++)
+        foreach (var kv in lists)
         {
-            if (lists[q].Count == 0) continue;
-            bool dry = q >= 4;
-            var mesh = MeshKit.Tufts(lists[q], dry ? new Color(0.10f, 0.09f, 0.05f) : new Color(0.04f, 0.07f, 0.045f),
-                                     dry ? new Color(0.34f, 0.30f, 0.17f) : new Color(0.16f, 0.22f, 0.13f), 500 + q, 0.35f, 0.85f);
+            bool dry = (kv.Key % 2) == 1;
+            var mesh = MeshKit.Tufts(kv.Value, dry ? new Color(0.10f, 0.09f, 0.05f) : new Color(0.04f, 0.07f, 0.045f),
+                                     dry ? new Color(0.34f, 0.30f, 0.17f) : new Color(0.16f, 0.22f, 0.13f), 500 + kv.Key, 0.35f, 0.85f);
             var go = MeshObj(g, mesh, Vector3.zero, Quaternion.identity, Vector3.one, mat, false);
             go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
@@ -183,7 +241,7 @@ public static partial class World
                 foreach (float hh in new[] { 0.35f, 0.85f })
                 {
                     Vector3 p0 = new Vector3(prev.x, prev.y - 1.1f + hh, prev.z), p1 = new Vector3(x, y + hh, z);
-                    var rail = Prim(PrimitiveType.Cube, g, (p0 + p1) * 0.5f, new Vector3(0.05f, 0.09f, (p1 - p0).magnitude), Quaternion.LookRotation(p1 - p0), mWoodMid, false);
+                    Prim(PrimitiveType.Cube, g, (p0 + p1) * 0.5f, new Vector3(0.05f, 0.09f, (p1 - p0).magnitude), Quaternion.LookRotation(p1 - p0), mWoodMid, false);
                 }
             }
             prev = top; hasPrev = true;
@@ -228,10 +286,10 @@ public static partial class World
             }
         }
         int logs = 0, tries = 0;
-        while (logs < 12 && tries < 400)
+        while (logs < 30 && tries < 2000)
         {
             tries++;
-            float x = Rnd(-45f, 45f), z = Rnd(-10f, 120f);
+            float x = Rnd(-140f, 140f), z = Rnd(-10f, 225f);
             float h = H(x, z);
             if (h < 0.25f || h > 0.9f) continue;
             float th = Rnd(0f, 6.28f), len = Rnd(1.4f, 3.4f);
@@ -246,7 +304,7 @@ public static partial class World
         var w = Grp("Wicker", p);
         w.position = pos; w.rotation = Quaternion.Euler(0f, yaw, 0f); w.localScale = Vector3.one * scale;
         Stick(w, Vector3.zero, new Vector3(0f, 2.25f, 0f), 0.04f, mWoodDark);
-        var body = Cyl(w, new Vector3(0f, 1.0f, 0f), 0.2f, 1.1f, mRope, true);
+        Cyl(w, new Vector3(0f, 1.0f, 0f), 0.2f, 1.1f, mRope, true);
         MeshObj(w, MeshKit.Cone(0.45f, 1.0f, 10), new Vector3(0f, 0.05f, 0f), Quaternion.identity, Vector3.one, mRope, false);
         BoxE(w, new Vector3(0f, 1.5f, 0f), new Vector3(1.6f, 0.05f, 0.05f), new Vector3(0f, 0f, 7f), mWoodMid, false);
         for (int i = -2; i <= 2; i++)
@@ -256,6 +314,11 @@ public static partial class World
         Sph(w, new Vector3(0.06f, 1.97f, 0.14f), 0.032f, mBlack);
         BoxE(w, new Vector3(0f, 2.12f, 0f), new Vector3(0.3f, 0.04f, 0.3f), new Vector3(0f, 45f, 0f), mWoodDark, false);
         return w;
+    }
+
+    static float FaceYaw(Vector3 from, Vector3 to)
+    {
+        return Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
     }
 
     static void MakeWatcher(Transform g, float[] xz)
@@ -277,19 +340,29 @@ public static partial class World
         MakeWatcher(g, new float[] { -11, 46, -8.2f, 48.4f, -5.2f, 50.2f });
         MakeWatcher(g, new float[] { 13, 80, 10.5f, 84f, 9f, 87.5f });
         MakeWatcher(g, new float[] { 30, 46, 30.5f, 49f, 29.6f, 51.4f });
+        MakeWatcher(g, new float[] { 26, 74, 22.5f, 72.2f, 19, 70.5f });
+        MakeWatcher(g, new float[] { 50, 86, 48, 84, 46, 83 });
+        MakeWatcher(g, new float[] { -45, 44, -42, 46.5f, -40, 48.5f });
+        MakeWatcher(g, new float[] { -55, 100, -56, 97, -57, 94 });
+        MakeWatcher(g, new float[] { 36, 130, 38.5f, 127.5f, 40, 125 });
+        MakeWatcher(g, new float[] { 20, 176, 17, 175, 14, 174 });
+        MakeWatcher(g, new float[] { -8, 150, -10, 147, -12, 144 });
         Wicker(g, Ground(-20.6f, 57.3f), 270f, 1f);
         Wicker(g, Ground(-20.2f, 62.6f), 260f, 1.05f);
         Wicker(g, Ground(-19.6f, 60.0f), 275f, 0.95f);
         Wicker(g, Ground(-4f, 32.6f), 180f, 1f);
         Wicker(g, Ground(4.2f, 32.8f), 175f, 1f);
+        Vector3 cc = new Vector3(2.5f, 0f, 64f);
+        Vector3[] ring = { new Vector3(-3f, 0f, 61f), new Vector3(8f, 0f, 61.5f), new Vector3(-2f, 0f, 69f), new Vector3(7.5f, 0f, 69.5f), new Vector3(-5.5f, 0f, 65f) };
+        for (int i = 0; i < ring.Length; i++)
+            Wicker(g, Ground(ring[i].x, ring[i].z), FaceYaw(ring[i], cc) + Rnd(-8f, 8f), Rnd(0.95f, 1.08f));
         var post = Grp("LanternPost", g);
-        var dead = Surfaces.Glow(new Color(0.05f, 0.05f, 0.05f));
         Vector3 pp = Ground(-18f, 41f);
         Stick(post, pp, pp + new Vector3(0.3f, 3.4f, 0f), 0.07f, mWoodDark);
         for (int i = 0; i < 5; i++)
         {
             Box(post, pp + new Vector3(0.4f + i * 0.04f, 3.0f - i * 0.45f, 0f), new Vector3(0.012f, 0.25f, 0.012f), mRope, false);
-            Box(post, pp + new Vector3(0.4f + i * 0.04f, 2.75f - i * 0.45f, 0f), new Vector3(0.14f, 0.2f, 0.14f), dead, false);
+            Box(post, pp + new Vector3(0.4f + i * 0.04f, 2.75f - i * 0.45f, 0f), new Vector3(0.14f, 0.2f, 0.14f), mDeadGlass, false);
         }
     }
 
