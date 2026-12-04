@@ -114,13 +114,23 @@ public static partial class World
         Box(crankV, Vector3.zero, new Vector3(0.3f, 0.05f, 0.05f), mIron, false);
         Box(crankV, new Vector3(0.14f, -0.1f, 0f), new Vector3(0.05f, 0.25f, 0.05f), mRust, false);
         crankV.gameObject.SetActive(false);
+        var lensV = Grp("LensV", tower);
+        Cyl(lensV, new Vector3(0f, 25.6f, 0f), 0.98f, 0.08f, mBrass);
+        Cyl(lensV, new Vector3(0f, 25.6f, 0f), 0.92f, 1.3f, Surfaces.Alpha(null, new Color(0.7f, 0.9f, 1f, 0.16f)));
+        Cyl(lensV, new Vector3(0f, 24.95f, 0f), 0.98f, 0.06f, mBrass);
+        lensV.gameObject.SetActive(false);
+        var weightV = Grp("WeightV", tower); weightV.localPosition = new Vector3(-1.15f, 25.0f, 0f);
+        Box(weightV, Vector3.zero, new Vector3(0.3f, 0.42f, 0.3f), mIron, false);
+        Cyl(weightV, new Vector3(0f, 1.3f, 0f), 0.012f, 2.2f, mIron);
+        weightV.gameObject.SetActive(false);
         var flameV = Sph(tower, new Vector3(0f, 25.65f, 0f), 0.2f, Surfaces.Glow(new Color(7f, 4.2f, 1.4f))); flameV.SetActive(false);
         var lampLight = new GameObject("LampLight").AddComponent<Light>();
         lampLight.transform.SetParent(tower, false); lampLight.transform.localPosition = new Vector3(0f, 25.6f, 0f);
-        lampLight.type = LightType.Point; lampLight.range = 30f; lampLight.intensity = 0f; lampLight.color = new Color(1f, 0.78f, 0.45f);
+        lampLight.type = LightType.Point; lampLight.range = 45f; lampLight.intensity = 0f; lampLight.color = new Color(1f, 0.78f, 0.45f);
         lampLight.enabled = false;
         var assembly = ped.AddComponent<LampAssembly>();
-        assembly.oilVisual = oilV; assembly.mantleVisual = manV; assembly.crankVisual = crankV.gameObject; assembly.flameVisual = flameV;
+        assembly.visuals = new[] { oilV, manV, crankV.gameObject, lensV.gameObject, weightV.gameObject };
+        assembly.flameVisual = flameV;
         assembly.lampLight = lampLight; assembly.towerPos = center;
 
         float da = 60f * Mathf.Deg2Rad;
@@ -160,43 +170,29 @@ public static partial class World
         var figs = Grp("Drowned", Root);
         var list = new List<Drowned>();
         int tries = 0;
-        while (list.Count < 44 && tries < 600)
+        while (list.Count < 110 && tries < 9000)
         {
             tries++;
-            float ang = Rnd(-100f, 260f) * Mathf.Deg2Rad;
-            float rad = Rnd(22f, 62f);
-            float fx = center.x + Mathf.Sin(ang) * rad, fz = center.z + Mathf.Cos(ang) * rad;
-            if (H(fx, fz) > -0.9f) continue;
+            float fx = Rnd(-170f, 170f), fz = Rnd(-30f, 250f);
+            float dx = fx - center.x, dz = fz - center.z;
+            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+            if (dist < 35f || dist > 150f) continue;
+            float h = H(fx, fz);
+            if (h > -0.95f || h < -2.3f) continue;
             Transform head;
             var f = MakeFigure(figs, out head);
             var dr = f.AddComponent<Drowned>();
             dr.head = head;
+            var gl = Glint(f.transform, new Vector3(0.36f, 1.1f, 0.28f), new Color(1f, 0.7f, 0.35f, 0.6f), 0.5f);
+            gl.SetActive(false);
+            dr.glint = gl;
             dr.Setup(new Vector3(fx, -1.0f, fz), center);
             list.Add(dr);
         }
         assembly.figures = list.ToArray();
 
-        var shore = Grp("ShoreFigures", Root);
-        int placed = 0; tries = 0;
-        while (placed < 16 && tries < 800)
-        {
-            tries++;
-            float ang = Rnd(-120f, 250f) * Mathf.Deg2Rad;
-            float rad = Rnd(16f, 42f);
-            float fx = center.x + Mathf.Sin(ang) * rad, fz = center.z + Mathf.Cos(ang) * rad;
-            float h = H(fx, fz);
-            if (h < 0.1f || h > 0.7f) continue;
-            Transform head;
-            var f = MakeFigure(shore, out head);
-            f.transform.position = new Vector3(fx, h, fz);
-            Vector3 d = center - f.transform.position; d.y = 0f;
-            f.transform.rotation = Quaternion.LookRotation(d);
-            head.localRotation = Quaternion.Euler(Rnd(0f, 14f), 0f, 0f);
-            placed++;
-        }
-        shore.gameObject.SetActive(false);
-        AddZone("towerHigh", center + new Vector3(0f, 17f, 0f), new Vector3(9f, 14f, 9f), 0.15f, () => shore.gameObject.SetActive(true), null, true);
-        AddZone("tower", center + new Vector3(0f, 11f, 0f), new Vector3(9f, 24f, 9f), 0.12f);
+        AddZone("towerHigh", center + new Vector3(0f, 17f, 0f), new Vector3(9f, 14f, 9f), 0.15f, Thought("From up here the whole island is listening."), null, true);
+        AddZone("tower", center + new Vector3(0f, 11f, 0f), new Vector3(9f, 24f, 9f), 0.12f, Thought("The stairs go up and up. Something above you is climbing too."), null, true);
 
         MakeLampPost(Root, Ground(10.6f, 88.0f), true, Ground(8.0f, 88.6f, 0.05f), 0f);
         MakeFlask(Root, Ground(2.2f, 86.5f, 0.02f));
