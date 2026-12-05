@@ -28,11 +28,13 @@ public class GameManager : MonoBehaviour
     public bool WatchersActive { get { return GateOpen && state == State.Playing; } }
     public bool InputBlocked { get { return menuOpen || transitioning; } }
     public bool CaptionShown { get; private set; }
+    public bool Restoring { get; private set; }
 
     readonly HashSet<string> items = new HashSet<string>();
     readonly HashSet<string> notes = new HashSet<string>();
     bool menuOpen, transitioning, blackingOut, dirty;
-    float playTime, uSmooth, fogMul = 1f, lastObjCheck, snuffTimer;
+    bool runCommitted, saveQueued;
+    float playTime, uSmooth, fogMul = 1f, lastObjCheck, snuffTimer, autoTimer;
     Vector3 checkpoint; float checkpointYaw;
     string lastObjective = "";
     AudioSource hum;
@@ -56,10 +58,75 @@ public class GameManager : MonoBehaviour
 
     public int Tier { get { return (GateOpen ? 1 : 0) + PartsHeld; } }
 
+    public bool CanSave
+    {
+        get
+        {
+            if (state != State.Playing || transitioning || blackingOut || player == null) return false;
+            if (runCommitted) return true;
+            if (items.Count > 0 || notes.Count > 0)
+            {
+                runCommitted = true;
+                return true;
+            }
+            return !SaveSystem.Exists();
+        }
+    }
+
+    public void QueueSave() { saveQueued = true; }
+
+    public SaveData CaptureState()
+    {
+        var d = new SaveData();
+        Vector3 pos = player.transform.position;
+        d.px = pos.x; d.py = pos.y; d.pz = pos.z;
+        d.yaw = player.Yaw;
+        float pitch = cam != null ? cam.transform.localEulerAngles.x : 0f;
+        if (pitch > 180f) pitch -= 360f;
+        d.pitch = Mathf.Clamp(pitch, -80f, 80f);
+        d.hasLantern = player.HasLantern;
+        d.lanternOn = player.LanternOn;
+        d.oil = player.Oil;
+        d.items = new List<string>(items);
+        d.notes = new List<string>(notes);
+        d.gateOpen = GateOpen;
+        d.playTime = playTime;
+        d.blackouts = blackouts;
+        d.cx = checkpoint.x; d.cy = checkpoint.y; d.cz = checkpoint.z;
+        d.cyaw = checkpointYaw;
+        return d;
+    }
+
+    void ApplyState(SaveData d)
+    {
+        items.Clear(); notes.Clear();
+        for (int i = 0; i < d.items.Count; i++) items.Add(d.items[i]);
+        for (int i = 0; i < d.notes.Count; i++) if (Story.Notes.ContainsKey(d.notes[i])) notes.Add(d.notes[i]);
+        GateOpen = d.gateOpen;
+        playTime = d.playTime;
+        blackouts = d.blackouts;
+        checkpoint = new Vector3(d.cx, d.cy, d.cz);
+        checkpointYaw = d.cyaw;
+        if (checkpoint == Vector3.zero) { checkpoint = World.Spawn; checkpointYaw = World.SpawnYaw; }
+        player.HasLantern = d.hasLantern;
+        player.LanternOn = d.hasLantern && d.lanternOn && d.oil > 0.5f;
+        player.Oil = Mathf.Clamp(d.oil, 0f, 100f);
+        player.Unease = 0f;
+        player.SetLanternVisible(d.hasLantern);
+        Vector3 pos = new Vector3(d.px, d.py, d.pz);
+        float yaw = d.yaw, pitch = d.pitch;
+        if (pos.y < -1f || float.IsNaN(pos.x) || float.IsNaN(pos.z))
+        {
+            pos = checkpoint; yaw = checkpointYaw; pitch = 0f;
+        }
+        player.SetPose(pos, yaw, pitch);
+    }
+
     public void GiveItem(string id)
     {
         items.Add(id);
         Toast("+ " + Story.ItemName(id));
+        QueueSave();
         if (id == "lantern")
         {
             player.EquipLantern();
@@ -69,13 +136,21 @@ public class GameManager : MonoBehaviour
 
     public void ReadNote(NoteData n)
     {
-        if (notes.Add(n.Id)) Toast("ADDED TO JOURNAL");
+        if (notes.Add(n.Id))
+        {
+            Toast("ADDED TO JOURNAL");
+            QueueSave();
+        }
         MenuSystem.I.ShowReader(n, MenuSystem.Page.None);
     }
 
     public void AddNote(string id)
     {
-        if (notes.Add(id)) Toast("ADDED TO JOURNAL");
+        if (notes.Add(id))
+        {
+            Toast("ADDED TO JOURNAL");
+            QueueSave();
+        }
     }
 
     public string ItemsText()
@@ -133,6 +208,7 @@ public class GameManager : MonoBehaviour
     public void OnGateOpened()
     {
         GateOpen = true;
+        QueueSave();
         Say("The chain slides away. Beyond the gate, the island is very quiet.", 5f);
     }
 
@@ -141,8 +217,8 @@ public class GameManager : MonoBehaviour
         if (!GateOpen && !HasItem("gatekey")) Say("The key must be somewhere in this hut.", 4f);
     }
 
-    public void Toast(string s) { if (TouchControls.I != null) TouchControls.I.ShowToast(s); }
-    public void Say(string s, float dur) { if (TouchControls.I != null) TouchControls.I.ShowSubtitle(s, dur); }
+    public void Toast(string s) { if (!Restoring && TouchControls.I != null) TouchControls.I.ShowToast(s); }
+    public void Say(string s, float dur) { if (!Restoring && TouchControls.I != null) TouchControls.I.ShowSubtitle(s, dur); }
     public void ShowCaption(string big, string small, float dur) { CaptionShown = true; TouchControls.I.ShowCaption(big, small, dur); }
 
     void RefreshHud()
@@ -172,9 +248,21 @@ public class GameManager : MonoBehaviour
 
     void OnApplicationFocus(bool focus)
     {
-        if (focus || !PlatformInfo.IsPc) return;
+        if (focus) return;
+        SaveSystem.Save();
+        if (!PlatformInfo.IsPc) return;
         if (state == State.Playing && !menuOpen && !transitioning && MenuSystem.I != null)
             MenuSystem.I.Show(MenuSystem.Page.Pause);
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) SaveSystem.Save();
+    }
+
+    void OnApplicationQuit()
+    {
+        SaveSystem.Save();
     }
 
     void UpdateCursor()
@@ -201,6 +289,7 @@ public class GameManager : MonoBehaviour
         items.Clear(); notes.Clear();
         GateOpen = false; CaptionShown = false; blackingOut = false; transitioning = false; menuOpen = false;
         playTime = 0f; blackouts = 0; fogMul = 1f; lastObjective = ""; snuffTimer = 0f;
+        autoTimer = 0f; saveQueued = false; runCommitted = false; Restoring = false;
         FovBias = 0f; ExposureBias = 0f; BloomBias = 0f; FogScale = 1f; CineUnease = 0f;
         player.HasLantern = false; player.LanternOn = false; player.Oil = 100f; player.Unease = 0f;
         player.MoveLocked = false; player.Frozen = false;
@@ -211,7 +300,7 @@ public class GameManager : MonoBehaviour
         RenderSettings.fogDensity = baseFog;
     }
 
-    public void SetCheckpoint(Vector3 pos, float yaw) { checkpoint = pos; checkpointYaw = yaw; }
+    public void SetCheckpoint(Vector3 pos, float yaw) { checkpoint = pos; checkpointYaw = yaw; QueueSave(); }
 
     public void StartGame() { if (!transitioning) StartCoroutine(StartRoutine()); }
 
@@ -224,6 +313,7 @@ public class GameManager : MonoBehaviour
         dirty = true;
         ResetProgress();
         transitioning = true;
+        SaveSystem.Index();
         yield return IntroDirector.Play(this);
         ResetProgress();
         transitioning = true;
@@ -241,6 +331,48 @@ public class GameManager : MonoBehaviour
         lastObjective = ObjectiveText();
     }
 
+    public void ContinueGame()
+    {
+        if (transitioning || state != State.Title) return;
+        var data = SaveSystem.Load();
+        if (data == null)
+        {
+            SaveSystem.Delete();
+            MenuSystem.I.Show(MenuSystem.Page.Main);
+            return;
+        }
+        StartCoroutine(ContinueRoutine(data));
+    }
+
+    IEnumerator ContinueRoutine(SaveData data)
+    {
+        transitioning = true;
+        MenuSystem.I.Show(MenuSystem.Page.None);
+        yield return FadeTo(1f, 0.9f);
+        if (dirty) yield return RebuildWorld();
+        dirty = true;
+        ResetProgress();
+        transitioning = true;
+        SaveSystem.Index();
+        Restoring = true;
+        state = State.Playing;
+        player.Frozen = false;
+        ApplyState(data);
+        SaveSystem.RestoreWorld(data);
+        yield return null;
+        SaveSystem.SilenceSfx();
+        Restoring = false;
+        runCommitted = true;
+        RefreshHud();
+        lastObjective = ObjectiveText();
+        yield return new WaitForSeconds(0.8f);
+        ShowCaption("GULL'S END", "You come back to the dark.", 6f);
+        yield return FadeTo(0f, 2.6f);
+        transitioning = false;
+        yield return new WaitForSeconds(2.5f);
+        TouchControls.I.ShowObjective(ObjectiveText());
+    }
+
     public void RestartLevel() { if (!transitioning) StartCoroutine(RestartRoutine()); }
 
     IEnumerator RestartRoutine()
@@ -252,6 +384,7 @@ public class GameManager : MonoBehaviour
         yield return RebuildWorld();
         ResetProgress();
         transitioning = true;
+        SaveSystem.Index();
         state = State.Playing;
         player.SetPose(World.Spawn, World.SpawnYaw, 4f);
         player.SetLanternVisible(false);
@@ -261,7 +394,12 @@ public class GameManager : MonoBehaviour
         TouchControls.I.ShowObjective(ObjectiveText());
     }
 
-    public void ToTitle() { if (!transitioning) StartCoroutine(ToTitleRoutine()); }
+    public void ToTitle()
+    {
+        if (transitioning) return;
+        SaveSystem.Save();
+        StartCoroutine(ToTitleRoutine());
+    }
 
     IEnumerator ToTitleRoutine()
     {
@@ -361,6 +499,7 @@ public class GameManager : MonoBehaviour
 
     public void CompleteLevel()
     {
+        SaveSystem.Delete();
         state = State.Complete;
         RefreshHud();
         int m = Mathf.FloorToInt(playTime / 60f), s = Mathf.FloorToInt(playTime % 60f);
@@ -388,6 +527,14 @@ public class GameManager : MonoBehaviour
 
         if (state == State.Playing)
         {
+            autoTimer += Time.unscaledDeltaTime;
+            if (autoTimer > (saveQueued ? 2f : 20f) && CanSave)
+            {
+                autoTimer = 0f;
+                saveQueued = false;
+                SaveSystem.Save();
+            }
+
             lastObjCheck += Time.unscaledDeltaTime;
             if (lastObjCheck > 1f)
             {
