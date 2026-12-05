@@ -7,6 +7,7 @@ public class AudioDirector : MonoBehaviour
 
     public float Unease;
     public float Intensity = 1f;
+    public bool Quiet;
     public float Indoor { get; private set; }
     public bool Ready { get; private set; }
 
@@ -133,6 +134,7 @@ public class AudioDirector : MonoBehaviour
         }
 
         eventTimer -= dt;
+        if (Quiet) { eventTimer = Mathf.Max(eventTimer, 6f); return; }
         if (eventTimer <= 0f)
         {
             int tier = GameManager.I != null ? GameManager.I.Tier : 0;
