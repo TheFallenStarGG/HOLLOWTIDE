@@ -64,6 +64,7 @@ public class PlayerController : MonoBehaviour
     public bool Frozen, MoveLocked;
     public bool HasLantern, LanternOn;
     public float Oil = 100f;
+    public float OilBurned, Distance;
     public float Unease;
     public float LookSensitivity = 0.13f;
     public bool Cinema;
@@ -257,6 +258,7 @@ public class PlayerController : MonoBehaviour
         else if (cc.isGrounded && transform.position.y > -0.5f) lastSafe = transform.position;
 
         float hSpeed = new Vector2(curVel.x, curVel.z).magnitude;
+        if (gm.Playing) Distance += hSpeed * dt;
         bobT += hSpeed * dt * 1.8f;
         float run = Mathf.InverseLerp(2.4f, 4f, hSpeed);
         float amp = Mathf.Clamp01(hSpeed / 2.4f) * (0.032f + run * 0.02f);
@@ -313,7 +315,9 @@ public class PlayerController : MonoBehaviour
         if (!HasLantern) return;
         if (LanternOn)
         {
-            Oil -= 0.13f * dt;
+            float burn = Mathf.Min(Oil, 0.13f * dt);
+            Oil -= burn;
+            OilBurned += burn;
             if (Oil <= 0f) { Oil = 0f; LanternOn = false; GameManager.I.Toast("THE FLAME GUTTERS OUT"); AudioDirector.Play2D("snuff", 0.6f); }
         }
         float low = Mathf.Clamp01(Oil / 14f);
