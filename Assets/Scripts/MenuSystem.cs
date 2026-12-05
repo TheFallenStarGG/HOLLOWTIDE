@@ -32,6 +32,8 @@ public class MenuSystem : MonoBehaviour
     Text titleTxt;
     float mainT;
     int shownFrame = -1;
+    Button continueBtn, beginBtn, settingsBtn, quitBtn;
+    float newGameArmedUntil;
 
     public static MenuSystem Create(Transform parent)
     {
@@ -123,15 +125,61 @@ public class MenuSystem : MonoBehaviour
         sub.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.6f);
 
         var menuSize = new Vector2(520f, 84f);
-        UiKit.LinkBtn(pg, "Begin", L, new Vector2(370f, -110f), menuSize, () => GameManager.I.StartGame(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
-        UiKit.LinkBtn(pg, "Settings", L, new Vector2(370f, -200f), menuSize, () => Show(Page.Settings), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
-        UiKit.LinkBtn(pg, "Quit", L, new Vector2(370f, -290f), menuSize, () => Application.Quit(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        continueBtn = UiKit.LinkBtn(pg, "Continue", L, new Vector2(370f, -110f), menuSize, () => GameManager.I.ContinueGame(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        beginBtn = UiKit.LinkBtn(pg, "Begin", L, new Vector2(370f, -110f), menuSize, () => OnBeginPressed(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        settingsBtn = UiKit.LinkBtn(pg, "Settings", L, new Vector2(370f, -200f), menuSize, () => Show(Page.Settings), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        quitBtn = UiKit.LinkBtn(pg, "Quit", L, new Vector2(370f, -290f), menuSize, () => Application.Quit(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
 
         var hint = UiKit.Txt(pg, "Hint", "Headphones recommended. Best played in the dark.", 24, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(610f, 60f), new Vector2(1000f, 36f), false, false, FontRole.Ui);
         hint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
 
         var ver = UiKit.Txt(pg, "Version", "v" + Application.version, 22, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-260f, 60f), new Vector2(300f, 36f), false, false, FontRole.Ui);
         ver.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.35f);
+    }
+
+    static void SetLinkLabel(Button b, string s)
+    {
+        if (b == null) return;
+        var t = b.GetComponentInChildren<Text>();
+        if (t != null) t.text = s;
+    }
+
+    static void PlaceLink(Button b, float y)
+    {
+        ((RectTransform)b.transform).anchoredPosition = new Vector2(370f, y);
+    }
+
+    void RefreshMain()
+    {
+        bool has = SaveSystem.Exists();
+        newGameArmedUntil = 0f;
+        continueBtn.gameObject.SetActive(has);
+        SetLinkLabel(beginBtn, has ? "New Game" : "Begin");
+        float y = -110f;
+        if (has)
+        {
+            PlaceLink(continueBtn, y);
+            y -= 90f;
+        }
+        PlaceLink(beginBtn, y);
+        y -= 90f;
+        PlaceLink(settingsBtn, y);
+        y -= 90f;
+        PlaceLink(quitBtn, y);
+    }
+
+    void OnBeginPressed()
+    {
+        var gm = GameManager.I;
+        if (gm == null) return;
+        if (SaveSystem.Exists() && Time.unscaledTime > newGameArmedUntil)
+        {
+            newGameArmedUntil = Time.unscaledTime + 3.5f;
+            SetLinkLabel(beginBtn, "Erase save? Press again");
+            return;
+        }
+        newGameArmedUntil = 0f;
+        gm.StartGame();
     }
 
     readonly Dictionary<string, RectTransform> proxies = new Dictionary<string, RectTransform>();
@@ -337,6 +385,7 @@ public class MenuSystem : MonoBehaviour
         if (p == Page.Main)
         {
             book.HideNow();
+            RefreshMain();
             mainT = 0f;
             mainGroup.alpha = 0f;
             pages[p].SetActive(true);
@@ -438,7 +487,11 @@ public class MenuSystem : MonoBehaviour
         bool confirm = !alt && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space));
         bool inBook = page == Page.Pause || page == Page.Journal || page == Page.Settings;
 
-        if (page == Page.Main && confirm) gm.StartGame();
+        if (page == Page.Main && confirm)
+        {
+            if (SaveSystem.Exists()) gm.ContinueGame();
+            else gm.StartGame();
+        }
         else if (page == Page.Reader && confirm) Back();
         else if (inBook && origin == Page.Journal && !book.TitleMode && (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Tab))) Show(Page.None);
     }
@@ -454,6 +507,11 @@ public class MenuSystem : MonoBehaviour
             {
                 float fl = 0.93f + 0.07f * Mathf.PerlinNoise(glowT * 2.1f, 9f);
                 titleTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, fl);
+            }
+            if (newGameArmedUntil > 0f && Time.unscaledTime > newGameArmedUntil)
+            {
+                newGameArmedUntil = 0f;
+                SetLinkLabel(beginBtn, SaveSystem.Exists() ? "New Game" : "Begin");
             }
         }
         if (page == Page.Reader && noteStyle != null)
