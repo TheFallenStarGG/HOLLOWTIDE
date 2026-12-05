@@ -1,7 +1,3 @@
-// HOLLOWTIDE surface shader (URP, forward). Vertex-colour tinted, world-space triplanar detail texture
-// (colour in RGB, height in A), height-derived bump (no tangents needed), main light + shadows, per-pixel extra
-// lights (+ the player's shadowed lantern), wet specular, fake sky reflection, wind sway and exp2 fog.
-// Used for terrain, buildings, props, grass and the sea. Materials are created from Assets/Resources/HollowVertex.mat.
 Shader "Hollow/Vertex"
 {
     Properties
@@ -41,8 +37,21 @@ Shader "Hollow/Vertex"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            #define HFOG_STEPS 4
+
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+
+            TEXTURE2D(_HollowFogNoise);
+            SAMPLER(sampler_HollowFogNoise);
+            TEXTURE2D(_HollowHeightTex);
+            SAMPLER(sampler_HollowHeightTex);
+
+            float4 _HFogA;
+            float4 _HFogB;
+            float4 _HFogC;
+            float4 _HFogD;
+            half4 _HFogColor;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -91,11 +100,55 @@ Shader "Hollow/Vertex"
                 return o;
             }
 
+            half3 HollowGroundFog(half3 col, float3 posWS, float2 pixel)
+            {
+                if (_HFogA.x < 0.0001) return col;
+
+                float3 camPos = _WorldSpaceCameraPos;
+                float3 ray = posWS - camPos;
+                float dist = length(ray);
+                float maxD = min(dist, _HFogD.x);
+                float3 dir = ray / max(dist, 0.0001);
+                float jitter = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+                float t = _Time.y;
+                float tau = 0.0;
+
+                [unroll]
+                for (int s = 0; s < HFOG_STEPS; s++)
+                {
+                    float u = (s + jitter) / HFOG_STEPS;
+                    float d0 = maxD * u * u;
+                    float w = maxD * 2.0 * u / HFOG_STEPS;
+                    float3 p = camPos + dir * d0;
+
+                    float2 huv = (p.xz - _HFogB.xy) * _HFogB.zw;
+                    float g = max(SAMPLE_TEXTURE2D_LOD(_HollowHeightTex, sampler_HollowHeightTex, huv, 0).r * 20.0 - 4.0, 0.0);
+                    float above = max(p.y - g, 0.0);
+                    float hug = exp(-above * _HFogA.y) * (0.35 + 0.65 * exp(-g * _HFogA.z));
+                    float pool = _HFogA.w * exp(-max(p.y, 0.0) * _HFogA.z);
+
+                    float2 q1 = (p.xz - _HFogC.xy * t) * _HFogD.y;
+                    q1 += 0.12 * float2(sin(p.z * 0.09 + t * 0.21), cos(p.x * 0.11 - t * 0.17));
+                    float2 q2 = (p.xz + float2(_HFogC.y, -_HFogC.x) * (t * 0.8)) * _HFogD.z + p.y * 0.07;
+                    q2 += 0.18 * float2(cos(p.x * 0.23 + t * 0.31), sin(p.z * 0.19 - t * 0.27));
+
+                    float n1 = SAMPLE_TEXTURE2D_LOD(_HollowFogNoise, sampler_HollowFogNoise, q1, 0).r;
+                    float n2 = SAMPLE_TEXTURE2D_LOD(_HollowFogNoise, sampler_HollowFogNoise, q2, 0).g;
+                    float c = n1 * 0.6 + n2 * 0.4;
+                    float m = lerp(_HFogC.z, _HFogC.w, smoothstep(0.33, 0.67, c));
+
+                    tau += (hug + pool) * m * w;
+                }
+
+                tau *= _HFogA.x;
+                float T = exp(-tau);
+                return lerp(_HFogColor.rgb, col, T);
+            }
+
             half4 Frag(Vary i) : SV_Target
             {
                 float3 N = normalize(i.nWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.posWS);
-                // double-sided materials (grass, roofs, tower shell): light the side that faces the camera
                 if (_Cull < 0.5 && dot(N, V) < 0) N = -N;
 
                 float3 w = pow(abs(N), 4.0);
@@ -111,7 +164,6 @@ Shader "Hollow/Vertex"
                 half3 detailMul = max(half3(0,0,0), lerp(half3(1,1,1), d.rgb * _DetailGain, _DetailAmt));
                 half3 albedo = i.col.rgb * _Tint.rgb * detailMul;
 
-                // bump from the height channel's screen-space derivatives (Mikkelsen)
                 if (_Bump > 0.0001)
                 {
                     float h = d.a * _Bump;
@@ -151,9 +203,10 @@ Shader "Hollow/Vertex"
                 col += _Refl.rgb * (fres * _Smooth + 0.04 * _Refl.a);
                 col += _Emission.rgb;
 
-                // exponential-squared fog, per pixel (project uses FogMode.ExponentialSquared)
+                col = HollowGroundFog(col, i.posWS, i.posCS.xy);
+
                 float dist = length(i.posWS - _WorldSpaceCameraPos);
-                float ff = unity_FogParams.x * dist;
+                float ff = unity_FogParams.x * dist * 0.8;
                 float fi = saturate(exp2(-ff * ff));
                 col = lerp(unity_FogColor.rgb, col, fi);
                 return half4(col, 1);
