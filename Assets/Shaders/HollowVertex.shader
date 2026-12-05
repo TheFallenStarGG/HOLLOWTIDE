@@ -37,7 +37,7 @@ Shader "Hollow/Vertex"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            #define HFOG_STEPS 4
+            #define HFOG_STEPS 6
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -100,25 +100,24 @@ Shader "Hollow/Vertex"
                 return o;
             }
 
-            half3 HollowGroundFog(half3 col, float3 posWS, float2 pixel)
+            float HollowGroundTau(float3 posWS)
             {
-                if (_HFogA.x < 0.0001) return col;
+                if (_HFogA.x < 0.0001) return 0.0;
 
                 float3 camPos = _WorldSpaceCameraPos;
                 float3 ray = posWS - camPos;
                 float dist = length(ray);
                 float maxD = min(dist, _HFogD.x);
                 float3 dir = ray / max(dist, 0.0001);
-                float jitter = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
                 float t = _Time.y;
                 float tau = 0.0;
 
                 [unroll]
                 for (int s = 0; s < HFOG_STEPS; s++)
                 {
-                    float u = (s + jitter) / HFOG_STEPS;
-                    float d0 = maxD * u * u;
-                    float w = maxD * 2.0 * u / HFOG_STEPS;
+                    float u = (s + 0.5) / HFOG_STEPS;
+                    float d0 = maxD * pow(u, 1.4);
+                    float w = maxD * 1.4 * pow(u, 0.4) / HFOG_STEPS;
                     float3 p = camPos + dir * d0;
 
                     float2 huv = (p.xz - _HFogB.xy) * _HFogB.zw;
@@ -134,15 +133,16 @@ Shader "Hollow/Vertex"
 
                     float n1 = SAMPLE_TEXTURE2D_LOD(_HollowFogNoise, sampler_HollowFogNoise, q1, 0).r;
                     float n2 = SAMPLE_TEXTURE2D_LOD(_HollowFogNoise, sampler_HollowFogNoise, q2, 0).g;
-                    float c = n1 * 0.6 + n2 * 0.4;
+                    float detail = 1.0 - smoothstep(18.0, 50.0, d0);
+                    float c = lerp(n1, n1 * 0.6 + n2 * 0.4, detail);
                     float m = lerp(_HFogC.z, _HFogC.w, smoothstep(0.33, 0.67, c));
 
                     tau += (hug + pool) * m * w;
                 }
 
-                tau *= _HFogA.x;
-                float T = exp(-tau);
-                return lerp(_HFogColor.rgb, col, T);
+                float tail = max(dist - maxD, 0.0);
+                tau *= 1.0 + tail / max(maxD, 1.0);
+                return tau * _HFogA.x;
             }
 
             half4 Frag(Vary i) : SV_Target
@@ -203,12 +203,11 @@ Shader "Hollow/Vertex"
                 col += _Refl.rgb * (fres * _Smooth + 0.04 * _Refl.a);
                 col += _Emission.rgb;
 
-                col = HollowGroundFog(col, i.posWS, i.posCS.xy);
-
                 float dist = length(i.posWS - _WorldSpaceCameraPos);
-                float ff = unity_FogParams.x * dist * 0.8;
-                float fi = saturate(exp2(-ff * ff));
-                col = lerp(unity_FogColor.rgb, col, fi);
+                float ff = unity_FogParams.x * dist;
+                float distT = saturate(exp2(-ff * ff));
+                float groundT = exp(-HollowGroundTau(i.posWS));
+                col = lerp(unity_FogColor.rgb, col, distT * groundT);
                 return half4(col, 1);
             }
             ENDHLSL
