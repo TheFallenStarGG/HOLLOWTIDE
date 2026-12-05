@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 public class GameManager : MonoBehaviour
 {
-    public enum State { Loading, Title, Playing, Finale, Complete }
+    public enum State { Loading, Title, Playing, Finale, Complete, Intro }
 
     public static GameManager I;
     public State state = State.Loading;
@@ -17,6 +17,8 @@ public class GameManager : MonoBehaviour
     public ColorAdjustments color; public LensDistortion lens;
     public float baseFog = 0.024f;
     public float FovBias, ExposureBias, BloomBias;
+    public float FogScale = 1f;
+    public float CineUnease;
 
     public static readonly string[] Parts = { "oil", "mantle", "crank", "lens", "weight" };
     static readonly string[] ItemOrder = { "lantern", "gatekey", "cottagekey", "towerkey", "schoolkey", "hollowkey", "crowbar", "oil", "mantle", "crank", "lens", "weight" };
@@ -199,7 +201,7 @@ public class GameManager : MonoBehaviour
         items.Clear(); notes.Clear();
         GateOpen = false; CaptionShown = false; blackingOut = false; transitioning = false; menuOpen = false;
         playTime = 0f; blackouts = 0; fogMul = 1f; lastObjective = ""; snuffTimer = 0f;
-        FovBias = 0f; ExposureBias = 0f; BloomBias = 0f;
+        FovBias = 0f; ExposureBias = 0f; BloomBias = 0f; FogScale = 1f; CineUnease = 0f;
         player.HasLantern = false; player.LanternOn = false; player.Oil = 100f; player.Unease = 0f;
         player.MoveLocked = false; player.Frozen = false;
         player.Cinema = false; player.CineShake = 0f;
@@ -220,6 +222,9 @@ public class GameManager : MonoBehaviour
         yield return FadeTo(1f, 0.9f);
         if (dirty) yield return RebuildWorld();
         dirty = true;
+        ResetProgress();
+        transitioning = true;
+        yield return IntroDirector.Play(this);
         ResetProgress();
         transitioning = true;
         state = State.Playing;
@@ -373,7 +378,7 @@ public class GameManager : MonoBehaviour
         float dt = Time.deltaTime;
         if (state == State.Playing && !menuOpen) playTime += dt;
 
-        float u = state == State.Playing ? player.Unease : 0f;
+        float u = state == State.Playing ? player.Unease : (state == State.Intro ? CineUnease : 0f);
         uSmooth = Mathf.Lerp(uSmooth, u, Time.unscaledDeltaTime * 2f);
         TouchControls.I.SetUnease(uSmooth * 0.7f);
         TouchControls.I.SetOil(player.Oil / 100f, player.HasLantern && state != State.Title, player.LanternOn);
@@ -413,7 +418,7 @@ public class GameManager : MonoBehaviour
         if (grain != null) { grain.active = GameSettings.Grain; grain.intensity.value = 0.18f + uSmooth * 0.45f; }
         if (chroma != null) { chroma.active = GameSettings.Grain; chroma.intensity.value = uSmooth * 0.6f; }
         if (lens != null) lens.intensity.value = -uSmooth * 0.22f * (0.7f + 0.3f * Mathf.Sin(Time.time * 1.7f));
-        RenderSettings.fogDensity = baseFog * fogMul * (1f + uSmooth * 0.3f);
+        RenderSettings.fogDensity = baseFog * fogMul * FogScale * (1f + uSmooth * 0.3f);
         if (cam != null) cam.fieldOfView = 68f + FovBias + Mathf.Sin(Time.time * 1.4f) * uSmooth * 2.2f;
     }
 }
