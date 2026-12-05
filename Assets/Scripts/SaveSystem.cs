@@ -24,6 +24,7 @@ public class SaveData
     public float px, py, pz, yaw, pitch;
     public bool hasLantern, lanternOn, gateOpen;
     public float oil, playTime;
+    public float oilUsed, distance;
     public int blackouts;
     public float cx, cy, cz, cyaw;
     public List<string> items = new List<string>();
