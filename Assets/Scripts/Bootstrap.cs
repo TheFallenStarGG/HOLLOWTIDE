@@ -8,7 +8,7 @@ public class Bootstrap : MonoBehaviour
 {
     const float MoonIntensity = 0.26f;
     static readonly Color MoonColor = new Color(0.55f, 0.66f, 1.00f);
-    static readonly Color FogColor = new Color(0.030f, 0.043f, 0.066f);
+    static readonly Color FogColor = FogDirector.HorizonColor;
     const float MoonAzimuth = -25f;
     const float MoonElevation = 36f;
 
@@ -162,14 +162,14 @@ public class Bootstrap : MonoBehaviour
             float lon = (0.5f - (x + 0.5f) / W) * Mathf.PI * 2f;
             cosLon[x] = Mathf.Cos(lon); sinLon[x] = Mathf.Sin(lon);
         }
-        Vector3 horizon = new Vector3(0.030f, 0.044f, 0.068f), zenith = new Vector3(0.005f, 0.010f, 0.028f);
+        Vector3 horizon = new Vector3(FogColor.r, FogColor.g, FogColor.b) * 0.9f, zenith = new Vector3(0.005f, 0.010f, 0.028f);
         for (int y = 0; y < Hh; y++)
         {
             float lat = (1f - (y + 0.5f) / Hh) * Mathf.PI;
             float yy = Mathf.Cos(lat), sl = Mathf.Sin(lat);
             float t = Mathf.Clamp01(yy);
             Vector3 baseC = Vector3.Lerp(horizon, zenith, Mathf.Pow(t, 0.55f));
-            if (yy < 0f) baseC = horizon * Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(-yy * 3f));
+            if (yy < 0f) baseC = horizon;
             float cy = (1f - (y + 0.5f) / Hh) * (CH - 1);
             int cy0 = Mathf.Clamp((int)cy, 0, CH - 2); float fy = cy - cy0;
             for (int x = 0; x < W; x++)
@@ -204,6 +204,7 @@ public class Bootstrap : MonoBehaviour
             float b = 0.25f + 0.75f * Mathf.Pow((float)rng.NextDouble(), 3f);
             float cloudHere = cloud[Mathf.Clamp((int)(v * CH), 0, CH - 1) * CW + Mathf.Clamp((int)(u * CW), 0, CW - 1)];
             b *= 1f - Mathf.Clamp01(cloudHere * 1.6f);
+            b *= Mathf.SmoothStep(0f, 0.35f, yy);
             float tint = (float)rng.NextDouble();
             Color32 add = new Color32((byte)(255 * b * (0.8f + 0.2f * tint)), (byte)(255 * b * 0.9f), (byte)(255 * b * (1f - 0.2f * tint)), 255);
             for (int oy = -1; oy <= 1; oy++)
