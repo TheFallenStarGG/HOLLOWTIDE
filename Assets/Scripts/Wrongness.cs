@@ -55,7 +55,7 @@ public class Flicker : MonoBehaviour
     }
 }
 
-public class Watcher : MonoBehaviour
+public class Watcher : MonoBehaviour, IPersist
 {
     public Vector3[] points;
     public int index;
@@ -92,9 +92,19 @@ public class Watcher : MonoBehaviour
             }
         }
     }
+
+    public string PersistCapture() { return index.ToString(); }
+
+    public void PersistRestore(string data)
+    {
+        int n;
+        if (points == null || points.Length == 0 || !int.TryParse(data, out n)) return;
+        index = Mathf.Clamp(n, 0, points.Length - 1);
+        transform.position = points[index];
+    }
 }
 
-public class ChairTurner : MonoBehaviour
+public class ChairTurner : MonoBehaviour, IPersist
 {
     public Transform[] chairs;
     public Vector3 faceTarget;
@@ -123,6 +133,20 @@ public class ChairTurner : MonoBehaviour
         }
         for (int i = 0; i < chairs.Length; i++) chairs[i].rotation = end[i];
     }
+
+    public string PersistCapture() { return done ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1" || chairs == null) return;
+        done = true;
+        for (int i = 0; i < chairs.Length; i++)
+        {
+            if (chairs[i] == null) continue;
+            Vector3 d = faceTarget - chairs[i].position; d.y = 0f;
+            if (d.sqrMagnitude > 0.0001f) chairs[i].rotation = Quaternion.LookRotation(d);
+        }
+    }
 }
 
 public class DoorCloser : MonoBehaviour
@@ -143,7 +167,7 @@ public class DoorCloser : MonoBehaviour
     }
 }
 
-public class Rocker : MonoBehaviour
+public class Rocker : MonoBehaviour, IPersist
 {
     public bool active;
     float amp;
@@ -157,9 +181,13 @@ public class Rocker : MonoBehaviour
         amp = Mathf.MoveTowards(amp, target, Time.deltaTime * (target > amp ? 0.5f : 3f));
         transform.localRotation = baseRot * Quaternion.Euler(Mathf.Sin(Time.time * 2.3f) * 11f * amp, 0f, 0f);
     }
+
+    public string PersistCapture() { return active ? "1" : "0"; }
+
+    public void PersistRestore(string data) { active = data == "1"; }
 }
 
-public class FootprintTrail : MonoBehaviour
+public class FootprintTrail : MonoBehaviour, IPersist
 {
     public Transform[] prints;
     bool started;
@@ -178,6 +206,15 @@ public class FootprintTrail : MonoBehaviour
             prints[i].gameObject.SetActive(true);
             yield return new WaitForSeconds(0.45f);
         }
+    }
+
+    public string PersistCapture() { return started ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1" || prints == null) return;
+        started = true;
+        foreach (var p in prints) if (p != null) p.gameObject.SetActive(true);
     }
 }
 
