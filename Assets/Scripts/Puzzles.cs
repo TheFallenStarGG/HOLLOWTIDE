@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Barricade : Interactable
+public class Barricade : Interactable, IPersist
 {
     public GameObject[] planks;
 
@@ -25,6 +25,7 @@ public class Barricade : Interactable
     IEnumerator Pry()
     {
         interactEnabled = false;
+        GameManager.I.QueueSave();
         var col = GetComponent<Collider>();
         if (col != null) col.enabled = false;
         AudioDirector.Play("creak", transform.position, 0.9f, 0.8f, 30f);
@@ -51,9 +52,16 @@ public class Barricade : Interactable
             yield return null;
         }
     }
+
+    public string PersistCapture() { return interactEnabled ? "0" : "1"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data == "1") Destroy(gameObject);
+    }
 }
 
-public class BeaconPost : Interactable
+public class BeaconPost : Interactable, IPersist
 {
     public BeaconPuzzle puzzle;
     public Light lampLight;
@@ -74,10 +82,22 @@ public class BeaconPost : Interactable
         if (halo != null) halo.SetActive(true);
         AudioDirector.Play("ignite", transform.position, 0.9f, 0.9f, 40f);
         if (puzzle != null) puzzle.OnLit();
+        gm.QueueSave();
+    }
+
+    public string PersistCapture() { return lit ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1") return;
+        lit = true;
+        if (lampLight != null) lampLight.enabled = true;
+        if (flame != null) flame.SetActive(true);
+        if (halo != null) halo.SetActive(true);
     }
 }
 
-public class BeaconPuzzle : MonoBehaviour
+public class BeaconPuzzle : MonoBehaviour, IPersist
 {
     public int total = 5;
     public RisingPath path;
@@ -96,9 +116,17 @@ public class BeaconPuzzle : MonoBehaviour
         GameManager.I.Say("Out in the dark water, something begins to rise.", 5f);
         if (path != null) path.Rise();
     }
+
+    public string PersistCapture() { return lit.ToString(); }
+
+    public void PersistRestore(string data)
+    {
+        int n;
+        if (int.TryParse(data, out n)) lit = Mathf.Clamp(n, 0, total);
+    }
 }
 
-public class RisingPath : MonoBehaviour
+public class RisingPath : MonoBehaviour, IPersist
 {
     public Transform[] boards;
     public float riseTo = 1.08f;
@@ -133,9 +161,25 @@ public class RisingPath : MonoBehaviour
         b.position = to;
         if (col != null) col.enabled = true;
     }
+
+    public string PersistCapture() { return started ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1" || boards == null) return;
+        started = true;
+        for (int i = 0; i < boards.Length; i++)
+        {
+            var b = boards[i];
+            if (b == null) continue;
+            b.position = new Vector3(b.position.x, riseTo, b.position.z);
+            var col = b.GetComponent<Collider>();
+            if (col != null) col.enabled = true;
+        }
+    }
 }
 
-public class StoneTurner : Interactable
+public class StoneTurner : Interactable, IPersist
 {
     public StoneCircle circle;
     public int steps;
@@ -152,6 +196,7 @@ public class StoneTurner : Interactable
         steps = (steps + 1) % 8;
         AudioDirector.Play("ladder", transform.position, 0.7f, 0.55f, 40f);
         if (circle != null) circle.Check();
+        GameManager.I.QueueSave();
     }
 
     void Update()
@@ -162,9 +207,20 @@ public class StoneTurner : Interactable
     }
 
     public void Awaken(Material m) { if (eye != null) eye.sharedMaterial = m; }
+
+    public string PersistCapture() { return steps.ToString(); }
+
+    public void PersistRestore(string data)
+    {
+        int n;
+        if (!int.TryParse(data, out n)) return;
+        steps = ((n % 8) + 8) % 8;
+        yaw = inwardYaw + steps * 45f;
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
 }
 
-public class StoneCircle : MonoBehaviour
+public class StoneCircle : MonoBehaviour, IPersist
 {
     public StoneTurner[] stones;
     public Transform lid;
@@ -195,6 +251,17 @@ public class StoneCircle : MonoBehaviour
         }
         lid.position = b;
         if (reward != null) reward.SetActive(true);
+    }
+
+    public string PersistCapture() { return solved ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1") return;
+        solved = true;
+        if (stones != null)
+            foreach (var s in stones) if (s != null) s.Awaken(eyeOn);
+        if (lid != null) lid.position = lid.position + Vector3.right * 1.7f;
     }
 }
 
@@ -258,13 +325,15 @@ public class DialWheel : Interactable
         display.Show(owner.value[index]);
         AudioDirector.Play("click", transform.position, 0.8f, 1.2f, 14f);
         owner.Check();
+        GameManager.I.QueueSave();
     }
 }
 
-public class DialLock : MonoBehaviour
+public class DialLock : MonoBehaviour, IPersist
 {
     public int[] code;
     public int[] value;
+    public DialWheel[] wheels;
     public System.Action onOpen;
     public bool solved;
 
@@ -277,6 +346,7 @@ public class DialLock : MonoBehaviour
         var dl = go.AddComponent<DialLock>();
         dl.code = code;
         dl.value = new int[code.Length];
+        dl.wheels = new DialWheel[code.Length];
         var plateMat = Surfaces.Metal(new Color(0.10f, 0.10f, 0.11f), 0.45f);
         var digitMat = Surfaces.Glow(new Color(1.7f, 0.95f, 0.3f));
         float span = 0.3f;
@@ -296,6 +366,7 @@ public class DialLock : MonoBehaviour
             var wheel = w.AddComponent<DialWheel>();
             wheel.owner = dl; wheel.index = i;
             wheel.display = SegDisplay.Create(w.transform, new Vector3(0f, 0f, -0.01f), 0.24f, digitMat);
+            dl.wheels[i] = wheel;
         }
         return dl;
     }
@@ -308,6 +379,29 @@ public class DialLock : MonoBehaviour
         AudioDirector.Play("key", transform.position, 0.9f);
         GameManager.I.Toast("IT CLICKS OPEN");
         if (onOpen != null) onOpen();
+    }
+
+    public string PersistCapture()
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < value.Length; i++) sb.Append(value[i]);
+        sb.Append(solved ? 'S' : 'U');
+        return sb.ToString();
+    }
+
+    public void PersistRestore(string data)
+    {
+        if (string.IsNullOrEmpty(data) || value == null) return;
+        for (int i = 0; i < value.Length && i < data.Length - 1; i++)
+        {
+            value[i] = Mathf.Clamp(data[i] - '0', 0, 9);
+            if (wheels != null && i < wheels.Length && wheels[i] != null && wheels[i].display != null) wheels[i].display.Show(value[i]);
+        }
+        if (data[data.Length - 1] == 'S' && !solved)
+        {
+            solved = true;
+            if (onOpen != null) onOpen();
+        }
     }
 }
 
