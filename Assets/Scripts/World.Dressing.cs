@@ -366,69 +366,8 @@ public static partial class World
         }
     }
 
-    static Texture2D mistTex;
-    static Texture2D MistTexture()
-    {
-        if (mistTex != null) return mistTex;
-        const int n = 128;
-        mistTex = new Texture2D(n, n, TextureFormat.RGBA32, true, true);
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                float fx = x / (float)n, fy = y / (float)n;
-                float a = 0f, amp = 0.55f, fq = 3f;
-                for (int o = 0; o < 4; o++)
-                {
-                    float p00 = Mathf.PerlinNoise(fx * fq + 100f + o * 17f, fy * fq + 100f);
-                    float p10 = Mathf.PerlinNoise((fx - 1f) * fq + 100f + o * 17f, fy * fq + 100f);
-                    float p11 = Mathf.PerlinNoise((fx - 1f) * fq + 100f + o * 17f, (fy - 1f) * fq + 100f);
-                    float p01 = Mathf.PerlinNoise(fx * fq + 100f + o * 17f, (fy - 1f) * fq + 100f);
-                    a += amp * (p00 * (1f - fx) * (1f - fy) + p10 * fx * (1f - fy) + p11 * fx * fy + p01 * (1f - fx) * fy);
-                    amp *= 0.5f; fq *= 2f;
-                }
-                a = Mathf.Clamp01((a - 0.28f) * 2.2f);
-                mistTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-            }
-        mistTex.wrapMode = TextureWrapMode.Repeat;
-        mistTex.Apply();
-        return mistTex;
-    }
-
     static void BuildMist()
     {
-        var g = Grp("Mist", Root);
-        float[] off = { 0.15f, 0.7f, 1.35f };
-        float[] spd = { 0.010f, -0.007f, 0.005f };
-        for (int i = 0; i < 3; i++)
-        {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(q.GetComponent<Collider>());
-            q.transform.SetParent(g, false);
-            q.transform.localScale = new Vector3(170f, 170f, 1f);
-            q.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var r = q.GetComponent<Renderer>();
-            r.sharedMaterial = Surfaces.Alpha(MistTexture(), new Color(0.50f, 0.62f, 0.72f, 0.20f - i * 0.04f));
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            var m = q.AddComponent<MistLayer>();
-            m.heightOffset = off[i]; m.speed = new Vector2(spd[i], spd[i] * 0.6f); m.tiles = 6f + i;
-        }
-    }
-}
-
-public class MistLayer : MonoBehaviour
-{
-    public float heightOffset = 0.3f, tiles = 6f;
-    public Vector2 speed;
-    Material mat;
-    void Start() { mat = GetComponent<Renderer>().material; mat.SetTextureScale("_BaseMap", new Vector2(tiles, tiles)); }
-    void LateUpdate()
-    {
-        var c = Camera.main;
-        if (c == null || mat == null) return;
-        Vector3 p = c.transform.position;
-        float gy = Mathf.Max(0.1f, World.H(p.x, p.z));
-        transform.position = new Vector3(p.x, gy + heightOffset, p.z);
-        float inv = tiles / 170f;
-        mat.SetTextureOffset("_BaseMap", new Vector2(p.x * inv + Time.time * speed.x, p.z * inv + Time.time * speed.y));
+        FogDirector.Ensure();
     }
 }
