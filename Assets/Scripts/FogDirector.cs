@@ -5,8 +5,10 @@ public class FogDirector : MonoBehaviour
 {
     public static FogDirector I;
 
-    public float density = 0.2f;
-    public float groundFalloff = 0.85f;
+    public static readonly Color HorizonColor = new Color(0.16f, 0.21f, 0.29f);
+
+    public float density = 0.14f;
+    public float groundFalloff = 0.5f;
     public float altitudeFalloff = 0.3f;
     public float pooling = 0.3f;
     public float maxDistance = 70f;
@@ -15,7 +17,7 @@ public class FogDirector : MonoBehaviour
     public Vector2 wind = new Vector2(0.55f, 0.3f);
     public float thinnest = 0.15f;
     public float thickest = 1.6f;
-    public Color color = new Color(0.28f, 0.36f, 0.46f);
+    public Color color = HorizonColor;
     public float fadeInSeconds = 4f;
 
     public float lightScatter = 1f;
@@ -125,6 +127,7 @@ public class FogDirector : MonoBehaviour
 
     void LateUpdate()
     {
+        RenderSettings.fogColor = color;
         if (!baked) return;
         ready = Mathf.MoveTowards(ready, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, fadeInSeconds));
         float mul = 1f;
@@ -134,7 +137,8 @@ public class FogDirector : MonoBehaviour
         Shader.SetGlobalVector(idB, new Vector4(MapX0, MapZ0, 1f / MapSX, 1f / MapSZ));
         Shader.SetGlobalVector(idC, new Vector4(wind.x, wind.y, thinnest, thickest));
         Shader.SetGlobalVector(idD, new Vector4(maxDistance, noiseScaleA, noiseScaleB, lightScatter));
-        Shader.SetGlobalColor(idColor, color);
+        Vector3 fc = Lin(color);
+        Shader.SetGlobalVector(idColor, new Vector4(fc.x, fc.y, fc.z, 1f));
         GatherLights();
         PushLights();
     }
