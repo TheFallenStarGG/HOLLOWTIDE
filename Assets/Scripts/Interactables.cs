@@ -14,19 +14,34 @@ public abstract class Interactable : MonoBehaviour
 
 public class SurfaceTag : MonoBehaviour { public string kind = "wood"; }
 
-public class ItemPickup : Interactable
+public class ItemPickup : Interactable, IPersist
 {
     public string itemId, itemName;
     public float oil;
     public System.Action<ItemPickup> onTaken;
+    bool taken;
+
     public override void Interact()
     {
         var gm = GameManager.I;
+        taken = true;
         if (oil > 0f) { gm.player.AddOil(oil); gm.Toast("+ LAMP OIL"); }
         else gm.GiveItem(itemId);
         AudioDirector.Play2D(itemId == "lantern" ? "click" : "pickup", 0.8f);
         if (onTaken != null) onTaken(this);
+        gm.QueueSave();
         Destroy(gameObject);
+    }
+
+    public string PersistCapture()
+    {
+        if (taken) return SaveSystem.Gone;
+        return gameObject.activeSelf ? "1" : "0";
+    }
+
+    public void PersistRestore(string data)
+    {
+        gameObject.SetActive(data == "1");
     }
 }
 
@@ -40,7 +55,7 @@ public class NoteItem : Interactable
     }
 }
 
-public class Door : Interactable
+public class Door : Interactable, IPersist
 {
     public Transform leafA, leafB;
     public float signA = 1f, signB = -1f, openAngle = 100f;
@@ -83,6 +98,7 @@ public class Door : Interactable
                 gm.Toast("UNLOCKED");
                 if (chain != null) chain.SetActive(false);
                 SetOpen(true, false);
+                gm.QueueSave();
             }
             else
             {
@@ -93,6 +109,7 @@ public class Door : Interactable
             return;
         }
         SetOpen(!open, false);
+        gm.QueueSave();
     }
 
     public void SetOpen(bool o, bool silent)
@@ -103,6 +120,28 @@ public class Door : Interactable
         target = o ? openAngle : 0f;
         if (!silent) AudioDirector.Play(o ? "door_open" : "door_close", transform.position, 0.8f, Random.Range(0.92f, 1.05f), 35f);
         if (o && onOpened != null) { var cb = onOpened; onOpened = null; cb(); }
+    }
+
+    public string PersistCapture()
+    {
+        return (unlocked ? "1" : "0") + (open ? "1" : "0");
+    }
+
+    public void PersistRestore(string data)
+    {
+        if (string.IsNullOrEmpty(data) || data.Length < 2) return;
+        Init();
+        bool u = data[0] == '1';
+        bool o = data[1] == '1';
+        if (u)
+        {
+            unlocked = true;
+            if (chain != null) chain.SetActive(false);
+        }
+        if (u || o) onOpened = null;
+        open = o;
+        target = o ? openAngle : 0f;
+        cur = target;
     }
 
     void Update()
@@ -116,7 +155,7 @@ public class Door : Interactable
     }
 }
 
-public class LampStation : Interactable
+public class LampStation : Interactable, IPersist
 {
     public Light lampLight;
     public GameObject flame, halo;
@@ -160,9 +199,21 @@ public class LampStation : Interactable
         if (halo != null) halo.SetActive(false);
         AudioDirector.Play("snuff", transform.position, 0.5f, 1f, 25f);
     }
+
+    public string PersistCapture()
+    {
+        return (lit ? "1" : "0") + (refilled ? "1" : "0");
+    }
+
+    public void PersistRestore(string data)
+    {
+        if (string.IsNullOrEmpty(data) || data.Length < 2) return;
+        refilled = data[1] == '1';
+        if (data[0] == '1') Ignite(true);
+    }
 }
 
-public class CandleStand : Interactable
+public class CandleStand : Interactable, IPersist
 {
     public int index;
     public CandlePuzzle puzzle;
@@ -183,9 +234,12 @@ public class CandleStand : Interactable
         if (candleLight != null) candleLight.enabled = v;
         if (flame != null) flame.SetActive(v);
     }
+
+    public string PersistCapture() { return lit ? "1" : "0"; }
+    public void PersistRestore(string data) { SetLit(data == "1"); }
 }
 
-public class CandlePuzzle : MonoBehaviour
+public class CandlePuzzle : MonoBehaviour, IPersist
 {
     public CandleStand[] stands;
     public int[] order;
@@ -210,6 +264,7 @@ public class CandlePuzzle : MonoBehaviour
             AudioDirector.Play("snuff", s.transform.position, 0.8f, 0.9f, 25f);
             GameManager.I.Toast("THE FLAMES REFUSE");
         }
+        GameManager.I.QueueSave();
     }
 
     void Solve()
@@ -232,6 +287,21 @@ public class CandlePuzzle : MonoBehaviour
         }
         lid.localRotation = b;
     }
+
+    public string PersistCapture()
+    {
+        return (solved ? "1" : "0") + step;
+    }
+
+    public void PersistRestore(string data)
+    {
+        if (string.IsNullOrEmpty(data)) return;
+        solved = data[0] == '1';
+        int s;
+        if (!int.TryParse(data.Substring(1), out s)) s = 0;
+        step = Mathf.Clamp(s, 0, order != null ? order.Length : 0);
+        if (solved && lid != null) lid.localRotation = lid.localRotation * Quaternion.Euler(105f, 0f, 0f);
+    }
 }
 
 public class ClimbLink : Interactable
@@ -246,7 +316,7 @@ public class ClimbLink : Interactable
     }
 }
 
-public class RadioSet : Interactable
+public class RadioSet : Interactable, IPersist
 {
     public Light dial;
     AudioSource loop;
@@ -283,6 +353,7 @@ public class RadioSet : Interactable
         heard = true;
         playing = false;
         GameManager.I.OnRadioHeard();
+        GameManager.I.QueueSave();
     }
 
     public void ChatterFromAfar()
@@ -290,9 +361,20 @@ public class RadioSet : Interactable
         EnsureLoop();
         loop.volume = 0.2f;
     }
+
+    public string PersistCapture() { return heard ? "1" : "0"; }
+
+    public void PersistRestore(string data)
+    {
+        if (data != "1") return;
+        heard = true;
+        EnsureLoop();
+        loop.volume = 0.12f;
+        if (dial != null) dial.enabled = true;
+    }
 }
 
-public class LampAssembly : Interactable
+public class LampAssembly : Interactable, IPersist
 {
     public GameObject[] visuals;
     public GameObject flameVisual;
@@ -356,6 +438,7 @@ public class LampAssembly : Interactable
             AudioDirector.Play("ladder", transform.position, 0.6f, 1.4f);
             gm.Toast(Story.ItemName(GameManager.Parts[n]) + " FITTED");
             if (Complete) { holdTime = 2.4f; gm.Say("It is ready. All that is left is to light it.", 4f); }
+            gm.QueueSave();
             return;
         }
         if (!Complete)
@@ -367,6 +450,24 @@ public class LampAssembly : Interactable
         }
         finale = true;
         gm.StartCoroutine(FinaleDirector.Run(this));
+    }
+
+    public string PersistCapture()
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < placed.Length; i++) sb.Append(placed[i] ? '1' : '0');
+        return sb.ToString();
+    }
+
+    public void PersistRestore(string data)
+    {
+        if (string.IsNullOrEmpty(data)) return;
+        for (int i = 0; i < placed.Length && i < data.Length; i++)
+        {
+            placed[i] = data[i] == '1';
+            if (visuals != null && i < visuals.Length && visuals[i] != null) visuals[i].SetActive(placed[i]);
+        }
+        if (Complete) holdTime = 2.4f;
     }
 
     void Update()
