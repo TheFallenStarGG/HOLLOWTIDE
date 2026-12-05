@@ -104,6 +104,35 @@ public static class BuildScript
         return null;
     }
 
+    static string ReadVersion()
+    {
+        try
+        {
+            string root = Directory.GetParent(Application.dataPath).FullName;
+            string path = Path.Combine(root, "version.txt");
+            if (File.Exists(path))
+            {
+                string v = File.ReadAllText(path).Trim();
+                if (v.StartsWith("v") || v.StartsWith("V")) v = v.Substring(1);
+                var parts = v.Split('.');
+                int a, b, c;
+                if (parts.Length == 3 && int.TryParse(parts[0], out a) && int.TryParse(parts[1], out b) && int.TryParse(parts[2], out c))
+                    return a + "." + b + "." + c;
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("VERSION: could not read version.txt (" + e.Message + ")");
+        }
+        return "0.1.0";
+    }
+
+    static int VersionCode(string version)
+    {
+        var p = version.Split('.');
+        return int.Parse(p[0]) * 10000 + int.Parse(p[1]) * 100 + int.Parse(p[2]);
+    }
+
     static void PrepareAssets()
     {
         Directory.CreateDirectory("Assets/Resources");
@@ -357,16 +386,20 @@ public static class BuildScript
 
     static void ConfigureCommon()
     {
+        string version = ReadVersion();
         PlayerSettings.companyName = "TheFallenStar";
         PlayerSettings.productName = "HOLLOWTIDE";
-        PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.bundleVersion = version;
         PlayerSettings.stripEngineCode = false;
         PlayerSettings.colorSpace = ColorSpace.Linear;
+        Debug.Log("VERSION: building " + version);
     }
 
     static void ConfigureAndroid()
     {
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.thefallenstar.hollowtide");
+        PlayerSettings.Android.bundleVersionCode = VersionCode(ReadVersion());
+        PlayerSettings.Android.forceInternetPermission = true;
 
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
