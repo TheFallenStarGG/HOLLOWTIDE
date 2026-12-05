@@ -44,8 +44,12 @@ public class Bootstrap : MonoBehaviour
         var uiRoot = new GameObject("UI").transform;
         TouchControls.Create(uiRoot);
         MenuSystem.Create(uiRoot);
-        MenuSystem.I.SetLoading(true, "Painting the sky");
+        MenuSystem.I.SetLoading(true, "Checking for updates");
         TouchControls.I.SetFade(1f);
+
+        yield return Updater.Run();
+
+        MenuSystem.I.SetLoading(true, "Painting the sky");
 
         var gmGo = new GameObject("GameManager");
         var gm = gmGo.AddComponent<GameManager>();
