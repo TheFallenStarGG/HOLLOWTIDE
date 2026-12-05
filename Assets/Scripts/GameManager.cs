@@ -8,6 +8,8 @@ public class GameManager : MonoBehaviour
 {
     public enum State { Loading, Title, Playing, Finale, Complete, Intro }
 
+    public const string ReleaseUrl = "https://github.com/TheFallenStarGG/HOLLOWTIDE/releases/latest";
+
     public static GameManager I;
     public State state = State.Loading;
     public PlayerController player;
@@ -92,6 +94,8 @@ public class GameManager : MonoBehaviour
         d.gateOpen = GateOpen;
         d.playTime = playTime;
         d.blackouts = blackouts;
+        d.oilUsed = player.OilBurned;
+        d.distance = player.Distance;
         d.cx = checkpoint.x; d.cy = checkpoint.y; d.cz = checkpoint.z;
         d.cyaw = checkpointYaw;
         return d;
@@ -105,6 +109,8 @@ public class GameManager : MonoBehaviour
         GateOpen = d.gateOpen;
         playTime = d.playTime;
         blackouts = d.blackouts;
+        player.OilBurned = d.oilUsed;
+        player.Distance = d.distance;
         checkpoint = new Vector3(d.cx, d.cy, d.cz);
         checkpointYaw = d.cyaw;
         if (checkpoint == Vector3.zero) { checkpoint = World.Spawn; checkpointYaw = World.SpawnYaw; }
@@ -294,6 +300,7 @@ public class GameManager : MonoBehaviour
         player.HasLantern = false; player.LanternOn = false; player.Oil = 100f; player.Unease = 0f;
         player.MoveLocked = false; player.Frozen = false;
         player.Cinema = false; player.CineShake = 0f;
+        player.OilBurned = 0f; player.Distance = 0f;
         checkpoint = World.Spawn; checkpointYaw = World.SpawnYaw;
         if (hum != null) { hum.Stop(); hum.volume = 0f; }
         Time.timeScale = 1f; AudioListener.pause = false;
@@ -497,17 +504,34 @@ public class GameManager : MonoBehaviour
         fogMul = 0.5f;
     }
 
+    static string DistanceText(float meters)
+    {
+        if (meters >= 1000f) return (meters / 1000f).ToString("0.0") + " km";
+        return Mathf.RoundToInt(meters) + " m";
+    }
+
     public void CompleteLevel()
     {
         SaveSystem.Delete();
         state = State.Complete;
         RefreshHud();
         int m = Mathf.FloorToInt(playTime / 60f), s = Mathf.FloorToInt(playTime % 60f);
-        string body = "The beam turns. One by one, the lights in the water go out.\n\nThey are not cold any more.\n\nSomebody has to keep the lamp burning.\n\n"
-                    + "TIME   " + m.ToString("00") + ":" + s.ToString("00")
-                    + "\nNOTES FOUND   " + notes.Count + " / " + Story.Total
-                    + "\nTIMES YOU LOST YOUR NERVE   " + blackouts;
-        MenuSystem.I.ShowResults("THE LIGHT IS LIT", body);
+        string time = m.ToString("00") + ":" + s.ToString("00");
+        string walked = DistanceText(player.Distance);
+        string oil = (player.OilBurned / 100f).ToString("0.0") + " full lanterns";
+        string stats = "TIME   " + time
+                     + "\nNOTES FOUND   " + notes.Count + " / " + Story.Total
+                     + "\nDISTANCE WALKED   " + walked
+                     + "\nOIL USED   " + oil.ToUpper()
+                     + "\nTIMES YOU LOST YOUR NERVE   " + blackouts;
+        string share = "I lit the lamp at Gull's End in the demo of Hollowtide!"
+                     + "\n\nTime: " + time
+                     + "\nNotes found: " + notes.Count + " / " + Story.Total
+                     + "\nDistance walked: " + walked
+                     + "\nOil used: " + oil
+                     + "\nTimes I lost my nerve: " + blackouts
+                     + "\n\n" + ReleaseUrl;
+        MenuSystem.I.ShowResults("Thanks for playing the demo of Hollowtide!", stats, share);
     }
 
     void Update()
