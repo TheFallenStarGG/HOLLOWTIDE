@@ -17,6 +17,9 @@ public class MenuSystem : MonoBehaviour
     bool readerFromBook;
     GameObject loading;
     Text loadingTxt, resultsTitle, resultsBody;
+    Button shareBtn;
+    string shareText = "";
+    float shareResetAt;
     BookView book;
     RectTransform noteHolder;
     CanvasGroup noteGroup;
@@ -338,18 +341,31 @@ public class MenuSystem : MonoBehaviour
     {
         var pg = NewPage(Page.Results).transform;
         UiKit.Img(UiKit.Stretch("Dim", pg), UiKit.White, new Color(0f, 0f, 0.01f, 0.8f), false, true);
-        var p = UiKit.Panel(pg, "Panel", new Vector2(1100f, 800f));
-        var kicker = UiKit.Txt(p, "Kicker", "GULL'S END", 34, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 310f), new Vector2(900f, 50f), false);
+        var p = UiKit.Panel(pg, "Panel", new Vector2(1100f, 940f));
+        var kicker = UiKit.Txt(p, "Kicker", "THE LIGHT IS LIT", 34, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 420f), new Vector2(900f, 50f), false);
         kicker.color = UiKit.Accent;
-        resultsTitle = UiKit.Txt(p, "Title", "", 72, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 220f), new Vector2(1000f, 100f), false);
-        resultsBody = UiKit.Txt(p, "Body", "", 34, TextAnchor.UpperCenter, Mid, new Vector2(0f, 30f), new Vector2(900f, 340f), false, true);
-        UiKit.Btn(p, "PLAY AGAIN", Mid, new Vector2(0f, -230f), new Vector2(520f, 92f), true, () => { Show(Page.None); GameManager.I.RestartLevel(); });
-        UiKit.Btn(p, "MAIN MENU", Mid, new Vector2(0f, -340f), new Vector2(520f, 92f), false, () => GameManager.I.ToTitle());
+        resultsTitle = UiKit.Txt(p, "Title", "", 56, TextAnchor.MiddleCenter, Mid, new Vector2(0f, 310f), new Vector2(980f, 150f), false, true);
+        var epilogue = UiKit.Txt(p, "Epilogue", "The beam turns. One by one, the lights in the water go out.\nThey are not cold any more.\nSomebody has to keep the lamp burning.", 28, TextAnchor.UpperCenter, Mid, new Vector2(0f, 165f), new Vector2(980f, 120f), false, true, FontRole.Italic);
+        epilogue.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.7f);
+        resultsBody = UiKit.Txt(p, "Body", "", 32, TextAnchor.UpperCenter, Mid, new Vector2(0f, -10f), new Vector2(900f, 210f), false, true);
+        shareBtn = UiKit.Btn(p, "SHARE", Mid, new Vector2(0f, -255f), new Vector2(520f, 92f), false, () => CopyShare());
+        UiKit.Btn(p, "CONTINUE", Mid, new Vector2(0f, -365f), new Vector2(520f, 92f), true, () => GameManager.I.ToTitle());
     }
 
-    public void ShowResults(string title, string body)
+    void CopyShare()
     {
-        resultsTitle.text = title; resultsBody.text = body;
+        GUIUtility.systemCopyBuffer = shareText;
+        SetLinkLabel(shareBtn, "COPIED!");
+        shareResetAt = Time.unscaledTime + 2.5f;
+    }
+
+    public void ShowResults(string title, string body, string share)
+    {
+        resultsTitle.text = title;
+        resultsBody.text = body;
+        shareText = share;
+        shareResetAt = 0f;
+        SetLinkLabel(shareBtn, "SHARE");
         Show(Page.Results);
     }
 
@@ -513,6 +529,11 @@ public class MenuSystem : MonoBehaviour
                 newGameArmedUntil = 0f;
                 SetLinkLabel(beginBtn, SaveSystem.Exists() ? "New Game" : "Begin");
             }
+        }
+        if (page == Page.Results && shareResetAt > 0f && Time.unscaledTime > shareResetAt)
+        {
+            shareResetAt = 0f;
+            SetLinkLabel(shareBtn, "SHARE");
         }
         if (page == Page.Reader && noteStyle != null)
         {
