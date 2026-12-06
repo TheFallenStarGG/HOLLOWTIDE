@@ -20,6 +20,7 @@ public static class GameSettings
         Make("joy",      "MOVE",     Anchor.BL,  330f,  290f, 300f),
         Make("interact", "INTERACT", Anchor.BR, -250f,  300f, 230f),
         Make("lantern",  "LANTERN",  Anchor.BR, -540f,  170f, 160f),
+        Make("shutter",  "SHUTTER",  Anchor.BR, -570f,  345f, 120f),
         Make("run",      "RUN",      Anchor.BR, -230f,  570f, 130f),
         Make("journal",  "JOURNAL",  Anchor.TR, -200f,  -60f,  84f),
         Make("pause",    "PAUSE",    Anchor.TR,  -70f,  -60f,  84f),
