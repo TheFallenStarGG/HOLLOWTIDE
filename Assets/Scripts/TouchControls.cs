@@ -9,10 +9,11 @@ public class TouchControls : MonoBehaviour
     public static Vector2 LookDelta;
     public static bool RunOn;
     public static bool InteractHeld;
-    static bool interactDown, lanternDown;
+    static bool interactDown, lanternDown, shutterDown;
 
     public static bool ConsumeInteract() { bool r = interactDown; interactDown = false; return r; }
     public static bool ConsumeLantern() { bool r = lanternDown; lanternDown = false; return r; }
+    public static bool ConsumeShutter() { bool r = shutterDown; shutterDown = false; return r; }
 
     class Pad
     {
@@ -112,7 +113,7 @@ public class TouchControls : MonoBehaviour
         objective = new Timed { Txt = UiKit.Txt(hud, "Objective", "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(1300f, 60f), false) };
         subtitle.Txt.color = UiKit.Bone;
 
-        keyHint = UiKit.Txt(hud, "KeyHint", PlatformInfo.IsPc ? "WASD  MOVE        SHIFT  RUN        E / CLICK  INTERACT        F  LANTERN        J  JOURNAL        ESC  PAUSE" : "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1700f, 40f), false);
+        keyHint = UiKit.Txt(hud, "KeyHint", PlatformInfo.IsPc ? "WASD  MOVE      SHIFT  RUN      E / CLICK  INTERACT      F  LANTERN      Q  SHUTTER      J  JOURNAL      ESC  PAUSE" : "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1800f, 40f), false);
         keyHint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
 
         oilGroup = UiKit.RT("Oil", hud, new Vector2(0f, 1f), new Vector2(90f, -70f), new Vector2(200f, 60f)).gameObject;
@@ -207,6 +208,7 @@ public class TouchControls : MonoBehaviour
         float sc = canvas.scaleFactor;
         foreach (var kv in pads)
         {
+            if (!kv.Value.Rt.gameObject.activeSelf) continue;
             float r = kv.Value.Slot.Size * kv.Value.Slot.Scale * 0.5f * sc * 1.18f;
             if ((px - PadCenterPx(kv.Value)).sqrMagnitude <= r * r) return kv.Key;
         }
@@ -258,6 +260,7 @@ public class TouchControls : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E) || clickDown) interactDown = true;
         InteractHeld = Input.GetKey(KeyCode.E) || clickHeld;
         if (Input.GetKeyDown(KeyCode.F) || Input.GetMouseButtonDown(1)) lanternDown = true;
+        if (Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(2)) shutterDown = true;
 
         if (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Tab))
         {
@@ -294,6 +297,7 @@ public class TouchControls : MonoBehaviour
                     pads[pad].Finger = t.fingerId;
                     if (pad == "interact") { interactDown = true; InteractHeld = true; }
                     else if (pad == "lantern") lanternDown = true;
+                    else if (pad == "shutter") shutterDown = true;
                     else if (pad == "run") RunOn = !RunOn;
                     else if (pad == "journal") { ReleaseAll(); MenuSystem.I.OpenJournalFromHud(); return; }
                     else if (pad == "pause") { ReleaseAll(); MenuSystem.I.Show(MenuSystem.Page.Pause); return; }
@@ -349,15 +353,23 @@ public class TouchControls : MonoBehaviour
         foreach (var kv in pads)
         {
             var p = kv.Value;
+            if (kv.Key == "shutter" && !PlatformInfo.IsPc)
+            {
+                bool has = PlayerController.I != null && PlayerController.I.HasLantern;
+                if (p.Rt.gameObject.activeSelf != has) p.Rt.gameObject.SetActive(has);
+            }
             bool down = p.Finger >= 0;
             float a = GameSettings.Opacity;
-            bool lit = (kv.Key == "run" && RunOn) || (kv.Key == "interact" && canInteractNow);
+            bool focused = kv.Key == "shutter" && PlayerController.I != null && PlayerController.I.Focused;
+            bool lit = (kv.Key == "run" && RunOn) || (kv.Key == "interact" && canInteractNow) || focused;
             p.Fill.color = new Color(lit ? 0.08f : 0f, lit ? 0.2f : 0f, lit ? 0.2f : 0f, 0.42f * a + (down ? 0.2f : 0f));
             p.Rim.color = lit ? new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, a) : new Color(1f, 1f, 1f, 0.7f * a);
             p.Icon.color = new Color(1f, 1f, 1f, 0.9f * a);
             p.Rt.localScale = Vector3.one * (down ? 0.92f : 1f);
             if (kv.Key == "lantern" && PlayerController.I != null)
                 p.Icon.color = PlayerController.I.LanternOn ? new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, a) : new Color(1f, 1f, 1f, 0.55f * a);
+            if (focused)
+                p.Icon.color = new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, a);
         }
 
         float target = canInteractNow ? 1f : 0f;
