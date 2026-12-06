@@ -152,6 +152,7 @@ public static class UiKit
         {
             case "interact": f = IcoInteract; break;
             case "lantern": f = IcoLantern; break;
+            case "shutter": f = IcoShutter; break;
             case "run": f = IcoRun; break;
             case "journal": f = IcoJournal; break;
             case "pause": f = IcoPause; break;
@@ -188,6 +189,17 @@ public static class UiKit
         a = Mathf.Max(a, Line(p, 0.05f, V(0.3f, 0.55f), V(0.3f, -0.6f)));
         a = Mathf.Max(a, DiscC(p - V(0f, -0.02f), 0.15f));
         a = Mathf.Max(a, Line(p, 0.05f, V(0f, 0.12f), V(0f, 0.3f)));
+        return a;
+    }
+    static float IcoShutter(Vector2 p)
+    {
+        Vector2 q = p - V(-0.22f, 0f);
+        float ringA = RingC(q, 0.5f, 0.07f);
+        if (q.x > 0.2f && Mathf.Abs(q.y) < 0.3f) ringA = 0f;
+        float a = Mathf.Max(ringA, DiscC(q, 0.16f));
+        a = Mathf.Max(a, Line(p, 0.055f, V(0.42f, 0f), V(0.95f, 0f)));
+        a = Mathf.Max(a, Line(p, 0.045f, V(0.4f, 0.17f), V(0.9f, 0.17f)));
+        a = Mathf.Max(a, Line(p, 0.045f, V(0.4f, -0.17f), V(0.9f, -0.17f)));
         return a;
     }
     static float IcoRun(Vector2 p)
