@@ -148,6 +148,10 @@ public class PlayerController : MonoBehaviour
     Transform camT, holder;
     Light spot, fill, pool;
     LanternParts lantern;
+    ViewArm arm;
+    readonly ViewState vs = new ViewState();
+    Vector2 lastMove;
+    bool wadeNow;
     AudioSource stepSrc;
     float yaw, pitch, vy, bobT, stepDist, uneaseAdd, holdT, flick, lagX, lagY;
     float spotDist = 8f, dip = 4f, dipT, echoCool = 20f;
@@ -189,9 +193,9 @@ public class PlayerController : MonoBehaviour
 
         holder = new GameObject("LanternHolder").transform;
         holder.SetParent(camT, false);
-        holder.localPosition = new Vector3(0.3f, -0.32f, 0.55f);
         lantern = LanternModel.Build(holder, true, true);
-        lantern.root.localScale = Vector3.one * 1.15f;
+        lantern.root.localScale = Vector3.one * ViewArm.LanternScale;
+        arm = ViewArm.Create(camT, holder);
         matOn = Surfaces.Glow(new Color(1.1f, 0.55f, 0.18f));
         matOff = Surfaces.Glow(new Color(0.10f, 0.08f, 0.06f));
 
@@ -227,6 +231,7 @@ public class PlayerController : MonoBehaviour
     public void SetLanternVisible(bool v)
     {
         holder.gameObject.SetActive(v);
+        if (arm != null) arm.SetVisible(v);
         spot.enabled = v && LanternOn;
         fill.enabled = v && LanternOn;
         pool.enabled = v && LanternOn;
@@ -236,6 +241,7 @@ public class PlayerController : MonoBehaviour
     {
         HasLantern = true; LanternOn = true;
         Focused = false; shutterT = 0f;
+        arm.Equip();
         SetLanternVisible(true);
     }
 
@@ -261,6 +267,7 @@ public class PlayerController : MonoBehaviour
         if (!HasLantern) return;
         if (!LanternOn && Oil <= 0.5f) { GameManager.I.Toast("NO OIL LEFT"); return; }
         LanternOn = !LanternOn;
+        arm.Kick(new Vector3(0f, -0.35f, 0.25f));
         AudioDirector.Play2D("click", 0.7f, LanternOn ? 1.1f : 0.9f);
     }
 
@@ -268,6 +275,7 @@ public class PlayerController : MonoBehaviour
     {
         if (!HasLantern) return;
         Focused = !Focused;
+        arm.Kick(new Vector3(0.05f, 0.18f, -0.28f));
         StartCoroutine(ShutterClack(Focused));
     }
 
@@ -334,6 +342,8 @@ public class PlayerController : MonoBehaviour
         float speed = (TouchControls.RunOn ? 4.0f : 2.4f);
         if (wading) speed *= 0.55f;
         if (MoveLocked || !active) mv = Vector2.zero;
+        lastMove = mv;
+        wadeNow = wading;
         Vector3 want = (transform.forward * mv.y + transform.right * mv.x);
         if (want.sqrMagnitude > 1f) want.Normalize();
         want *= speed;
@@ -464,10 +474,21 @@ public class PlayerController : MonoBehaviour
         lantern.flame.transform.localScale = new Vector3(0.045f * (1f + 0.2f * swing), 0.075f * (0.85f + 0.3f * n) * flare, 0.045f * (1f + 0.2f * swing));
         var mat = LanternOn ? matOn : matOff;
         if (lantern.glass.sharedMaterial != mat) lantern.glass.sharedMaterial = mat;
-        float bx = Mathf.Sin(bobT) * 0.012f * Mathf.Clamp01(hSpeed / 2f);
-        float by = Mathf.Abs(Mathf.Cos(bobT)) * 0.014f * Mathf.Clamp01(hSpeed / 2f);
-        holder.localPosition = new Vector3(0.3f + bx + lagX - swing * 0.04f, -0.32f + by + lagY - swing * 0.045f, 0.55f - swing * 0.06f);
-        holder.localRotation = Quaternion.Euler(lagY * 120f + swing * 16f, swing * -12f, lagX * -160f + Mathf.Sin(Time.time * 1.7f) * 0.8f + swing * 9f);
+
+        vs.dt = dt;
+        vs.speed = hSpeed;
+        vs.run = Mathf.InverseLerp(2.4f, 4f, hSpeed);
+        vs.strafe = lastMove.x;
+        vs.lagX = lagX;
+        vs.lagY = lagY;
+        vs.swing = swing;
+        vs.focus = e;
+        vs.unease = Unease;
+        vs.vy = vy;
+        vs.bobT = bobT;
+        vs.grounded = cc.isGrounded;
+        vs.wading = wadeNow;
+        arm.Tick(vs);
     }
 
     void ClearTarget()
