@@ -6,11 +6,12 @@ public class LanternParts
     public Transform root;
     public Renderer glass;
     public GameObject flame;
+    public Transform doorL, doorR;
 }
 
 public static class LanternModel
 {
-    public static LanternParts Build(Transform parent, bool lit)
+    public static LanternParts Build(Transform parent, bool lit, bool shutter = false)
     {
         var root = new GameObject("Lantern").transform;
         root.SetParent(parent, false);
@@ -40,7 +41,67 @@ public static class LanternModel
         flame.name = "Flame";
         flame.SetActive(lit);
         parts.flame = flame;
+
+        if (shutter)
+        {
+            var brass = Surfaces.Metal(new Color(0.17f, 0.13f, 0.08f), 0.6f);
+            parts.doorR = Door(root, brass, 50f, 180f, true);
+            parts.doorL = Door(root, brass, 180f, 310f, false);
+        }
         return parts;
+    }
+
+    static Transform Door(Transform parent, Material m, float a0, float a1, bool hingeAtStart)
+    {
+        const float r = 0.079f, y0 = 0.032f, y1 = 0.195f;
+        float ha = (hingeAtStart ? a0 : a1) * Mathf.Deg2Rad;
+        var hinge = new Vector3(Mathf.Sin(ha) * r, 0f, Mathf.Cos(ha) * r);
+        var go = new GameObject(hingeAtStart ? "ShutterRight" : "ShutterLeft");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = hinge;
+        go.AddComponent<MeshFilter>().sharedMesh = ArcShell(r, a0, a1, y0, y1, 12, hinge);
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = m;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return go.transform;
+    }
+
+    static Mesh ArcShell(float r, float a0, float a1, float y0, float y1, int segs, Vector3 origin)
+    {
+        int n = segs + 1;
+        int o = n * 2;
+        var v = new Vector3[n * 4];
+        var nm = new Vector3[n * 4];
+        var col = new Color32[n * 4];
+        for (int i = 0; i < col.Length; i++) col[i] = new Color32(255, 255, 255, 255);
+        for (int i = 0; i < n; i++)
+        {
+            float a = Mathf.Lerp(a0, a1, i / (float)segs) * Mathf.Deg2Rad;
+            var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            var b = new Vector3(dir.x * r - origin.x, y0, dir.z * r - origin.z);
+            var t = new Vector3(dir.x * r - origin.x, y1, dir.z * r - origin.z);
+            v[i * 2] = b; v[i * 2 + 1] = t;
+            nm[i * 2] = dir; nm[i * 2 + 1] = dir;
+            v[o + i * 2] = b; v[o + i * 2 + 1] = t;
+            nm[o + i * 2] = -dir; nm[o + i * 2 + 1] = -dir;
+        }
+        var tris = new int[segs * 12];
+        int k = 0;
+        for (int i = 0; i < segs; i++)
+        {
+            int bi = i * 2, ti = bi + 1, bj = bi + 2, tj = bi + 3;
+            tris[k++] = tj; tris[k++] = ti; tris[k++] = bi;
+            tris[k++] = tj; tris[k++] = bi; tris[k++] = bj;
+            tris[k++] = bi + o; tris[k++] = ti + o; tris[k++] = tj + o;
+            tris[k++] = bj + o; tris[k++] = bi + o; tris[k++] = tj + o;
+        }
+        var m = new Mesh();
+        m.vertices = v;
+        m.normals = nm;
+        m.colors32 = col;
+        m.triangles = tris;
+        m.RecalculateBounds();
+        return m;
     }
 
     static GameObject Part(Transform p, PrimitiveType t, Vector3 pos, Vector3 scale, Material m)
@@ -60,9 +121,22 @@ public class PlayerController : MonoBehaviour
 {
     public static PlayerController I;
 
+    const float ShutterTime = 0.45f;
+    const float ShutterOpenAngle = 120f;
+
+    const float FloodRange = 30f, FloodAngle = 98f, FloodInner = 28f;
+    const float FloodSpot = 7.4f, FloodFill = 2.2f, FloodPool = 5.5f;
+    const float FloodFillRange = 7f, FloodPoolRange = 10f;
+
+    const float FocusRange = 72f, FocusAngle = 34f, FocusInner = 9f;
+    const float FocusNear = 3f, FocusFar = 135f;
+    const float FocusFill = 0.3f, FocusPool = 0.45f;
+    const float FocusFillRange = 3.5f, FocusPoolRange = 5f;
+    const float FocusFarDist = 40f;
+
     public Camera cam;
     public bool Frozen, MoveLocked;
-    public bool HasLantern, LanternOn;
+    public bool HasLantern, LanternOn, Focused;
     public float Oil = 100f;
     public float OilBurned, Distance;
     public float Unease;
@@ -77,6 +151,7 @@ public class PlayerController : MonoBehaviour
     AudioSource stepSrc;
     float yaw, pitch, vy, bobT, stepDist, uneaseAdd, holdT, flick, lagX, lagY;
     float spotDist = 8f, dip = 4f, dipT, echoCool = 20f;
+    float shutterT;
     int echoSteps;
     Vector3 curVel, lastSafe;
     Interactable cur;
@@ -115,7 +190,7 @@ public class PlayerController : MonoBehaviour
         holder = new GameObject("LanternHolder").transform;
         holder.SetParent(camT, false);
         holder.localPosition = new Vector3(0.3f, -0.32f, 0.55f);
-        lantern = LanternModel.Build(holder, true);
+        lantern = LanternModel.Build(holder, true, true);
         lantern.root.localScale = Vector3.one * 1.15f;
         matOn = Surfaces.Glow(new Color(1.1f, 0.55f, 0.18f));
         matOff = Surfaces.Glow(new Color(0.10f, 0.08f, 0.06f));
@@ -124,7 +199,7 @@ public class PlayerController : MonoBehaviour
         sg.transform.SetParent(camT, false);
         sg.transform.localPosition = new Vector3(0.18f, -0.12f, 0.15f);
         spot = sg.AddComponent<Light>();
-        spot.type = LightType.Spot; spot.range = 26f; spot.spotAngle = 98f; spot.innerSpotAngle = 28f;
+        spot.type = LightType.Spot; spot.range = FloodRange; spot.spotAngle = FloodAngle; spot.innerSpotAngle = FloodInner;
         spot.color = new Color(1f, 0.66f, 0.34f); spot.intensity = 6f;
         spot.shadows = GameSettings.Quality > 0 ? LightShadows.Soft : LightShadows.None;
         spot.shadowStrength = 0.85f; spot.shadowBias = 0.05f; spot.shadowNormalBias = 0.6f;
@@ -133,14 +208,14 @@ public class PlayerController : MonoBehaviour
         fg.transform.SetParent(holder, false);
         fg.transform.localPosition = new Vector3(0f, 0.1f, 0f);
         fill = fg.AddComponent<Light>();
-        fill.type = LightType.Point; fill.range = 7f; fill.intensity = 1.8f; fill.color = new Color(1f, 0.58f, 0.28f);
+        fill.type = LightType.Point; fill.range = FloodFillRange; fill.intensity = FloodFill; fill.color = new Color(1f, 0.58f, 0.28f);
         fill.shadows = LightShadows.None;
 
         var pg = new GameObject("LanternPool");
         pg.transform.SetParent(transform, false);
         pg.transform.localPosition = new Vector3(0f, 0.95f, 0.2f);
         pool = pg.AddComponent<Light>();
-        pool.type = LightType.Point; pool.range = 9f; pool.intensity = 4.6f; pool.color = new Color(1f, 0.6f, 0.3f);
+        pool.type = LightType.Point; pool.range = FloodPoolRange; pool.intensity = FloodPool; pool.color = new Color(1f, 0.6f, 0.3f);
         pool.shadows = LightShadows.None;
 
         stepSrc = gameObject.AddComponent<AudioSource>();
@@ -160,6 +235,7 @@ public class PlayerController : MonoBehaviour
     public void EquipLantern()
     {
         HasLantern = true; LanternOn = true;
+        Focused = false; shutterT = 0f;
         SetLanternVisible(true);
     }
 
@@ -188,6 +264,20 @@ public class PlayerController : MonoBehaviour
         AudioDirector.Play2D("click", 0.7f, LanternOn ? 1.1f : 0.9f);
     }
 
+    public void ToggleShutter()
+    {
+        if (!HasLantern) return;
+        Focused = !Focused;
+        StartCoroutine(ShutterClack(Focused));
+    }
+
+    IEnumerator ShutterClack(bool closing)
+    {
+        AudioDirector.Play2D("click", 0.45f, closing ? 0.65f : 1.35f);
+        yield return new WaitForSeconds(ShutterTime * 0.85f);
+        AudioDirector.Play2D("click", 0.8f, closing ? 0.85f : 1.15f);
+    }
+
     IEnumerator EchoStep(string kind)
     {
         yield return new WaitForSeconds(Random.Range(0.4f, 0.55f));
@@ -213,11 +303,13 @@ public class PlayerController : MonoBehaviour
             lagX = Mathf.Lerp(lagX, Mathf.Clamp(-ld.x * 0.0009f, -0.05f, 0.05f), dt * 10f);
             lagY = Mathf.Lerp(lagY, Mathf.Clamp(-ld.y * 0.0009f, -0.05f, 0.05f), dt * 10f);
             if (TouchControls.ConsumeLantern()) ToggleLantern();
+            if (TouchControls.ConsumeShutter()) ToggleShutter();
             mv = TouchControls.Move;
         }
         else
         {
             TouchControls.ConsumeLantern();
+            TouchControls.ConsumeShutter();
             lagX = Mathf.Lerp(lagX, 0f, dt * 6f); lagY = Mathf.Lerp(lagY, 0f, dt * 6f);
             if (title) yaw = titleYaw + Mathf.Sin(Time.time * 0.12f) * 7f;
         }
@@ -313,6 +405,11 @@ public class PlayerController : MonoBehaviour
     void UpdateLantern(float dt, float hSpeed)
     {
         if (!HasLantern) return;
+
+        shutterT = Mathf.MoveTowards(shutterT, Focused ? 1f : 0f, dt / ShutterTime);
+        float e = Mathf.SmoothStep(0f, 1f, shutterT);
+        float swing = Mathf.Sin(shutterT * Mathf.PI);
+
         if (LanternOn)
         {
             float burn = Mathf.Min(Oil, 0.13f * dt);
@@ -335,25 +432,42 @@ public class PlayerController : MonoBehaviour
 
         if (LanternOn)
         {
-            float want = 12f;
+            float want = Mathf.Lerp(12f, 55f, e);
             RaycastHit rh;
-            if (Physics.Raycast(camT.position, camT.forward, out rh, 14f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) want = rh.distance;
-            spotDist = Mathf.MoveTowards(spotDist, want, dt * 16f);
+            if (Physics.Raycast(camT.position, camT.forward, out rh, Mathf.Lerp(14f, 75f, e), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) want = rh.distance;
+            spotDist = Mathf.MoveTowards(spotDist, want, dt * Mathf.Lerp(16f, 70f, e));
         }
-        float adapt = Mathf.Lerp(0.5f, 2.3f, Mathf.Clamp01((spotDist - 1f) / 8f));
+        float adaptFlood = Mathf.Lerp(0.5f, 2.3f, Mathf.Clamp01((spotDist - 1f) / 8f));
+        float reach = Mathf.Pow(Mathf.Clamp01((spotDist - 3f) / (FocusFarDist - 3f)), 1.5f);
+        float focusI = Mathf.Lerp(FocusNear, FocusFar, reach);
 
         spot.enabled = LanternOn; fill.enabled = LanternOn; pool.enabled = LanternOn;
-        spot.intensity = 6.2f * adapt * f;
-        fill.intensity = 1.8f * f;
-        pool.intensity = 4.6f * f;
+        spot.spotAngle = Mathf.Lerp(FloodAngle, FocusAngle, e);
+        spot.innerSpotAngle = Mathf.Lerp(FloodInner, FocusInner, e);
+        spot.range = Mathf.Lerp(FloodRange, FocusRange, e);
+        spot.intensity = Mathf.Lerp(FloodSpot * adaptFlood, focusI, e) * f;
+        fill.range = Mathf.Lerp(FloodFillRange, FocusFillRange, e);
+        fill.intensity = Mathf.Lerp(FloodFill, FocusFill, e) * f;
+        pool.range = Mathf.Lerp(FloodPoolRange, FocusPoolRange, e);
+        pool.intensity = Mathf.Lerp(FloodPool, FocusPool, e) * f;
+
+        if (lantern.doorR != null && lantern.doorL != null)
+        {
+            float eR = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(shutterT * 1.2f));
+            float eL = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(shutterT * 1.2f - 0.2f));
+            lantern.doorR.localRotation = Quaternion.Euler(0f, -ShutterOpenAngle * (1f - eR), 0f);
+            lantern.doorL.localRotation = Quaternion.Euler(0f, ShutterOpenAngle * (1f - eL), 0f);
+        }
+
         lantern.flame.SetActive(LanternOn);
-        lantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f);
+        float flare = 1f + 0.45f * swing;
+        lantern.flame.transform.localScale = new Vector3(0.045f * (1f + 0.2f * swing), 0.075f * (0.85f + 0.3f * n) * flare, 0.045f * (1f + 0.2f * swing));
         var mat = LanternOn ? matOn : matOff;
         if (lantern.glass.sharedMaterial != mat) lantern.glass.sharedMaterial = mat;
         float bx = Mathf.Sin(bobT) * 0.012f * Mathf.Clamp01(hSpeed / 2f);
         float by = Mathf.Abs(Mathf.Cos(bobT)) * 0.014f * Mathf.Clamp01(hSpeed / 2f);
-        holder.localPosition = new Vector3(0.3f + bx + lagX, -0.32f + by + lagY, 0.55f);
-        holder.localRotation = Quaternion.Euler(lagY * 120f, 0f, lagX * -160f + Mathf.Sin(Time.time * 1.7f) * 0.8f);
+        holder.localPosition = new Vector3(0.3f + bx + lagX - swing * 0.04f, -0.32f + by + lagY - swing * 0.045f, 0.55f - swing * 0.06f);
+        holder.localRotation = Quaternion.Euler(lagY * 120f + swing * 16f, swing * -12f, lagX * -160f + Mathf.Sin(Time.time * 1.7f) * 0.8f + swing * 9f);
     }
 
     void ClearTarget()
