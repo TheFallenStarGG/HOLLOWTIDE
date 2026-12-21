@@ -150,6 +150,10 @@ public static class BuildScript
 
         var hs = Shader.Find("Hollow/Vertex");
         if (hs != null) MakeMaterialFromShader("Assets/Resources/HollowVertex.mat", hs);
+        var ts = Shader.Find("Hollow/Terrain");
+        if (ts != null) MakeMaterialFromShader("Assets/Resources/HollowTerrain.mat", ts);
+        var fs = Shader.Find("Hollow/Flora");
+        if (fs != null) MakeMaterialFromShader("Assets/Resources/HollowFlora.mat", fs);
         else Debug.LogWarning("Shader Hollow/Vertex not found; the game will fall back to URP Lit.");
 
         var sky = MakeMaterial("Assets/Resources/Sky.mat", "Skybox/Panoramic");
