@@ -213,32 +213,6 @@ public static partial class World
         return "grass";
     }
 
-    static Color TerrainColor(float x, float z, float h, Vector3 n)
-    {
-        float noise = Mathf.PerlinNoise(x * 0.11f + 4f, z * 0.11f + 7f);
-        float fine = Mathf.PerlinNoise(x * 0.9f, z * 0.9f);
-        Color grassDark = new Color(0.10f, 0.15f, 0.105f);
-        Color grassDry = new Color(0.26f, 0.24f, 0.14f);
-        Color c = Color.Lerp(grassDark, grassDry, Mathf.SmoothStep(0.35f, 0.8f, noise));
-        c *= 0.8f + 0.4f * fine;
-        float moor = Mathf.SmoothStep(120f, 175f, z);
-        c = Color.Lerp(c, new Color(0.23f, 0.21f, 0.14f) * (0.8f + 0.4f * fine), moor * 0.5f);
-        float sand = 1f - Mathf.InverseLerp(0.5f, 1.7f, h + (noise - 0.5f) * 0.8f);
-        c = Color.Lerp(c, new Color(0.30f, 0.27f, 0.22f) * (0.85f + 0.3f * fine), Mathf.Clamp01(sand));
-        float wet = 1f - Mathf.InverseLerp(-0.2f, 0.45f, h);
-        c = Color.Lerp(c, new Color(0.09f, 0.10f, 0.11f), Mathf.Clamp01(wet));
-        float mud = MarshAt(x, z);
-        c = Color.Lerp(c, new Color(0.07f, 0.09f, 0.065f) * (0.8f + 0.5f * fine), Mathf.Clamp01(mud * 1.4f) * 0.85f);
-        float slope = 1f - n.y;
-        float rock = Mathf.SmoothStep(0.16f, 0.34f, slope);
-        c = Color.Lerp(c, new Color(0.20f, 0.20f, 0.21f) * (0.8f + 0.4f * noise), rock);
-        float qd = Mathf.Sqrt((x - 98f) * (x - 98f) + (z - 84f) * (z - 84f));
-        c = Color.Lerp(new Color(0.28f, 0.27f, 0.26f) * (0.85f + 0.3f * fine), c, Mathf.SmoothStep(17f, 26f, qd));
-        float pm = PathMask(x, z);
-        if (pm > 0f) c = Color.Lerp(c, new Color(0.30f, 0.26f, 0.20f) * (0.8f + 0.4f * fine), Mathf.SmoothStep(0f, 1f, pm));
-        return c;
-    }
-
     public static Zone AddZone(string name, Vector3 center, Vector3 size, float dread, System.Action onEnter = null, System.Action onExit = null, bool once = false)
     {
         var z = new Zone { Name = name, B = new Bounds(center, size), Dread = dread, OnEnter = onEnter, OnExit = onExit, Once = once };
@@ -650,43 +624,14 @@ public static partial class World
         if (status != null) status("Raising the light");
         BuildLighthouse(); yield return null;
         if (status != null) status("Planting the dead");
-        BuildDressing(); yield return null;
+        yield return BuildDressing();
+        if (status != null) status("Weathering the ground");
+        yield return FinishTerrain();
         BuildWatchers(); yield return null;
         if (status != null) status("Calling the tide");
         BuildAtmosphere(); yield return null;
         BuildMist();
         yield return null;
-    }
-
-    static bool ChunkHasLand(float ax, float az, float cs)
-    {
-        for (int i = 0; i <= 4; i++)
-            for (int k = 0; k <= 4; k++)
-                if (H(ax + cs * i / 4f, az + cs * k / 4f) > -0.7f) return true;
-        return false;
-    }
-
-    static IEnumerator BuildTerrain()
-    {
-        var grp = Grp("Terrain", Root);
-        var mat = Surfaces.Terrain();
-        const float x0 = -168f, z0 = -28f, cs = 28f, step = 1.4f;
-        for (int cz = 0; cz < 10; cz++)
-        {
-            for (int cx = 0; cx < 12; cx++)
-            {
-                float ax = x0 + cx * cs, az = z0 + cz * cs;
-                if (!ChunkHasLand(ax, az, cs)) continue;
-                var mesh = MeshKit.Terrain(ax, ax + cs, az, az + cs, step, H, TerrainColor);
-                mesh.name = "TerrainChunk";
-                var go = new GameObject("Chunk_" + cx + "_" + cz);
-                go.transform.SetParent(grp, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            }
-            yield return null;
-        }
     }
 
     static void BuildSea()
