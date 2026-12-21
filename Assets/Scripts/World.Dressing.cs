@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -53,142 +54,17 @@ public static partial class World
         foreach (var c in kids) StaticBatchingUtility.Combine(c.gameObject);
     }
 
-    static void BuildDressing()
+    static IEnumerator BuildDressing()
     {
         var g = Grp("Dressing", Root);
-        var rocks = Grp("Rocks", g);
-        var trees = Grp("Trees", g);
-        BuildRocks(rocks);
-        BuildTrees(trees);
-        BuildGrass(Grp("Grass", g));
+        yield return BuildFlora(g);
         BuildGraves(Grp("Graves", g));
         BuildFences(Grp("Fences", g));
         BuildWreck(Grp("Wreck", g));
-        CombineChildren(rocks);
-        CombineChildren(trees);
         foreach (var n in new[] { "Fences", "Graves", "Wreck" })
         {
             var t = g.Find(n);
             if (t != null) StaticBatchingUtility.Combine(t.gameObject);
-        }
-    }
-
-    static void BuildRocks(Transform g)
-    {
-        var cells = new Dictionary<int, Transform>();
-        var meshes = new Mesh[7];
-        for (int i = 0; i < meshes.Length; i++) meshes[i] = MeshKit.Rock(100 + i * 13, 0.75f);
-        var rockMat = Surfaces.Surf("rock", new Color(0.30f, 0.30f, 0.315f), 0.18f, 0.6f, 1f, 0.07f);
-        int placed = 0, tries = 0;
-        while (placed < 300 && tries < 9000)
-        {
-            tries++;
-            float x = Rnd(-150f, 150f), z = Rnd(-26f, 228f);
-            float h = H(x, z);
-            if (h < -0.9f || h > 13f) continue;
-            bool shore = h < 1.4f;
-            float slope = Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h);
-            bool take = (shore && Rnd() < 0.5f) || (slope > 0.7f && Rnd() < 0.7f) || Rnd() < 0.04f;
-            if (!take || !OpenGround(x, z, 0.8f)) continue;
-            if (MarshAt(x, z) > 0.4f && Rnd() < 0.7f) continue;
-            float s = Rnd(0.35f, shore ? 1.7f : 1.1f);
-            if (slope > 1.0f) s *= 1.5f;
-            var go = MeshObj(CellGroup(cells, g, x, z), meshes[rng.Next(meshes.Length)], new Vector3(x, h - 0.12f * s, z),
-                Quaternion.Euler(Rnd(-8f, 8f), Rnd(0f, 360f), Rnd(-8f, 8f)), new Vector3(s, s * Rnd(0.7f, 1.1f), s), rockMat, true);
-            Tag(go, "stone");
-            placed++;
-        }
-        float[] st = { -58, 22, 4.5f, 54, 30, 3.6f, -62, 84, 5f, 44, 118, 4f, -34, 126, 4.8f, 20, -24, 3.2f, -22, -22, 3.8f, 62, 70, 4.4f, -50, 112, 3.4f, 10, 138, 5f, 72, 8, 3.8f, -66, -6, 3.5f,
-                       -140, 60, 4.2f, -142, 110, 4.8f, 142, 60, 4.5f, 140, 112, 4.2f, -70, 170, 4.4f, 92, 214, 4.6f, 20, 234, 5f, -34, 220, 4f, 80, 158, 4.2f };
-        var far = Grp("Far", g);
-        for (int i = 0; i + 2 < st.Length; i += 3)
-            MeshObj(far, meshes[(i / 3) % meshes.Length], new Vector3(st[i], -0.6f, st[i + 1]), Quaternion.Euler(0f, Rnd(0f, 360f), 0f), new Vector3(st[i + 2], st[i + 2] * 1.6f, st[i + 2]), rockMat, false);
-    }
-
-    static void Tree(Transform p, Vector3 pos, float h, int seed)
-    {
-        var r = new System.Random(seed);
-        System.Func<float> R = () => (float)r.NextDouble();
-        var t = Grp("Tree", p);
-        t.position = pos;
-        t.rotation = Quaternion.Euler(Mathf.Lerp(-6f, 6f, R()), R() * 360f, Mathf.Lerp(-6f, 6f, R()));
-        var bark = mWoodDark;
-        Stick(t, Vector3.zero, new Vector3(0f, h * 0.55f, 0f), 0.2f, bark, true);
-        Stick(t, new Vector3(0f, h * 0.55f, 0f), new Vector3(0.1f, h, 0.05f), 0.11f, bark);
-        int branches = 6 + (int)(R() * 4f);
-        for (int i = 0; i < branches; i++)
-        {
-            float y = h * Mathf.Lerp(0.4f, 0.95f, R());
-            float yaw = R() * 360f * Mathf.Deg2Rad;
-            float len = Mathf.Lerp(0.8f, 2.0f, R()) * (1.2f - y / (h * 1.4f));
-            float pitch = Mathf.Lerp(15f, 55f, R()) * Mathf.Deg2Rad;
-            Vector3 a = new Vector3(0f, y, 0f);
-            Vector3 dir = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
-            Vector3 b = a + dir * len;
-            Stick(t, a, b, 0.045f, bark);
-            for (int k = 0; k < 2; k++)
-            {
-                float yw2 = yaw + (k == 0 ? 0.7f : -0.7f);
-                Vector3 d2 = new Vector3(Mathf.Sin(yw2) * 0.8f, 0.6f, Mathf.Cos(yw2) * 0.8f).normalized;
-                Stick(t, Vector3.Lerp(a, b, 0.6f), Vector3.Lerp(a, b, 0.6f) + d2 * len * 0.5f, 0.025f, bark);
-            }
-        }
-    }
-
-    static void BuildTrees(Transform g)
-    {
-        var cells = new Dictionary<int, Transform>();
-        float[] fixedTrees = { 10, 47, 4.6f, -12, 50, 4.2f, 22, 40, 4.4f, -20, 66, 4.8f, 38, 70, 3.8f, -36, 50, 4.2f, 14, 78, 5f, -10, 74, 4.6f, 20, 100, 4f, -4, 24, 3.6f, 9, 15, 3.8f };
-        int seed = 1;
-        for (int i = 0; i + 2 < fixedTrees.Length; i += 3)
-            Tree(CellGroup(cells, g, fixedTrees[i], fixedTrees[i + 1]), Ground(fixedTrees[i], fixedTrees[i + 1]), fixedTrees[i + 2], seed++);
-        int placed = 0, tries = 0;
-        while (placed < 130 && tries < 7000)
-        {
-            tries++;
-            float x = Rnd(-140f, 140f), z = Rnd(-5f, 228f);
-            float h = H(x, z);
-            if (h < 1.8f || h > 12f || !OpenGround(x, z, 2.5f)) continue;
-            if (MarshAt(x, z) > 0.2f) continue;
-            float qx = x - 98f, qz = z - 84f;
-            if (qx * qx + qz * qz < 900f) continue;
-            if (Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h) > 0.6f) continue;
-            Tree(CellGroup(cells, g, x, z), new Vector3(x, h - 0.1f, z), Rnd(3f, 5.6f), seed++);
-            placed++;
-        }
-    }
-
-    static void BuildGrass(Transform g)
-    {
-        var lists = new Dictionary<int, List<Vector3>>();
-        int n = 0, tries = 0;
-        while (n < 11000 && tries < 60000)
-        {
-            tries++;
-            float x = Rnd(-150f, 150f), z = Rnd(-26f, 228f);
-            float h = H(x, z);
-            if (h < 0.9f || !OpenGround(x, z, 0.9f)) continue;
-            if (MarshAt(x, z) > 0.25f) continue;
-            float qx = x - 98f, qz = z - 84f;
-            if (qx * qx + qz * qz < 729f) continue;
-            if (Mathf.Abs(H(x + 1f, z) - h) + Mathf.Abs(H(x, z + 1f) - h) > 0.9f) continue;
-            float noise = Mathf.PerlinNoise(x * 0.09f + 5f, z * 0.09f + 1f);
-            if (noise < 0.25f && Rnd() < 0.7f) continue;
-            int dry = Mathf.PerlinNoise(x * 0.05f + 20f, z * 0.05f) > 0.5f ? 1 : 0;
-            int key = ((Mathf.FloorToInt(x / 30f) + 20) * 100 + (Mathf.FloorToInt(z / 30f) + 20)) * 2 + dry;
-            List<Vector3> l;
-            if (!lists.TryGetValue(key, out l)) { l = new List<Vector3>(); lists[key] = l; }
-            l.Add(new Vector3(x, h - 0.03f, z));
-            n++;
-        }
-        var mat = Surfaces.Grass(Color.white);
-        foreach (var kv in lists)
-        {
-            bool dry = (kv.Key % 2) == 1;
-            var mesh = MeshKit.Tufts(kv.Value, dry ? new Color(0.10f, 0.09f, 0.05f) : new Color(0.04f, 0.07f, 0.045f),
-                                     dry ? new Color(0.34f, 0.30f, 0.17f) : new Color(0.16f, 0.22f, 0.13f), 500 + kv.Key, 0.35f, 0.85f);
-            var go = MeshObj(g, mesh, Vector3.zero, Quaternion.identity, Vector3.one, mat, false);
-            go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
     }
 
@@ -284,18 +160,6 @@ public static partial class World
                     Stick(g, a, b, 0.07f, mWoodDark);
                 }
             }
-        }
-        int logs = 0, tries = 0;
-        while (logs < 30 && tries < 2000)
-        {
-            tries++;
-            float x = Rnd(-140f, 140f), z = Rnd(-10f, 225f);
-            float h = H(x, z);
-            if (h < 0.25f || h > 0.9f) continue;
-            float th = Rnd(0f, 6.28f), len = Rnd(1.4f, 3.4f);
-            Vector3 a = new Vector3(x, h + 0.08f, z), b = a + new Vector3(Mathf.Cos(th) * len, 0.05f, Mathf.Sin(th) * len);
-            Stick(g, a, b, Rnd(0.06f, 0.13f), mWoodPale, false);
-            logs++;
         }
     }
 
