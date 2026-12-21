@@ -218,28 +218,6 @@ public static partial class World
         ship.glints = glints;
         AddZone("wreck", new Vector3(-114f, 2.5f, 96f), new Vector3(12f, 5f, 5f), 0.35f, ship.Kindle, ship.Douse, false);
 
-        var reeds = new List<Vector3>[4];
-        for (int i = 0; i < 4; i++) reeds[i] = new List<Vector3>();
-        int tries = 0, placed = 0;
-        while (placed < 1000 && tries < 7000)
-        {
-            tries++;
-            float x = Rnd(-142f, -46f), z = Rnd(38f, 132f);
-            if (MarshAt(x, z) < 0.25f) continue;
-            float h = H(x, z);
-            if (h < -0.15f || h > 1.3f) continue;
-            if (NearWalk(x, z, 1.7f) || !OpenGround(x, z, 1f)) continue;
-            reeds[(x > -96f ? 1 : 0) + (z > 80f ? 2 : 0)].Add(new Vector3(x, h - 0.03f, z));
-            placed++;
-        }
-        var reedMat = Surfaces.Grass(Color.white);
-        for (int i = 0; i < 4; i++)
-        {
-            if (reeds[i].Count == 0) continue;
-            var rm = MeshKit.Tufts(reeds[i], new Color(0.05f, 0.07f, 0.04f), new Color(0.22f, 0.26f, 0.12f), 777 + i, 0.9f, 1.8f);
-            NoShadow(MeshObj(g, rm, Vector3.zero, Quaternion.identity, Vector3.one, reedMat, false));
-        }
-
         var stakes = Grp("Stakes", g);
         for (int i = 0; i < 26; i++)
         {
