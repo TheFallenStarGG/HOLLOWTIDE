@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Downloads every pack listed in tools/asset_sources.txt into Assets/Resources/Downloaded/<n>/ (CI only, never committed).
-# Line format: name|url|fallback-url|fallback-url ...   (first URL that works wins)
-# Zips are extracted, other files are copied. A failed pack only prints a warning and the game falls back to
-# its built-in procedural textures for that surface, so this script never fails the build.
 set -u
 SRC="tools/asset_sources.txt"
 DEST="Assets/Resources/Downloaded"
@@ -11,8 +7,6 @@ UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrom
 [ -f "$SRC" ] || { echo "No $SRC, skipping."; exit 0; }
 mkdir -p "$DEST"
 
-# Keep only what Unity can import and the game uses. Everything under Resources ends up in the APK,
-# so duplicate formats, previews, DirectX normal maps, displacement maps and material descriptions are removed.
 prune() {
   local d="$1"
   if [ -n "$(find "$d" -type f -iname '*.fbx' -print -quit)" ]; then
@@ -20,7 +14,6 @@ prune() {
       -o -iname '*.blend' -o -iname '*.blend1' -o -iname '*.gltf' -o -iname '*.glb' -o -iname '*.bin' \
       -o -iname '*.usd' -o -iname '*.usdz' -o -iname '*.abc' \) -delete
   fi
-  # texture packs (ambientCG): keep Color + NormalGL + Roughness, drop everything else
   find "$d" -type f \( -iname '*normaldx*' -o -iname '*displacement*' -o -iname '*ambientocclusion*' -o -iname '*metalness*' \
     -o -iname '*.usdc' -o -iname '*.usda' -o -iname '*.mtlx' -o -iname '*preview*' \) -delete
   find "$d" -depth -type d \( -iname 'isometric' -o -iname 'side' -o -iname 'sideview' -o -iname 'preview' \
@@ -43,7 +36,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     url="$(echo "${parts[$i]}" | xargs)"
     [ -z "$url" ] && continue
     echo "Downloading $name from $url"
-    if curl -fL --retry 3 --retry-delay 2 -A "$UA" -o "$tmp" "$url"; then
+    if curl -fL --retry 2 --retry-delay 2 --connect-timeout 20 --max-time 240 --speed-time 25 --speed-limit 2000 -A "$UA" -o "$tmp" "$url"; then
       ok=1
       break
     fi
