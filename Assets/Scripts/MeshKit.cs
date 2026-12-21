@@ -146,40 +146,7 @@ public static class MeshKit
 
     public static Mesh Rock(int seed, float flatten)
     {
-        var rng = new System.Random(seed);
-        const int rings = 5, segs = 8;
-        var pts = new List<Vector3>();
-        float ox = seed * 7.13f;
-        for (int r = 0; r <= rings; r++)
-        {
-            float lat = Mathf.PI * r / rings;
-            for (int s = 0; s < segs; s++)
-            {
-                float lon = Mathf.PI * 2f * s / segs;
-                Vector3 d = new Vector3(Mathf.Sin(lat) * Mathf.Cos(lon), Mathf.Cos(lat), Mathf.Sin(lat) * Mathf.Sin(lon));
-                float n = 0.72f + 0.55f * Mathf.PerlinNoise(d.x * 1.7f + ox, d.z * 1.7f + d.y * 1.3f + ox) + (float)(rng.NextDouble() - 0.5) * 0.18f;
-                pts.Add(new Vector3(d.x * n, d.y * n * flatten, d.z * n));
-            }
-        }
-        var b = new Buf();
-        System.Action<int, int, int> tri = (i0, i1, i2) =>
-        {
-            Vector3 a = pts[i0], bb = pts[i1], c = pts[i2];
-            Vector3 nrm = Vector3.Cross(bb - a, c - a);
-            if (Vector3.Dot(nrm, (a + bb + c) / 3f) < 0f) { Vector3 tmp = bb; bb = c; c = tmp; }
-            float shade = 0.72f + 0.5f * (float)rng.NextDouble();
-            Color col = new Color(shade, shade, shade, 1f).linear;
-            b.Face(col, a, bb, c);
-        };
-        for (int r = 0; r < rings; r++)
-            for (int s = 0; s < segs; s++)
-            {
-                int s2 = (s + 1) % segs;
-                int a = r * segs + s, c = r * segs + s2, d = (r + 1) * segs + s, e = (r + 1) * segs + s2;
-                tri(a, c, d);
-                tri(c, e, d);
-            }
-        return b.ToMesh("Rock");
+        return FloraKit.Rock(seed, flatten, 3);
     }
 
     public static Mesh Tufts(List<Vector3> pos, Color rootCol, Color tipCol, int seed, float minH, float maxH)
