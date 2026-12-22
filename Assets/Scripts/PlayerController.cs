@@ -7,10 +7,58 @@ public class LanternParts
     public Renderer glass;
     public GameObject flame;
     public Transform doorL, doorR;
+    public Transform flameT;
+    public Material glassMat, flameMat;
+    public bool view;
+
+    public void UpdateFlame(bool on, float flare, float flick, float noise, float swing)
+    {
+        flame.SetActive(on);
+        float fk = Mathf.Clamp(flick, 0.25f, 1.4f);
+        if (glassMat != null) glassMat.SetFloat("_Glow", on ? 0.95f * fk : 0f);
+        if (flameMat != null) flameMat.SetFloat("_Glow", on ? fk : 0f);
+        if (!on)
+        {
+            ViewModelMats.SetLight(Vector3.zero, Color.black, false);
+            return;
+        }
+        float w = 1f + 0.18f * swing + 0.10f * (noise - 0.5f);
+        flameT.localScale = new Vector3(w, flare * (0.85f + 0.3f * noise), w);
+        Vector3 lp = flameT.position + flameT.up * 0.012f;
+        ViewModelMats.SetLight(lp, new Color(1f, 0.55f, 0.22f) * (ViewModelMats.LanternGain * fk), true);
+    }
 }
 
 public static class LanternModel
 {
+    public static LanternParts BuildView(Transform parent)
+    {
+        try
+        {
+            var ta = Resources.Load<TextAsset>("ViewModel/lantern");
+            if (ta != null)
+            {
+                var model = ViewModelGltf.Load(ta.bytes, parent, ViewModelMats.Make);
+                Transform fl, gl, dr, dl;
+                if (model != null && model.nodes.TryGetValue("Flame", out fl) && model.nodes.TryGetValue("Glass", out gl)
+                    && model.nodes.TryGetValue("ShutterRight", out dr) && model.nodes.TryGetValue("ShutterLeft", out dl))
+                {
+                    var parts = new LanternParts { root = model.root, flame = fl.gameObject, flameT = fl, doorR = dr, doorL = dl, view = true };
+                    parts.glass = gl.GetComponent<Renderer>();
+                    parts.glassMat = parts.glass.sharedMaterial;
+                    parts.flameMat = fl.GetComponent<Renderer>().sharedMaterial;
+                    return parts;
+                }
+                if (model != null && model.root != null) Object.Destroy(model.root.gameObject);
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("Lantern view model failed: " + e.Message);
+        }
+        return Build(parent, true, true);
+    }
+
     public static LanternParts Build(Transform parent, bool lit, bool shutter = false)
     {
         var root = new GameObject("Lantern").transform;
@@ -122,7 +170,7 @@ public class PlayerController : MonoBehaviour
     public static PlayerController I;
 
     const float ShutterTime = 0.45f;
-    const float ShutterOpenAngle = 120f;
+    const float ShutterOpenAngle = 115f;
 
     const float FloodRange = 30f, FloodAngle = 98f, FloodInner = 28f;
     const float FloodSpot = 7.4f, FloodFill = 2.2f, FloodPool = 5.5f;
@@ -193,7 +241,7 @@ public class PlayerController : MonoBehaviour
 
         holder = new GameObject("LanternHolder").transform;
         holder.SetParent(camT, false);
-        lantern = LanternModel.Build(holder, true, true);
+        lantern = LanternModel.BuildView(holder);
         lantern.root.localScale = Vector3.one * ViewArm.LanternScale;
         arm = ViewArm.Create(camT, holder);
         matOn = Surfaces.Glow(new Color(1.1f, 0.55f, 0.18f));
@@ -231,6 +279,7 @@ public class PlayerController : MonoBehaviour
     public void SetLanternVisible(bool v)
     {
         holder.gameObject.SetActive(v);
+        if (!v) ViewModelMats.SetLight(Vector3.zero, Color.black, false);
         if (arm != null) arm.SetVisible(v);
         spot.enabled = v && LanternOn;
         fill.enabled = v && LanternOn;
@@ -469,11 +518,18 @@ public class PlayerController : MonoBehaviour
             lantern.doorL.localRotation = Quaternion.Euler(0f, ShutterOpenAngle * (1f - eL), 0f);
         }
 
-        lantern.flame.SetActive(LanternOn);
         float flare = 1f + 0.45f * swing;
-        lantern.flame.transform.localScale = new Vector3(0.045f * (1f + 0.2f * swing), 0.075f * (0.85f + 0.3f * n) * flare, 0.045f * (1f + 0.2f * swing));
-        var mat = LanternOn ? matOn : matOff;
-        if (lantern.glass.sharedMaterial != mat) lantern.glass.sharedMaterial = mat;
+        if (lantern.view)
+        {
+            lantern.UpdateFlame(LanternOn, flare, f, n, swing);
+        }
+        else
+        {
+            lantern.flame.SetActive(LanternOn);
+            lantern.flame.transform.localScale = new Vector3(0.045f * (1f + 0.2f * swing), 0.075f * (0.85f + 0.3f * n) * flare, 0.045f * (1f + 0.2f * swing));
+            var mat = LanternOn ? matOn : matOff;
+            if (lantern.glass.sharedMaterial != mat) lantern.glass.sharedMaterial = mat;
+        }
 
         vs.dt = dt;
         vs.speed = hSpeed;
