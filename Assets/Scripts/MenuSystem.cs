@@ -138,6 +138,10 @@ public class MenuSystem : MonoBehaviour
 
         var ver = UiKit.Txt(pg, "Version", "v" + Application.version, 22, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-260f, 60f), new Vector2(300f, 36f), false, false, FontRole.Ui);
         ver.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.35f);
+
+#if HOLLOWTIDE_DEV
+        UiKit.Btn(pg, "DEV: PLAY FINALE", new Vector2(1f, 1f), new Vector2(-300f, -100f), new Vector2(440f, 88f), true, () => GameManager.I.PlayFinaleNow(), 34);
+#endif
     }
 
     static void SetLinkLabel(Button b, string s)
