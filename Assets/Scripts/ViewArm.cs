@@ -10,7 +10,8 @@ public class ViewArm
 {
     public const float LanternScale = 1f;
 
-    const float BarHeight = 0.355f;
+    const float BarHeight = 0.3555f;
+    const float GripYawDeg = 11.3f;
     const float HangLen = 0.26f;
     const float UpperLen = 0.30f;
     const float ForeLen = 0.28f;
@@ -20,20 +21,21 @@ public class ViewArm
     const float EquipTime = 1.15f;
     const float SpringK = 105f;
     const float SpringC = 13f;
-    const string HandResource = "Hands/hand";
+    const string HandResource = "ViewModel/hand";
+    const string ArmResource = "ViewModel/arm";
 
     static readonly Vector3 Shoulder = new Vector3(0.19f, -0.19f, -0.03f);
     static readonly Vector3 RestGrip = new Vector3(0.27f, -0.02f, 0.52f);
-    static readonly Vector3 GripLocal = new Vector3(0f, -0.001f, 0.098f);
-    static readonly Vector3 WristLocal = new Vector3(0f, 0.027f, -0.012f);
+    static readonly Vector3 GripLocal = new Vector3(0.0072f, 0.006f, 0.0866f);
+    static readonly Vector3 WristLocal = new Vector3(0f, 0.0305f, -0.030f);
     static readonly Vector3 ElbowPole = new Vector3(0.45f, -0.85f, -0.25f);
     static readonly Vector3 RunTuck = new Vector3(-0.035f, -0.045f, -0.07f);
     static readonly Vector3 EquipOffset = new Vector3(0.12f, -0.5f, -0.22f);
 
     static readonly string[] FingerNames = { "index", "middle", "ring", "pinky" };
-    static readonly float[][] GripAngles = { new[] { 70f, 90f, 45f }, new[] { 74f, 94f, 47f }, new[] { 78f, 96f, 50f }, new[] { 80f, 95f, 50f } };
+    static readonly float[][] GripAngles = { new[] { 74.5f, 103.7f, 65.9f }, new[] { 82f, 108f, 70f }, new[] { 71.7f, 100.5f, 70f }, new[] { 37.6f, 88.5f, 70f } };
     static readonly float[][] RelaxAngles = { new[] { 16f, 22f, 12f }, new[] { 18f, 24f, 14f }, new[] { 22f, 26f, 15f }, new[] { 26f, 28f, 16f } };
-    static readonly float[] ThumbGrip = { 30f, 45f, 35f };
+    static readonly float[] ThumbGrip = { 35.3f, 42.6f, 42.4f };
     static readonly float[] ThumbRelax = { 4f, 8f, 6f };
 
     static readonly float[][] UpperProfile =
@@ -86,8 +88,7 @@ public class ViewArm
         root.SetParent(camT, false);
         var skin = Surfaces.Flat(new Color(0.60f, 0.52f, 0.47f), 0.22f);
         var sleeve = Surfaces.Flat(new Color(0.15f, 0.13f, 0.11f), 0.05f);
-        upper = MakeTube("UpperArm", sleeve, UpperProfile);
-        fore = MakeTube("Forearm", sleeve, ForeProfile);
+        BuildArm(sleeve);
         BuildHand(skin);
     }
 
@@ -112,6 +113,32 @@ public class ViewArm
         springVel += velocity;
     }
 
+    void BuildArm(Material sleeve)
+    {
+        try
+        {
+            var ta = Resources.Load<TextAsset>(ArmResource);
+            if (ta != null)
+            {
+                var model = ViewModelGltf.Load(ta.bytes, root, ViewModelMats.Make);
+                Transform u, f;
+                if (model != null && model.nodes.TryGetValue("UpperArm", out u) && model.nodes.TryGetValue("Forearm", out f))
+                {
+                    upper = u;
+                    fore = f;
+                    return;
+                }
+                if (model != null && model.root != null) Object.Destroy(model.root.gameObject);
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("ViewArm: arm failed to load: " + e.Message);
+        }
+        upper = MakeTube("UpperArm", sleeve, UpperProfile);
+        fore = MakeTube("Forearm", sleeve, ForeProfile);
+    }
+
     void BuildHand(Material skin)
     {
         try
@@ -119,11 +146,11 @@ public class ViewArm
             var ta = Resources.Load<TextAsset>(HandResource);
             if (ta != null)
             {
-                var data = GltfHand.Load(ta.bytes, root, true, skin);
+                var data = ViewModelGltf.Load(ta.bytes, root, ViewModelMats.Make);
                 if (data != null)
                 {
                     handRoot = data.root;
-                    BindJoints(data);
+                    BindJoints(data.nodes);
                 }
             }
             else Debug.LogWarning("ViewArm: Resources/" + HandResource + ".bytes not found");
@@ -155,7 +182,7 @@ public class ViewArm
         rd.receiveShadows = false;
     }
 
-    void BindJoints(GltfHandData d)
+    void BindJoints(System.Collections.Generic.Dictionary<string, Transform> d)
     {
         for (int f = 0; f < 4; f++)
         {
@@ -166,7 +193,7 @@ public class ViewArm
             for (int k = 0; k < 3; k++)
             {
                 Transform tr;
-                if (!d.joints.TryGetValue(names[k], out tr)) { ok = false; break; }
+                if (!d.TryGetValue(names[k], out tr)) { ok = false; break; }
                 arr[k] = MakeJoint(tr, Vector3.right);
             }
             fingers[f] = ok ? arr : null;
@@ -178,11 +205,11 @@ public class ViewArm
         for (int k = 0; k < 4; k++)
         {
             Transform tr;
-            if (!d.joints.TryGetValue(tn[k], out tr)) { tok = false; break; }
+            if (!d.TryGetValue(tn[k], out tr)) { tok = false; break; }
             tt[k] = tr;
         }
         if (!tok) return;
-        Vector3 target = new Vector3(0.45f, -0.85f, 0.25f).normalized;
+        Vector3 target = new Vector3(0.4435f, 0.0266f, -0.8959f).normalized;
         thumb = new Joint[3];
         for (int k = 0; k < 3; k++)
         {
@@ -359,7 +386,7 @@ public class ViewArm
         PlaceTube(upper, sh, elbow, Vector3.up);
         PlaceTube(fore, elbow, wrist, rh * Vector3.up);
 
-        float gripAmt = Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0.5f, 1f, equipT));
+        float gripAmt = Mathf.Lerp(0.55f, 1f, Mathf.SmoothStep(0.5f, 1f, equipT));
         float tighten = 4f * s.swing + 3f * r + 6f * s.unease;
         PoseFingers(gripAmt, tighten, t);
 
@@ -396,7 +423,7 @@ public class ViewArm
         Vector3 dir = (down * HangLen + new Vector3(ux, 0f, uz)).normalized;
         Vector3 hx = rh * Vector3.right;
         float yaw = Mathf.Atan2(-hx.z, hx.x) * Mathf.Rad2Deg;
-        Quaternion lr = Quaternion.FromToRotation(Vector3.up, -dir) * Quaternion.Euler(0f, yaw, 0f);
+        Quaternion lr = Quaternion.FromToRotation(Vector3.up, -dir) * Quaternion.Euler(0f, yaw + GripYawDeg, 0f);
         holder.localRotation = lr;
         holder.localPosition = grip - lr * (Vector3.up * (BarHeight * LanternScale));
     }
