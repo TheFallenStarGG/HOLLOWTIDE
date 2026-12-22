@@ -67,26 +67,9 @@ public static class LanternModel
         var glassMat = Surfaces.Glow(lit ? new Color(1.1f, 0.55f, 0.18f) : new Color(0.10f, 0.08f, 0.06f));
         var parts = new LanternParts { root = root };
 
-        Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0.015f, 0f), new Vector3(0.17f, 0.015f, 0.17f), iron);
-        var g = Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0.105f, 0f), new Vector3(0.12f, 0.075f, 0.12f), glassMat);
-        parts.glass = g.GetComponent<Renderer>();
-        for (int i = 0; i < 4; i++)
-        {
-            float a = i * 90f * Mathf.Deg2Rad;
-            Part(root, PrimitiveType.Cube, new Vector3(Mathf.Sin(a) * 0.065f, 0.105f, Mathf.Cos(a) * 0.065f), new Vector3(0.012f, 0.17f, 0.012f), iron);
-        }
-        Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0.2f, 0f), new Vector3(0.17f, 0.01f, 0.17f), iron);
-        var cap = new GameObject("Cap");
-        cap.transform.SetParent(root, false);
-        cap.transform.localPosition = new Vector3(0f, 0.21f, 0f);
-        cap.AddComponent<MeshFilter>().sharedMesh = MeshKit.Cone(0.085f, 0.07f, 10);
-        cap.AddComponent<MeshRenderer>().sharedMaterial = iron;
-        Part(root, PrimitiveType.Cube, new Vector3(-0.07f, 0.29f, 0f), new Vector3(0.01f, 0.13f, 0.01f), iron).transform.localRotation = Quaternion.Euler(0f, 0f, -22f);
-        Part(root, PrimitiveType.Cube, new Vector3(0.07f, 0.29f, 0f), new Vector3(0.01f, 0.13f, 0.01f), iron).transform.localRotation = Quaternion.Euler(0f, 0f, 22f);
-        Part(root, PrimitiveType.Cube, new Vector3(0f, 0.35f, 0f), new Vector3(0.1f, 0.01f, 0.01f), iron);
+        parts.glass = CineModels.LanternBody(root, glassMat);
 
-        var flame = Part(root, PrimitiveType.Sphere, new Vector3(0f, 0.095f, 0f), new Vector3(0.045f, 0.075f, 0.045f), Surfaces.Glow(new Color(4f, 2.1f, 0.55f)));
-        flame.name = "Flame";
+        var flame = CineModels.FlameObject(root, new Vector3(0f, 0.095f, 0f), new Vector3(0.045f, 0.075f, 0.045f), Surfaces.Glow(new Color(4f, 2.1f, 0.55f)));
         flame.SetActive(lit);
         parts.flame = flame;
 
@@ -150,18 +133,6 @@ public static class LanternModel
         m.triangles = tris;
         m.RecalculateBounds();
         return m;
-    }
-
-    static GameObject Part(Transform p, PrimitiveType t, Vector3 pos, Vector3 scale, Material m)
-    {
-        var go = GameObject.CreatePrimitive(t);
-        Object.Destroy(go.GetComponent<Collider>());
-        go.transform.SetParent(p, false);
-        go.transform.localPosition = pos;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = m;
-        go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return go;
     }
 }
 
