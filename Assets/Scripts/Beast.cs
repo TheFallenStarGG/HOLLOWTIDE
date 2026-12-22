@@ -127,6 +127,8 @@ public class Beast : MonoBehaviour
     {
         var m = new Material(s);
         m.SetFloat("_Mode", mode);
+        Color flat = mode < 0.5f ? Color.black : (mode < 1.5f ? new Color(0.8f, 0.75f, 0.6f) : (mode < 2.5f ? new Color(0.15f, 0.02f, 0.02f) : new Color(1f, 0.65f, 0.1f)));
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", flat);
         return m;
     }
 
@@ -139,10 +141,20 @@ public class Beast : MonoBehaviour
         return b;
     }
 
+    static Shader FindShader()
+    {
+        var packed = Resources.Load<Material>("HollowBeast");
+        if (packed != null) return packed.shader;
+        var loose = Resources.Load<Shader>("HollowBeast");
+        if (loose != null) return loose;
+        Debug.LogError("HollowBeast shader is missing from the build");
+        return Resources.Load<Material>("BaseUnlit").shader;
+    }
+
     void Build()
     {
         rng = new System.Random(9137);
-        var shader = Resources.Load<Shader>("HollowBeast");
+        var shader = FindShader();
         voidMat = Mat(shader, 0f);
         toothMat = Mat(shader, 1f);
         gumMat = Mat(shader, 2f);
