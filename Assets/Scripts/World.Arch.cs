@@ -18,7 +18,6 @@ public static partial class World
     static bool IsWood(Material m) { return m == mWoodDark || m == mWoodMid || m == mWoodPale || m == mFloorWood; }
     static bool IsStone(Material m) { return m == mStone || m == mStoneDark; }
 
-    // Modelled boards need grain without the painted plank seams.
     static Material Skin(Material m)
     {
         if (!IsWood(m) || !m.HasProperty("_Tint")) return m;
@@ -58,7 +57,6 @@ public static partial class World
         q.T.Add(i); q.T.Add(i + 1); q.T.Add(i + 2); q.T.Add(i); q.T.Add(i + 2); q.T.Add(i + 3);
     }
 
-    // A raised, bevelled tile. a,b are the lower corners, c,d the upper ones.
     static void Slab(Transform p, Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, float d0, float d1, float bevel, float baseY, float tone)
     {
         Vector3 mid = (a + b + c + d) * 0.25f;
@@ -83,7 +81,6 @@ public static partial class World
         }
     }
 
-    // Courses of pieces over one face. Relief stays under 2 cm so notes and glow paint remain visible.
     static void Courses(Transform p, Material m, Vector3 o, Vector3 d, Vector3 n, float len, float y0, float y1,
         float rowH, float minW, float maxW, float gap, float d0, float d1, float bevel, float baseY)
     {
@@ -116,12 +113,25 @@ public static partial class World
             else if (IsWood(m)) Courses(p, Skin(m), f, d, n, len, y0, y1, 0.19f, 1.3f, 3f, 0.007f, 0.016f, 0.003f, 0.004f, by);
             else if (m == mRust) Courses(p, m, f, d, n, len, y0, y1, 1.7f, 0.13f, 0.13f, 0.012f, 0.016f, 0.016f, 0.045f, by);
             else
-                for (int i = 0; i < len * (y1 - y0) * 0.7f; i++)
+                for (int i = 0; i < len * (y1 - y0) * 0.22f; i++)
                 {
-                    // Peeled plaster showing the lath underneath.
-                    float x = ARnd(0f, Mathf.Max(0f, len - 0.4f)), y = ARnd(y0, Mathf.Max(y0, y1 - 0.25f));
-                    float w = Mathf.Min(ARnd(0.15f, 0.4f), len - x), h = Mathf.Min(0.2f, y1 - y);
-                    Courses(p, Skin(mWoodPale), f + d * x, d, n, w, y, y + h, 0.05f, 1f, 1f, 0.012f, 0.005f, 0.005f, 0.002f, by);
+                    float rx = ARnd(0.14f, 0.34f), ry = ARnd(0.09f, 0.2f);
+                    if (len < rx * 2f + 0.1f || y1 - y0 < ry * 2f + 0.3f) continue;
+                    float x = ARnd(rx, len - rx), y = ARnd(y0 + ry + 0.2f, y1 - ry - 0.1f), seed = ARnd(0f, 40f);
+                    System.Func<int, Vector3> rim = k =>
+                    {
+                        float ang = k % 18 * Mathf.PI / 9f;
+                        float j = 0.65f + 0.7f * Mathf.PerlinNoise(seed + k % 18 * 0.9f, seed);
+                        return f + d * (x + Mathf.Cos(ang) * rx * j) + Vector3.up * (y + Mathf.Sin(ang) * ry * j) + n * 0.003f;
+                    };
+                    Vector3 mid0 = f + d * x + Vector3.up * y + n * 0.003f;
+                    for (int k = 0; k < 18; k++) AQuad(p, mWoodDark, false, mid0, rim(k), rim(k + 1), mid0, n, 0.45f, -99f);
+                    for (float v = -ry * 0.75f; v < ry * 0.7f; v += 0.055f)
+                    {
+                        float half = rx * 0.75f * Mathf.Sqrt(Mathf.Max(0.05f, 1f - v * v / (ry * ry)));
+                        ABox(p, mid0 + Vector3.up * v + n * 0.004f, new Vector3(0.006f, 0.026f, half * 2f), Quaternion.LookRotation(d), mWoodPale, -99f, false);
+                    }
+                    for (int k = 0; k < 18; k++) Tube(p, m, rim(k), rim(k + 1), 0.009f, 0.009f, 5);
                 }
             Quaternion r = Quaternion.LookRotation(d);
             Vector3 mid = f + d * (len * 0.5f);
@@ -159,7 +169,6 @@ public static partial class World
                     Vector3 lo = eave + up * (v + slip), hi = eave + up * v1;
                     Slab(p, shingle, lo + along * u0, lo + along * (u1 - 0.012f), hi + along * (u1 - 0.012f), hi + along * u0, n, 0.05f, 0.012f, 0.008f, -99f, ARnd(0.65f, 1.3f));
                 }
-            // Bargeboards, gutter board and exposed rafters.
             Quaternion q = Quaternion.LookRotation(up, n);
             foreach (float z in new[] { 0f, l })
                 ABox(p, eave + along * z + up * (slope * 0.5f), new Vector3(0.09f, 0.18f, slope), q, mWoodDark);
@@ -169,11 +178,38 @@ public static partial class World
         }
         for (float z = -l * 0.5f + 0.2f; z < l * 0.5f; z += 0.4f)
             ABox(p, pos + rot * new Vector3(0f, h + 0.05f, z), new Vector3(0.22f, 0.1f, 0.37f), rot * Quaternion.Euler(0f, 0f, ARnd(-5f, 5f)), mStoneDark);
+        RoofSolid(p, w, h, l, pos, rot);
         for (float z = -l * 0.5f + 1.2f; z < l * 0.5f - 1f; z += 2.2f)
         {
             ABox(p, pos + rot * new Vector3(0f, -0.09f, z), new Vector3(w - 1.3f, 0.14f, 0.16f), rot, mWoodDark);
             ABox(p, pos + rot * new Vector3(0f, h * 0.45f, z), new Vector3(0.13f, h * 0.9f, 0.13f), rot, mWoodDark);
         }
+    }
+
+    static void RoofSolid(Transform p, float w, float h, float l, Vector3 pos, Quaternion rot)
+    {
+        float slope = new Vector2(w * 0.5f, h).magnitude;
+        foreach (float s in new[] { -1f, 1f })
+        {
+            Vector3 up = new Vector3(-s * w * 0.5f, h, 0f) / slope, n = new Vector3(s * h, w * 0.5f, 0f) / slope;
+            var go = new GameObject("RoofSolid");
+            go.transform.SetParent(p, false);
+            go.transform.localPosition = pos + rot * (new Vector3(s * w * 0.25f, h * 0.5f, 0f) + n * 0.15f);
+            go.transform.localRotation = rot * Quaternion.LookRotation(Vector3.forward, n);
+            go.AddComponent<BoxCollider>().size = new Vector3(slope, 0.3f, l);
+            Tag(go, "wood");
+        }
+        const int steps = 6;
+        foreach (float e in new[] { -1f, 1f })
+            for (int i = 0; i < steps; i++)
+            {
+                var go = new GameObject("GableSolid");
+                go.transform.SetParent(p, false);
+                go.transform.localPosition = pos + rot * new Vector3(0f, h * (i + 0.5f) / steps, e * (l * 0.5f - 0.15f));
+                go.transform.localRotation = rot;
+                go.AddComponent<BoxCollider>().size = new Vector3(w * (1f - i / (float)steps), h / steps, 0.3f);
+                Tag(go, "wood");
+            }
     }
 
     static void ArchFloor(GameObject floor)
@@ -193,7 +229,6 @@ public static partial class World
                     Vector3.up, 0.013f, 0.013f, stone ? 0.025f : 0.004f, -99f, ARnd(0.6f, 1.1f));
                 x = x1;
             }
-        // Grit and splinters gathered along the walls.
         for (int i = 0; i < (s.x + s.z) * 4f; i++)
         {
             Vector3 at = new Vector3(c.x + ARnd(-0.47f, 0.47f) * s.x, y + 0.016f, c.z + ARnd(-0.47f, 0.47f) * s.z);
@@ -217,22 +252,29 @@ public static partial class World
             ABox(p, c + z * (k * (w * 0.5f + 0.03f)), new Vector3(0.3f, h, 0.07f), r, mWoodDark);
     }
 
-    static void ArchDoor(Transform pivot, float w, float h, Material m)
+    static void DoorModel(Transform pivot, float w, float h, Material m)
     {
-        int count = Mathf.Max(3, Mathf.RoundToInt(w / 0.19f));
-        float bw = (w - 0.06f) / count;
+        var f = NewForge();
+        Material board = Grain(m);
+        int count = Mathf.Max(3, Mathf.RoundToInt(w / 0.18f));
+        float bw = (w - 0.04f) / count;
+        for (int i = 0; i < count; i++)
+            f.Box(board, new Vector3(0f, h * 0.5f, 0.02f + (i + 0.5f) * bw), new Vector3(0.062f, h - 0.02f, bw - 0.008f), Quaternion.identity, 0.012f);
         foreach (float s in new[] { -1f, 1f })
         {
-            Vector3 n = Vector3.right * s, o = new Vector3(0.035f * s, 0f, 0.03f);
-            for (int i = 0; i < count; i++)
+            foreach (float y in new[] { h * 0.17f, h * 0.8f })
             {
-                Vector3 a = o + Vector3.forward * (i * bw), b = o + Vector3.forward * ((i + 1) * bw - 0.012f);
-                Slab(pivot, Skin(m), a + Vector3.up * 0.03f, b + Vector3.up * 0.03f, b + Vector3.up * (h - 0.03f), a + Vector3.up * (h - 0.03f), n, 0.012f, 0.012f, 0.006f, 0f, ARnd(0.7f, 1.15f));
-                foreach (float k in new[] { 0.2f, 0.55f })
-                    ABox(pivot, new Vector3(0.053f * s, h * k, 0.03f + (i + 0.5f) * bw), Vector3.one * 0.028f, Quaternion.Euler(45f, 0f, 45f), mRust, -99f, false);
+                f.Box(mIron, new Vector3(s * 0.037f, y, w * 0.45f), new Vector3(0.014f, 0.085f, w * 0.82f), Quaternion.identity, 0.006f);
+                f.Lathe(mIron, new Vector3(s * 0.037f, y, w * 0.86f), Quaternion.Euler(0f, 0f, -s * 90f), 10, P2(0.07f, 0f), P2(0.07f, 0.006f), P2(0f, 0.012f));
+                for (float z = 0.1f; z < w * 0.85f; z += 0.16f) f.Ball(mRust, new Vector3(s * 0.047f, y, z), Vector3.one * 0.016f, 10);
             }
-            ABox(pivot, new Vector3(0.05f * s, h * 0.48f, w * 0.88f), new Vector3(0.012f, 0.24f, 0.08f), Quaternion.identity, mBrass, -99f, false);
+            Vector3 knob = new Vector3(s * 0.033f, h * 0.48f, w * 0.87f);
+            f.Box(mBrass, knob, new Vector3(0.014f, 0.24f, 0.075f), Quaternion.identity, 0.006f);
+            f.Lathe(mBrass, knob + new Vector3(0f, 0.035f, 0f), Quaternion.Euler(0f, 0f, -s * 90f), 18, P2(0.016f, 0f), P2(0.012f, 0.03f), P2(0.034f, 0.045f), P2(0.03f, 0.065f), P2(0f, 0.072f));
+            f.Ball(mBlack, knob + new Vector3(s * 0.008f, -0.055f, 0f), new Vector3(0.004f, 0.017f, 0.01f), 10);
+            f.Ring(mIron, new Vector3(s * 0.04f, h * 0.63f, w * 0.5f), Quaternion.Euler(0f, 0f, 90f), 0.065f, 0.008f, 24);
         }
+        f.Build(pivot);
     }
 
     static void ArchTower(Transform tower, List<MeshKit.Cut> cuts)
@@ -254,7 +296,6 @@ public static partial class World
                     Slab(tower, m, P(s + 0.01f, y0), P(s + 0.99f, y0), P(s + 0.99f, y1), P(s + 0.01f, y1), n, 0.035f, 0.035f, 0.025f, 0f, ARnd(0.75f, 1.1f));
                 }
             }
-        // Projecting stone courses between the paint bands.
         foreach (int y in new[] { 6, 12, 18, 24 })
             for (int s = 0; s < 24; s++)
             {
