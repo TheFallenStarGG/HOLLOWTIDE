@@ -157,8 +157,8 @@ public static partial class World
         Wall(g, nw, sw, 2.4f, 0.2f, mWoodMid, new Op(2.5f, 3.5f, 0f, 2.1f));
         MakeDoor(g, new Vector3(-100f, y0, 69.5f), Vector3.forward, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(-103f, y0, 70f));
         MakeDoor(g, new Vector3(-106f, y0, 71.5f), Vector3.back, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(-103f, y0, 71f));
-        var floor = Box(g, new Vector3(-103f, y0 + 0.05f, 71f), new Vector3(6f, 0.1f, 6f), mFloorWood, true); Tag(floor, "wood");
-        MeshObj(g, MeshKit.Gable(6.8f, 1.2f, 6.9f), new Vector3(-103f, y0 + 2.4f, 71f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
+        var floor = Box(g, new Vector3(-103f, y0 + 0.05f, 71f), new Vector3(6f, 0.1f, 6f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
+        MeshObj(g, MeshKit.Gable(6.8f, 1.2f, 6.9f), new Vector3(-103f, y0 + 2.4f, 71f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 6.8f, 1.2f, 6.9f, new Vector3(-103f, y0 + 2.4f, 71f), Quaternion.Euler(0f, 90f, 0f));
         Box(g, new Vector3(-103f, y0 + 0.75f, 72.5f), new Vector3(1.6f, 0.06f, 0.8f), mWoodMid, true);
         foreach (var lx in new[] { -103.7f, -102.3f }) foreach (var lz in new[] { 72.2f, 72.8f })
             Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.06f, 0.7f, 0.06f), mWoodDark, false);
@@ -175,7 +175,7 @@ public static partial class World
         var wg = Grp("Wreck", g);
         var wv = Grp("Vis", wg);
         float dy = 1.2f;
-        var deck2 = Box(wg, new Vector3(-114f, dy - 0.05f, 96f), new Vector3(10.6f, 0.2f, 3.1f), mWoodDark, true); Tag(deck2, "wood");
+        var deck2 = Box(wg, new Vector3(-114f, dy - 0.05f, 96f), new Vector3(10.6f, 0.2f, 3.1f), mWoodDark, true); Tag(deck2, "wood"); ArchFloor(deck2);
         Box(wg, new Vector3(-116.5f, dy + 0.7f, 97.6f), new Vector3(6f, 1.4f, 0.18f), mWoodDark, true);
         Box(wg, new Vector3(-110f, dy + 0.7f, 97.6f), new Vector3(3.2f, 1.4f, 0.18f), mWoodDark, true);
         Box(wg, new Vector3(-116.5f, dy + 0.7f, 94.4f), new Vector3(6f, 1.4f, 0.18f), mWoodDark, true);
@@ -187,7 +187,7 @@ public static partial class World
         Box(wg, new Vector3(-116.6f, dy + 1.1f, 94.85f), new Vector3(0.18f, 2.2f, 1.1f), mWoodDark, true);
         Box(wg, new Vector3(-116.6f, dy + 1.1f, 97.15f), new Vector3(0.18f, 2.2f, 1.1f), mWoodDark, true);
         Box(wg, new Vector3(-119.45f, dy + 1.1f, 96f), new Vector3(0.18f, 2.2f, 3.4f), mWoodDark, true);
-        Box(wg, new Vector3(-118f, dy + 2.25f, 96f), new Vector3(3.4f, 0.15f, 3.6f), mWoodDark, true);
+        ArchFloor(Box(wg, new Vector3(-118f, dy + 2.25f, 96f), new Vector3(3.4f, 0.15f, 3.6f), mWoodDark, true));
         Box(wg, new Vector3(-118.6f, dy + 0.5f, 95.6f), new Vector3(0.4f, 0.06f, 1.4f), mWoodMid, true);
         MakePickup(wg, "crowbar", new Vector3(-118.9f, dy + 0.6f, 95.6f), 90f);
         Box(wg, new Vector3(-117.7f, dy + 0.75f, 97.0f), new Vector3(1.0f, 0.06f, 0.7f), mWoodMid, true);
