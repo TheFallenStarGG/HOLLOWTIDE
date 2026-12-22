@@ -89,7 +89,10 @@ public class IntroDirector : MonoBehaviour
     Light boatLight, lampLight, shipLightA, shipLightB;
     IntroGlow boatGlint, lampGlow;
     Material beamOuter, beamInner;
-    Material figMat;
+    Transform oarL, oarR;
+    float oarPhase, oarAmt;
+    readonly Renderer[] shipGlobes = new Renderer[40];
+    Material shipLit, shipDark;
     readonly List<Fig> figs = new List<Fig>();
     readonly List<FloatLantern> floats = new List<FloatLantern>();
     readonly List<GlowCtl> ctls = new List<GlowCtl>();
@@ -239,21 +242,6 @@ public class IntroDirector : MonoBehaviour
 
     void At(float t, System.Action a) { events.Add(new Ev { t = t, a = a }); }
 
-    GameObject Part(PrimitiveType t, Transform p, Vector3 pos, Vector3 scale, Material m, float yaw = 0f, float pitch = 0f, float roll = 0f)
-    {
-        var go = GameObject.CreatePrimitive(t);
-        var col = go.GetComponent<Collider>();
-        if (col != null) Destroy(col);
-        go.transform.SetParent(p, false);
-        go.transform.localPosition = pos;
-        go.transform.localRotation = Quaternion.Euler(pitch, yaw, roll);
-        go.transform.localScale = scale;
-        var r = go.GetComponent<Renderer>();
-        r.sharedMaterial = m;
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return go;
-    }
-
     IntroGlow MakeGlow(Transform parent, Vector3 localPos, Color c, float size, float level)
     {
         var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -291,61 +279,57 @@ public class IntroDirector : MonoBehaviour
     {
         boatRoot = new GameObject("IBoat").transform;
         boatRoot.SetParent(stage, false);
-        var wd = Surfaces.Wood(new Color(0.20f, 0.155f, 0.115f), 0.18f);
-        var wm = Surfaces.Wood(new Color(0.30f, 0.225f, 0.155f), 0.2f);
-        var wp = Surfaces.Wood(new Color(0.42f, 0.37f, 0.30f), 0.2f);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0f, 0.15f, 0f), new Vector3(1.3f, 0.08f, 3.4f), wd);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(-0.64f, 0.42f, 0f), new Vector3(0.07f, 0.6f, 3.4f), wd, 0f, 0f, -14f);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0.64f, 0.42f, 0f), new Vector3(0.07f, 0.6f, 3.4f), wd, 0f, 0f, 14f);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0f, 0.4f, -1.7f), new Vector3(1.3f, 0.55f, 0.07f), wd);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(-0.32f, 0.42f, 2.2f), new Vector3(0.07f, 0.6f, 1.1f), wd, 37.8f);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0.32f, 0.42f, 2.2f), new Vector3(0.07f, 0.6f, 1.1f), wd, -37.8f);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0f, 0.4f, 0f), new Vector3(1.2f, 0.05f, 0.3f), wm);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0f, 0.4f, -1f), new Vector3(1.2f, 0.05f, 0.3f), wm);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0f, 0.68f, 1.75f), new Vector3(0.7f, 0.05f, 0.9f), wm);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(-0.72f, 0.72f, 0f), new Vector3(0.05f, 0.05f, 3.4f), wp);
-        Part(PrimitiveType.Cube, boatRoot, new Vector3(0.72f, 0.72f, 0f), new Vector3(0.05f, 0.05f, 3.4f), wp);
+        World.CinematicRowboat(boatRoot);
+        CineModels.RowboatFittings(boatRoot);
+        oarL = CineModels.Oar(boatRoot, -1f);
+        oarR = CineModels.Oar(boatRoot, 1f);
         boatLantern = LanternModel.Build(boatRoot, true);
         boatLantern.root.localPosition = new Vector3(0.28f, 0.71f, 1.7f);
         boatLantern.root.localScale = Vector3.one * 1.15f;
         boatLight = MakeLight(boatRoot, new Vector3(0.28f, 1.1f, 1.7f), new Color(1f, 0.62f, 0.3f), 15f, 3.2f, true);
         boatGlint = MakeGlow(boatRoot, new Vector3(0.28f, 1.0f, 1.7f), new Color(1f, 0.6f, 0.25f, 0.55f), 1.1f, 1f);
+        AnimateOars(0f);
+    }
+
+    void AnimateOars(float dt)
+    {
+        oarAmt = Mathf.MoveTowards(oarAmt, rowing ? 1f : 0f, dt * 1.2f);
+        oarPhase += dt * oarAmt * Mathf.PI * 2f / 3.4f;
+        float sweep = Mathf.Cos(oarPhase) * 27f * oarAmt;
+        float dip = 19f + Mathf.Sin(oarPhase) * 9f * oarAmt;
+        if (oarL != null) oarL.localRotation = Quaternion.Euler(0f, -sweep, dip);
+        if (oarR != null) oarR.localRotation = Quaternion.Euler(0f, sweep, -dip);
     }
 
     void BuildShip()
     {
         shipRoot = new GameObject("IShip").transform;
         shipRoot.SetParent(stage, false);
-        var wd = Surfaces.Wood(new Color(0.10f, 0.08f, 0.06f), 0.15f);
-        var cl = Surfaces.Cloth(new Color(0.05f, 0.05f, 0.055f));
-        var gl = Surfaces.Glow(new Color(1.6f, 0.9f, 0.4f));
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0f, 0.35f, 0f), new Vector3(3.2f, 1.7f, 8.6f), wd);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(-0.85f, 0.5f, 5.0f), new Vector3(0.3f, 1.7f, 2.4f), wd, 30f);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0.85f, 0.5f, 5.0f), new Vector3(0.3f, 1.7f, 2.4f), wd, -30f);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0f, 0.6f, -4.4f), new Vector3(3.2f, 2.0f, 0.3f), wd);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(-1.58f, 1.3f, 0f), new Vector3(0.08f, 0.1f, 8.6f), wd);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(1.58f, 1.3f, 0f), new Vector3(0.08f, 0.1f, 8.6f), wd);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0f, 1.9f, -2.7f), new Vector3(2.0f, 1.2f, 2.6f), wd);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0f, 2.55f, -2.7f), new Vector3(2.3f, 0.12f, 2.9f), wd);
-        Part(PrimitiveType.Cylinder, shipRoot, new Vector3(0f, 4.6f, 0.6f), new Vector3(0.2f, 3.7f, 0.2f), wd);
-        Part(PrimitiveType.Cylinder, shipRoot, new Vector3(0f, 2.5f, -0.9f), new Vector3(0.12f, 2.3f, 0.12f), wd, 0f, 90f, 0f);
-        Part(PrimitiveType.Cube, shipRoot, new Vector3(0f, 2.7f, -0.9f), new Vector3(0.25f, 0.25f, 4.2f), cl);
-        Part(PrimitiveType.Cylinder, shipRoot, new Vector3(0f, 1.9f, 6.2f), new Vector3(0.1f, 1.6f, 0.1f), wd, 0f, 70f, 0f);
+        shipLit = Surfaces.Glow(new Color(1.6f, 0.9f, 0.4f));
+        shipDark = Surfaces.Glow(new Color(0.03f, 0.025f, 0.02f));
+        CineModels.GhostShip(shipRoot);
+        var frames = new List<Vector3>();
         int n = 0;
         for (int i = 0; i < 20; i++)
         {
             float z = -3.9f + i * 0.4f;
             for (int side = 0; side < 2; side++)
             {
-                float x = side == 0 ? -1.58f : 1.58f;
-                Part(PrimitiveType.Cube, shipRoot, new Vector3(x, 1.62f, z), new Vector3(0.1f, 0.16f, 0.1f), gl);
-                shipGlints[n] = MakeGlow(shipRoot, new Vector3(x, 1.7f, z), new Color(1f, 0.62f, 0.28f, 0.6f), 0.95f, 1f);
+                float u = (z + 4.4f) / 10.3f;
+                float half = u < 0.45f ? Mathf.Lerp(1.2f, 1.58f, Mathf.Sin(u / 0.45f * Mathf.PI * 0.5f)) : 1.58f * Mathf.Cos(Mathf.Pow((u - 0.45f) / 0.55f, 1.6f) * Mathf.PI * 0.5f);
+                float x = (side == 0 ? -1f : 1f) * (half + 0.1f);
+                float y = 1.42f + 1.5f * (u - 0.45f) * (u - 0.45f);
+                var at = new Vector3(x, y, z);
+                frames.Add(at);
+                shipGlobes[n] = CineModels.ShipLantern(shipRoot, at, shipLit);
+                shipGlints[n] = MakeGlow(shipRoot, at + Vector3.up * 0.02f, new Color(1f, 0.62f, 0.28f, 0.6f), 0.95f, 1f);
                 shipGlints[n].wobble = 0.06f;
                 shipOffAt[n] = float.MaxValue;
                 shipLv[n] = 1f;
                 n++;
             }
         }
+        CineModels.ShipLanternFrames(shipRoot, frames);
         shipLightA = MakeLight(shipRoot, new Vector3(0f, 2.2f, 2.5f), new Color(1f, 0.62f, 0.3f), 18f, 2.2f, true);
         shipLightB = MakeLight(shipRoot, new Vector3(0f, 2.2f, -2.5f), new Color(1f, 0.62f, 0.3f), 18f, 2.2f, true);
     }
@@ -353,19 +337,10 @@ public class IntroDirector : MonoBehaviour
     Fig MakeFig(Vector3 pos)
     {
         var f = new Fig();
-        var r = new GameObject("IFig").transform;
-        r.SetParent(figRoot, false);
+        Transform head;
+        var r = CineModels.Figure(figRoot, out head).transform;
         r.position = pos;
-        f.root = r; f.rest = pos; f.phase = Random.value * 6.28f;
-        Part(PrimitiveType.Cylinder, r, new Vector3(0f, 0.95f, 0f), new Vector3(0.4f, 0.55f, 0.4f), figMat);
-        Part(PrimitiveType.Cube, r, new Vector3(0f, 1.5f, 0f), new Vector3(0.62f, 0.16f, 0.24f), figMat);
-        Part(PrimitiveType.Cube, r, new Vector3(-0.32f, 1.05f, 0f), new Vector3(0.09f, 0.95f, 0.1f), figMat);
-        Part(PrimitiveType.Cube, r, new Vector3(0.32f, 1.05f, 0f), new Vector3(0.09f, 0.95f, 0.1f), figMat);
-        var pv = new GameObject("Head").transform;
-        pv.SetParent(r, false);
-        pv.localPosition = new Vector3(0f, 1.58f, 0f);
-        f.head = pv;
-        Part(PrimitiveType.Sphere, pv, new Vector3(0f, 0.14f, 0.02f), new Vector3(0.28f, 0.28f, 0.28f), figMat);
+        f.root = r; f.head = head; f.rest = pos; f.phase = Random.value * 6.28f;
         f.yaw0 = Mathf.Atan2(Lamp.x - pos.x, Lamp.z - pos.z) * Mathf.Rad2Deg;
         f.yaw = f.yaw0;
         r.rotation = Quaternion.Euler(0f, f.yaw, 0f);
@@ -401,6 +376,7 @@ public class IntroDirector : MonoBehaviour
             var fl = new FloatLantern();
             fl.parts = LanternModel.Build(stage, false);
             fl.parts.root.localScale = Vector3.one * 1.3f;
+            CineModels.Raft(fl.parts.root);
             fl.basePos = pb27 + new Vector3(cx[i], -0.12f, cz[i]);
             fl.parts.root.position = fl.basePos;
             fl.phase = i * 1.7f;
@@ -410,7 +386,6 @@ public class IntroDirector : MonoBehaviour
 
         figRoot = new GameObject("IFigs").transform;
         figRoot.SetParent(stage, false);
-        figMat = Surfaces.Surf("none", new Color(0.035f, 0.045f, 0.055f), 0.35f, 1f, 0f, 0f);
         figA = FigAt(0.50f, 5.5f);
         figB = FigAt(0.56f, -6.5f);
         figC = FigAt(0.60f, 9f);
@@ -429,7 +404,7 @@ public class IntroDirector : MonoBehaviour
         beamRoot = new GameObject("IBeam").transform;
         beamRoot.SetParent(stage, false);
         beamRoot.position = Lamp;
-        var bmesh = MeshKit.Beam(150f, 0.3f, 11f, 20);
+        var bmesh = MeshKit.Beam(150f, 0.3f, 11f, 48);
         beamOuter = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.88f, 0.65f, 0f));
         beamInner = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.92f, 0.75f, 0f));
         for (int side = 0; side < 2; side++)
@@ -972,6 +947,7 @@ public class IntroDirector : MonoBehaviour
         {
             float want = T >= shipOffAt[i] ? 0f : 1f;
             shipLv[i] = Mathf.MoveTowards(shipLv[i], want, dt * (want > shipLv[i] ? 2f : 4f));
+            shipGlobes[i].sharedMaterial = shipLv[i] > 0.5f ? shipLit : shipDark;
             shipGlints[i].level = shipLv[i] * (0.88f + 0.12f * Mathf.Sin(T * 0.9f + i * 0.35f));
             shipAvg += shipLv[i];
         }
@@ -1013,9 +989,11 @@ public class IntroDirector : MonoBehaviour
             f.root.rotation = Quaternion.Euler(0f, f.yaw, 0f);
         }
 
+        AnimateOars(dt);
         if (rowing && T >= nextOar)
         {
             nextOar = T + 3.4f;
+            oarPhase = 0f;
             Sfx("creak", rowVol * 0.5f, 1.5f, -0.3f);
             StartCoroutine(Splash(rowVol));
         }
