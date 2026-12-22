@@ -10,36 +10,22 @@ public static partial class World
         string key = "B" + s.ToString("F3");
         Mesh mesh;
         if (archMeshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
-        var q = new ArchBuf();
-        Vector3 h = s * 0.5f;
-        float b = Mathf.Min(0.018f, Mathf.Min(s.x, Mathf.Min(s.y, s.z)) * 0.25f);
-        System.Func<int, int, int, int, Vector3> P = (x, y, z, axis) => new Vector3(
-            x * (h.x - (axis == 0 ? 0f : b)), y * (h.y - (axis == 1 ? 0f : b)), z * (h.z - (axis == 2 ? 0f : b)));
-        System.Action<Vector3, Vector3, Vector3, Vector3> F = (p0, p1, p2, p3) =>
-            AFill(q, p0, p1, p2, p3, p0 + p1 + p2 + p3, 1f, -99f);
-        foreach (int i in new[] { -1, 1 })
+        var f = new Forge(key.Length * 31 + Mathf.RoundToInt((s.x + s.y * 7f + s.z * 13f) * 100f));
+        float big = Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+        f.Box(mWhite, Vector3.zero, s, Quaternion.identity, Mathf.Min(0.035f, Mathf.Min(s.x, Mathf.Min(s.y, s.z)) * 0.3f), big < 3f ? Mathf.Min(0.012f, big * 0.02f) : 0f);
+        Material[] mats;
+        mesh = f.Meshes(out mats)[0];
+        var v = mesh.vertices; var nr = mesh.normals;
+        for (int i = 0; i < v.Length; i++)
         {
-            F(P(i, -1, -1, 0), P(i, 1, -1, 0), P(i, 1, 1, 0), P(i, -1, 1, 0));
-            F(P(-1, i, -1, 1), P(1, i, -1, 1), P(1, i, 1, 1), P(-1, i, 1, 1));
-            F(P(-1, -1, i, 2), P(1, -1, i, 2), P(1, 1, i, 2), P(-1, 1, i, 2));
-            foreach (int j in new[] { -1, 1 })
-            {
-                F(P(-1, i, j, 1), P(1, i, j, 1), P(1, i, j, 2), P(-1, i, j, 2));
-                F(P(i, -1, j, 0), P(i, 1, j, 0), P(i, 1, j, 2), P(i, -1, j, 2));
-                F(P(i, j, -1, 0), P(i, j, 1, 0), P(i, j, 1, 1), P(i, j, -1, 1));
-                foreach (int k in new[] { -1, 1 }) F(P(i, j, k, 0), P(i, j, k, 1), P(i, j, k, 2), P(i, j, k, 2));
-            }
+            v[i] = new Vector3(v[i].x / s.x, v[i].y / s.y, v[i].z / s.z);
+            nr[i] = Vector3.Scale(nr[i], s).normalized;
         }
-        // Back into unit-cube space, so the object's own scale restores the true size.
-        for (int i = 0; i < q.V.Count; i++)
-        {
-            q.V[i] = new Vector3(q.V[i].x / s.x, q.V[i].y / s.y, q.V[i].z / s.z);
-            q.N[i] = Vector3.Scale(q.N[i], s).normalized;
-        }
-        return archMeshes[key] = ToArchMesh(q);
+        mesh.vertices = v; mesh.normals = nr;
+        mesh.RecalculateBounds();
+        return archMeshes[key] = mesh;
     }
 
-    // Turned cylinder with rimmed ends; barrels bulge at the middle.
     static Mesh Turned(bool barrel)
     {
         string key = barrel ? "barrel" : "turned";
@@ -222,7 +208,6 @@ public static partial class World
     static void ArchTowerInside(Transform tower, List<MeshKit.Cut> cuts)
     {
         System.Func<float, float, float, Vector3> At = (deg, rad, y) => Quaternion.Euler(0f, deg, 0f) * new Vector3(0f, y, rad);
-        // Inner masonry.
         for (int r = 0; r < 24; r++)
             for (int s = 0; s < 24; s++)
             {
@@ -234,7 +219,6 @@ public static partial class World
                     Slab(tower, mStone, At(a0, r0, y0), At(a1, r0, y0), At(a1, r1, y1), At(a0, r1, y1), -At(s * 15f, 1f, 0f), 0.018f, 0.018f, 0.025f, 0f, ARnd(0.7f, 1.2f));
                 }
             }
-        // Outer balusters and handrail up the spiral.
         for (int i = 0; i < TowerSteps; i++)
         {
             float a = TowerTheta0 + 18f * i, y = 0.25f * (i + 1);
@@ -244,7 +228,6 @@ public static partial class World
         }
         for (float y = 0.6f; y < 24f; y += 1.2f)
             for (int i = 0; i < 12; i++) ABox(tower, At(i * 30f, 0.51f, y), new Vector3(0.27f, 0.07f, 0.04f), Quaternion.Euler(0f, i * 30f, 0f), mIron, -99f, false);
-        // Gallery rails, lantern glazing bars and dome ribs.
         for (int i = 0; i < 24; i++)
         {
             float a = i * 15f, b = a + 15f;
