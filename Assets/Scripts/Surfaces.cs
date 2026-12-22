@@ -61,9 +61,21 @@ public static class Surfaces
         return m;
     }
 
-    public static Material Wood(Color tint, float smooth = 0.2f) { return Surf("wood", tint, smooth, 0.8f, 1f, 0.04f); }
-    public static Material Stone(Color tint, float smooth = 0.12f) { return Surf("stone", tint, smooth, 0.5f, 1f, 0.05f); }
-    public static Material Plaster(Color tint, float smooth = 0.08f) { return Surf("plaster", tint, smooth, 0.7f, 0.8f, 0.02f); }
+    public static Material Wood(Color tint, float smooth = 0.2f) { return Surf("wood", tint, smooth, 0.8f, 1f, 0.01f); }
+    public static Material Grained(Color tint)
+    {
+        Init();
+        string key = "U|" + tint.r.ToString("0.00") + tint.g.ToString("0.00") + tint.b.ToString("0.00");
+        Material m;
+        if (mats.TryGetValue(key, out m)) return m;
+        m = new Material(Surf("grain", tint, 0.2f, 1.1f, 1f, 0.006f));
+        if (hollowOk) m.SetFloat("_UseUV", 1f);
+        mats[key] = m;
+        return m;
+    }
+
+    public static Material Stone(Color tint, float smooth = 0.12f) { return Surf("stone", tint, smooth, 0.5f, 1f, 0.03f); }
+    public static Material Plaster(Color tint, float smooth = 0.08f) { return Surf("plaster", tint, smooth, 0.7f, 0.8f, 0.008f); }
     public static Material Metal(Color tint, float smooth = 0.4f) { return Surf("metal", tint, smooth, 1.1f, 0.9f, 0.02f); }
     public static Material Cloth(Color tint) { return Surf("cloth", tint, 0.03f, 2.5f, 1f, 0.02f); }
     public static Material Flat(Color tint, float smooth = 0.1f) { return Surf("none", tint, smooth, 1f, 0f, 0f); }
@@ -194,10 +206,10 @@ public static class Surfaces
         if (texs.TryGetValue(kind, out t)) return t;
         switch (kind)
         {
-            case "wood": t = Make(256, WoodPx); break;
-            case "stone": t = Make(256, StonePx); break;
-            case "grain": t = Make(256, GrainPx); break;
-            case "plaster": t = Make(256, PlasterPx); break;
+            case "wood": t = Make(512, WoodPx); break;
+            case "stone": t = Make(512, StonePx); break;
+            case "grain": t = Make(512, GrainPx); break;
+            case "plaster": t = Make(512, PlasterPx); break;
             case "metal": t = Make(256, MetalPx); break;
             case "rock": t = Make(256, RockPx); break;
             case "cloth": t = Make(128, ClothPx); break;
@@ -239,52 +251,72 @@ public static class Surfaces
         return Tile(x, y, size, f0, off) * 0.55f + Tile(x, y, size, f0 * 2.1f, off + 5f) * 0.3f + Tile(x, y, size, f0 * 4.3f, off + 9f) * 0.15f;
     }
 
+    static float Lattice(int x, int y, int px, int py, int seed)
+    {
+        x = ((x % px) + px) % px; y = ((y % py) + py) % py;
+        return Hash(x + seed * 131, y + seed * 17);
+    }
+
+    static float Periodic(float u, float v, int px, int py, int seed)
+    {
+        float x = u * px, y = v * py;
+        int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+        float fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+        return Mathf.Lerp(
+            Mathf.Lerp(Lattice(xi, yi, px, py, seed), Lattice(xi + 1, yi, px, py, seed), fx),
+            Mathf.Lerp(Lattice(xi, yi + 1, px, py, seed), Lattice(xi + 1, yi + 1, px, py, seed), fx), fy);
+    }
+
+    static float GrainValue(float u, float v, int seed)
+    {
+        float warp = Periodic(u, v, 3, 5, seed) * 0.09f;
+        float fibre = Periodic(u, v + warp, 6, 72, seed + 1) * 0.55f + Periodic(u, v + warp, 14, 144, seed + 2) * 0.25f;
+        return fibre + Periodic(u, v, 5, 9, seed + 3) * 0.2f;
+    }
+
     static Color WoodPx(int x, int y, int s)
     {
-        int planks = 8, ph = s / planks;
-        int pi = y / ph, py = y % ph;
-        float tone = 0.78f + 0.4f * Hash(pi, 3);
-        float grain = Mathf.PerlinNoise(x * 0.012f + pi * 7.3f, y * 0.35f + pi * 3.1f) * 0.6f + Mathf.PerlinNoise(x * 0.05f + pi, y * 0.9f) * 0.4f;
-        float gap = (py < 2 || py > ph - 3) ? 0.35f : 1f;
-        float seam = (Mathf.Abs(((x + pi * 83) % s) - s / 2) < 2) ? 0.5f : 1f;
-        float v = 0.5f * tone * (0.7f + 0.6f * grain) * gap * seam;
-        float h = (0.4f + 0.5f * grain) * gap * seam;
-        return new Color(v, v * 0.97f, v * 0.93f, h);
+        float u = x / (float)s, v = y / (float)s;
+        int plank = Mathf.Min(7, (int)(v * 8f));
+        float py = v * 8f - plank;
+        float g = GrainValue(Mathf.Repeat(u + Hash(plank, 9), 1f), v, plank + 3);
+        float edge = Mathf.Clamp01(Mathf.Min(py, 1f - py) * 16f);
+        float c = 0.5f * (0.86f + 0.28f * Hash(plank, 3)) * (0.74f + 0.52f * g) * Mathf.Lerp(0.6f, 1f, edge);
+        return new Color(c, c * 0.97f, c * 0.93f, (0.45f + 0.25f * g) * edge);
     }
 
     static Color GrainPx(int x, int y, int s)
     {
-        float g = Tile(x, y, s, 3f, 71f);
-        float line = Mathf.Abs(Mathf.Sin((y / (float)s * 28f + g * 5f) * Mathf.PI));
-        float n = Fbm(x, y, s, 9f, 73f);
-        float v = 0.5f * (0.72f + 0.22f * line + 0.4f * n);
-        return new Color(v, v * 0.97f, v * 0.93f, 0.3f + 0.4f * line + 0.3f * n);
+        float u = x / (float)s, v = y / (float)s;
+        float g = GrainValue(u, v, 40);
+        float c = 0.5f * (0.72f + 0.56f * g) * (0.92f + 0.16f * Periodic(u, v, 7, 7, 44));
+        return new Color(c, c * 0.97f, c * 0.93f, 0.4f + 0.3f * g);
     }
 
     static Color StonePx(int x, int y, int s)
     {
-        int rows = 6, rh = s / rows;
-        int ri = y / rh;
-        int bw = s / 3;
-        int ox = (ri % 2) * (bw / 2);
-        int bx = (x + ox) % s;
-        int bi = (x + ox) / bw;
-        int lx = bx % bw, ly = y % rh;
-        bool mortar = lx < 3 || ly < 3;
-        float tone = 0.8f + 0.4f * Hash(ri * 13 + bi, 5);
-        float n = Fbm(x, y, s, 6f, ri * 3f);
-        float v = 0.5f * tone * (0.65f + 0.7f * n);
-        float h = mortar ? 0.1f : 0.55f + 0.4f * n;
-        if (mortar) v *= 0.55f;
-        return new Color(v, v, v * 1.02f, h);
+        float u = x / (float)s, v = y / (float)s;
+        float wu = u + (Periodic(u, v, 12, 12, 61) - 0.5f) * 0.035f, wv = v + (Periodic(u, v, 12, 12, 62) - 0.5f) * 0.035f;
+        int row = Mathf.FloorToInt(wv * 6f);
+        float shifted = wu * 3f + (((row % 2) + 2) % 2) * 0.5f;
+        int block = Mathf.FloorToInt(shifted);
+        float lx = shifted - block, ly = wv * 6f - row;
+        float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(lx, 1f - lx) * 22f, Mathf.Min(ly, 1f - ly) * 11f));
+        float n = Periodic(u, v, 9, 9, 63) * 0.5f + Periodic(u, v, 27, 27, 64) * 0.3f + Periodic(u, v, 90, 90, 65) * 0.2f;
+        float tone = 0.82f + 0.36f * Hash(((row % 6) + 6) % 6 * 13 + ((block % 3) + 3) % 3, 5);
+        float c = 0.5f * tone * (0.65f + 0.7f * n) * Mathf.Lerp(0.58f, 1f, edge);
+        return new Color(c, c, c * 1.02f, Mathf.Lerp(0.15f, 0.55f + 0.35f * n, edge));
     }
 
     static Color PlasterPx(int x, int y, int s)
     {
-        float n = Fbm(x, y, s, 3f, 2f);
-        float f = Tile(x, y, s, 22f, 4f);
-        float v = 0.5f * (0.7f + 0.6f * n) * (0.92f + 0.16f * f);
-        return new Color(v, v, v * 0.98f, 0.3f + 0.7f * f);
+        float u = x / (float)s, v = y / (float)s;
+        float n = Periodic(u, v, 4, 4, 71) * 0.55f + Periodic(u, v, 11, 11, 72) * 0.3f + Periodic(u, v, 31, 31, 73) * 0.15f;
+        float grit = Periodic(u, v, 110, 110, 74);
+        float crack = Mathf.Clamp01(1f - Mathf.Abs(Periodic(u, v, 6, 6, 75) - 0.5f) * 40f) * Mathf.Clamp01((Periodic(u, v, 3, 3, 76) - 0.55f) * 5f);
+        float c = 0.5f * (0.74f + 0.52f * n) * (0.94f + 0.12f * grit) * (1f - crack * 0.35f);
+        return new Color(c, c, c * 0.98f, 0.4f + 0.3f * n + 0.2f * grit - crack * 0.3f);
     }
 
     static Color MetalPx(int x, int y, int s)
