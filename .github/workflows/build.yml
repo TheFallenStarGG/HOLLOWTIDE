@@ -3,6 +3,10 @@ name: 2 - Build Android + Windows
 on:
   workflow_dispatch:
     inputs:
+      dev_build:
+        description: "DEV BUILD: Android APK only, nothing published, adds a Play Finale button"
+        type: boolean
+        default: false
       build_android:
         description: "Build the Android APK"
         type: boolean
@@ -30,7 +34,7 @@ concurrency:
 jobs:
   android:
     name: Build Android APK
-    if: ${{ inputs.build_android }}
+    if: ${{ inputs.build_android || inputs.dev_build }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -134,6 +138,7 @@ jobs:
           buildMethod: BuildScript.BuildAndroid
           buildName: game
           androidExportType: androidPackage
+          customParameters: ${{ inputs.dev_build && '-devBuild' || '' }}
           versioning: None
           allowDirtyBuild: true
 
@@ -157,13 +162,15 @@ jobs:
 
       - name: Verify an APK was produced and name it
         id: apk
+        env:
+          SUFFIX: ${{ inputs.dev_build && '-dev' || '' }}
         run: |
           APK=$(find build -name "*.apk" | head -n 1)
           if [ -z "$APK" ]; then
             echo "::error::No APK was produced. Open the 'Build Android APK' step and search for 'error CS' or 'Build Finished'."
             exit 1
           fi
-          NAME="HOLLOWTIDEv${{ steps.ver.outputs.version }}.apk"
+          NAME="HOLLOWTIDEv${{ steps.ver.outputs.version }}${SUFFIX}.apk"
           mkdir -p release
           cp "$APK" "release/$NAME"
           echo "path=release/$NAME" >> "$GITHUB_OUTPUT"
@@ -172,14 +179,14 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: android
+          name: ${{ inputs.dev_build && 'android-dev' || 'android' }}
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ inputs.dev_build && 14 || 1 }}
 
   windows:
     name: Build Windows PC version
-    if: ${{ inputs.build_windows }}
+    if: ${{ inputs.build_windows && !inputs.dev_build }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -309,7 +316,7 @@ jobs:
   release:
     name: Publish release
     needs: [android, windows]
-    if: ${{ !cancelled() && contains(needs.*.result, 'success') && (inputs.allow_partial || !contains(needs.*.result, 'failure')) }}
+    if: ${{ !inputs.dev_build && !cancelled() && contains(needs.*.result, 'success') && (inputs.allow_partial || !contains(needs.*.result, 'failure')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
