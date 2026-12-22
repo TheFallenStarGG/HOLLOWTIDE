@@ -51,8 +51,8 @@ public static partial class World
             var wheel = Cyl(cart, new Vector3(wx, 0.22f, wz * 1.3f), 0.2f, 0.06f, mIron);
             wheel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
-        Box(g, new Vector3(107.5f, y0 + 0.5f, 88f), new Vector3(1.2f, 1.0f, 1.2f), mWoodMid, true);
-        Box(g, new Vector3(107.7f, y0 + 1.4f, 88.1f), new Vector3(0.9f, 0.8f, 0.9f), mWoodPale, true);
+        Crate(g, new Vector3(107.5f, y0 + 0.6f, 88f), new Vector3(1.2f, 1.0f, 1.2f), 0f, true);
+        Crate(g, new Vector3(107.7f, y0 + 1.5f, 88.1f), new Vector3(0.9f, 0.8f, 0.9f), 11f, true);
         MakeFlask(g, new Vector3(88f, y0 + 0.1f, 87f));
         for (int i = 0; i < 3; i++) HangLamp(g, new Vector3(92f + i * 6f, y0 + wh - 0.1f, 88f), 0.8f);
 
@@ -77,7 +77,7 @@ public static partial class World
         gr.radius = 12f; gr.noteId = "hollow2"; gr.watchPoint = new Vector3(91f, y0 + 1.7f, 95.55f);
         gr.Collect();
         Wicker(g, new Vector3(86.9f, y0, 90.9f), 270f, 1f);
-        Box(g, new Vector3(94.8f, y0 + 0.3f, 94.6f), new Vector3(1.2f, 0.6f, 1.0f), mWoodDark, true);
+        Crate(g, new Vector3(94.8f, y0 + 0.4f, 94.6f), new Vector3(1.2f, 0.6f, 1.0f), -6f, true);
         MakeFlask(g, new Vector3(87.2f, y0 + 0.1f, 95.2f));
 
         var pedestal = Box(g, new Vector3(105f, y0 + 0.45f, 93.5f), new Vector3(1.0f, 0.9f, 1.0f), mStone, true); Tag(pedestal, "stone");
@@ -129,12 +129,9 @@ public static partial class World
         MakeDoor(g, new Vector3(103.5f, y0, 68f), Vector3.right, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(104f, y0, 70f));
         var sf = Box(g, new Vector3(104.5f, y0 + 0.05f, 70f), new Vector3(5f, 0.1f, 4f), mFloorWood, true); Tag(sf, "wood"); ArchFloor(sf);
         MeshObj(g, MeshKit.Gable(4.8f, 1.0f, 5.9f), new Vector3(104.5f, y0 + 2.4f, 70f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 4.8f, 1.0f, 5.9f, new Vector3(104.5f, y0 + 2.4f, 70f), Quaternion.Euler(0f, 90f, 0f));
-        Box(g, new Vector3(105.8f, y0 + 0.75f, 71.2f), new Vector3(1.4f, 0.06f, 0.8f), mWoodDark, true);
-        foreach (var lx in new[] { 105.2f, 106.4f }) foreach (var lz in new[] { 70.9f, 71.5f })
-            Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.06f, 0.7f, 0.06f), mWoodDark, false);
+        Table(g, new Vector3(105.8f, y0 + 0.1f, 71.2f), 0f, 1.4f, 0.8f, 0.68f);
         MakeNote(g, "hollow1", new Vector3(105.8f, y0 + 0.8f, 71.2f), 20f);
-        Box(g, new Vector3(102.9f, y0 + 0.3f, 71.4f), new Vector3(1.6f, 0.3f, 0.8f), mWoodDark, true);
-        Box(g, new Vector3(102.9f, y0 + 0.5f, 71.4f), new Vector3(1.5f, 0.1f, 0.7f), mBlanket, false);
+        Bed(g, new Vector3(102.9f, y0 + 0.1f, 71.4f), 90f, 0.8f, 1.6f, -1f);
         MakeFlask(g, new Vector3(106.4f, y0 + 0.1f, 68.8f));
 
         MakeLampPost(g, Ground(84f, 78f), true, Ground(85f, 79f, 0.05f), 90f);
