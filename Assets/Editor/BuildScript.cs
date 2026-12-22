@@ -42,6 +42,7 @@ public static class BuildScript
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.None
             };
+            if (HasArg("-devBuild")) options.extraScriptingDefines = new[] { "HOLLOWTIDE_DEV" };
             RunBuild(options, apk);
         }
         catch (Exception e)
@@ -94,6 +95,11 @@ public static class BuildScript
             return;
         }
         Debug.Log("BUILD OK: " + output);
+    }
+
+    static bool HasArg(string name)
+    {
+        return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
     }
 
     static string GetArg(string name)
