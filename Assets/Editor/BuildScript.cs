@@ -157,6 +157,9 @@ public static class BuildScript
         var beastShader = Shader.Find("Hollow/Beast");
         if (beastShader == null) throw new Exception("Shader not found: Hollow/Beast (HollowBeast.shader is missing or failed to compile)");
         MakeMaterialFromShader("Assets/Resources/HollowBeast.mat", beastShader);
+        var beamShader = Shader.Find("Hollow/Beam");
+        if (beamShader == null) throw new Exception("Shader not found: Hollow/Beam (HollowBeam.shader is missing or failed to compile)");
+        MakeMaterialFromShader("Assets/Resources/HollowBeam.mat", beamShader);
         var hs = Shader.Find("Hollow/Vertex");
         if (hs != null) MakeMaterialFromShader("Assets/Resources/HollowVertex.mat", hs);
         var ts = Shader.Find("Hollow/Terrain");
