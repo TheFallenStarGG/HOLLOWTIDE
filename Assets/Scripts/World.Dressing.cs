@@ -88,8 +88,9 @@ public static partial class World
                 }
                 else
                 {
-                    BoxE(g, new Vector3(x, y + 0.4f, z), new Vector3(0.55f, 0.85f, 0.13f), new Vector3(Rnd(-5f, 5f), yaw, Rnd(-9f, 9f)), mStone, true);
-                    BoxE(g, new Vector3(x, y + 0.86f, z), new Vector3(0.62f, 0.1f, 0.17f), new Vector3(Rnd(-5f, 5f), yaw, Rnd(-9f, 9f)), mStone, false);
+                    var stone = BoxE(g, new Vector3(x, y + 0.4f, z), new Vector3(0.55f, 0.85f, 0.13f), new Vector3(Rnd(-5f, 5f), yaw, Rnd(-9f, 9f)), mStone, true);
+                    stone.GetComponent<MeshFilter>().sharedMesh = Headstone();
+                    Rnd(); Rnd();
                 }
             }
         float ox = 24f, oz = 68f, oy = H(ox, oz);
@@ -112,7 +113,9 @@ public static partial class World
             float y = H(x, z);
             Vector3 top = new Vector3(x, y + 1.1f, z);
             Box(g, new Vector3(x, y + 0.55f, z), new Vector3(0.1f, 1.2f, 0.1f), mWoodDark, false).transform.rotation = Quaternion.Euler(Rnd(-5f, 5f), 0f, Rnd(-5f, 5f));
-            if (hasPrev && Rnd() > breakChance)
+            bool whole = hasPrev && Rnd() > breakChance;
+            if (hasPrev) ArchFence(g, prev, top, !whole);
+            if (whole)
             {
                 foreach (float hh in new[] { 0.35f, 0.85f })
                 {
@@ -167,16 +170,9 @@ public static partial class World
     {
         var w = Grp("Wicker", p);
         w.position = pos; w.rotation = Quaternion.Euler(0f, yaw, 0f); w.localScale = Vector3.one * scale;
-        Stick(w, Vector3.zero, new Vector3(0f, 2.25f, 0f), 0.04f, mWoodDark);
-        Cyl(w, new Vector3(0f, 1.0f, 0f), 0.2f, 1.1f, mRope, true);
-        MeshObj(w, MeshKit.Cone(0.45f, 1.0f, 10), new Vector3(0f, 0.05f, 0f), Quaternion.identity, Vector3.one, mRope, false);
-        BoxE(w, new Vector3(0f, 1.5f, 0f), new Vector3(1.6f, 0.05f, 0.05f), new Vector3(0f, 0f, 7f), mWoodMid, false);
-        for (int i = -2; i <= 2; i++)
-            Box(w, new Vector3(i * 0.3f, 1.2f - Mathf.Abs(i) * 0.04f, 0.03f), new Vector3(0.035f, 0.55f + (i % 2) * 0.1f, 0.02f), mRope, false);
-        Sph(w, new Vector3(0f, 1.95f, 0f), 0.17f, mBone);
-        Sph(w, new Vector3(-0.06f, 1.97f, 0.14f), 0.032f, mBlack);
-        Sph(w, new Vector3(0.06f, 1.97f, 0.14f), 0.032f, mBlack);
-        BoxE(w, new Vector3(0f, 2.12f, 0f), new Vector3(0.3f, 0.04f, 0.3f), new Vector3(0f, 45f, 0f), mWoodDark, false);
+        Scarecrow(w);
+        var cap = w.gameObject.AddComponent<CapsuleCollider>();
+        cap.center = new Vector3(0f, 1f, 0f); cap.radius = 0.2f; cap.height = 1.5f;
         return w;
     }
 
