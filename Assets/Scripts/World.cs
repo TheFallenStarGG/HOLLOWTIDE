@@ -639,11 +639,48 @@ public static partial class World
     {
         var go = new GameObject("Sea");
         go.transform.SetParent(Root, false);
-        go.AddComponent<MeshFilter>().sharedMesh = MeshKit.Sheet(420f, 40, 0f);
+        go.AddComponent<MeshFilter>().sharedMesh = SeaMesh();
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = Surfaces.Water();
         r.shadowCastingMode = ShadowCastingMode.Off;
         go.AddComponent<SeaFollow>();
+    }
+
+    static Mesh SeaMesh()
+    {
+        const int spokes = 160, rings = 80;
+        var v = new Vector3[spokes * rings + 1];
+        var n = new Vector3[v.Length];
+        var col = new Color[v.Length];
+        var t = new List<int>();
+        n[0] = Vector3.up; col[0] = Color.white;
+        for (int r = 0; r < rings; r++)
+        {
+            float u = (r + 1f) / rings;
+            float radius = 45f * u + 455f * u * u * u * u;
+            for (int i = 0; i < spokes; i++)
+            {
+                float a = i * Mathf.PI * 2f / spokes;
+                int k = 1 + r * spokes + i;
+                v[k] = new Vector3(Mathf.Sin(a) * radius, 0f, Mathf.Cos(a) * radius);
+                n[k] = Vector3.up; col[k] = Color.white;
+            }
+        }
+        for (int i = 0; i < spokes; i++)
+        {
+            int next = (i + 1) % spokes;
+            t.Add(0); t.Add(1 + i); t.Add(1 + next);
+            for (int r = 0; r + 1 < rings; r++)
+            {
+                int a = 1 + r * spokes + i, b = a + spokes, cc = 1 + r * spokes + next, d = cc + spokes;
+                t.Add(a); t.Add(b); t.Add(cc);
+                t.Add(cc); t.Add(b); t.Add(d);
+            }
+        }
+        var m = new Mesh { name = "Sea" };
+        m.vertices = v; m.normals = n; m.colors = col; m.triangles = t.ToArray();
+        m.RecalculateBounds();
+        return m;
     }
 }
 
@@ -654,6 +691,6 @@ public class SeaFollow : MonoBehaviour
         var c = Camera.main;
         if (c == null) return;
         Vector3 p = c.transform.position;
-        transform.position = new Vector3(Mathf.Round(p.x / 20f) * 20f, 0f, Mathf.Round(p.z / 20f) * 20f);
+        transform.position = new Vector3(Mathf.Round(p.x), 0f, Mathf.Round(p.z));
     }
 }
