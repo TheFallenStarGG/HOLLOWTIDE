@@ -49,6 +49,8 @@ public static partial class World
         var shellMat = Surfaces.Surf("plaster", Color.white, 0.1f, 0.7f, 0.8f, 0.025f, true);
         var shell = MeshObj(tower, mesh, Vector3.zero, Quaternion.identity, Vector3.one, shellMat, true);
         Tag(shell, "stone");
+        ArchTower(tower, cuts);
+        ArchTowerInside(tower, cuts);
 
         var bf = Cyl(tower, new Vector3(0f, -0.1f, 0f), 4.4f, 0.3f, mStone, true); Tag(bf, "stone");
         var newel = Cyl(tower, new Vector3(0f, 12.1f, 0f), 0.5f, 24.2f, mStoneDark, true); Tag(newel, "stone");
