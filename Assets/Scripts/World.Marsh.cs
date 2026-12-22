@@ -159,14 +159,10 @@ public static partial class World
         MakeDoor(g, new Vector3(-106f, y0, 71.5f), Vector3.back, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(-103f, y0, 71f));
         var floor = Box(g, new Vector3(-103f, y0 + 0.05f, 71f), new Vector3(6f, 0.1f, 6f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
         MeshObj(g, MeshKit.Gable(6.8f, 1.2f, 6.9f), new Vector3(-103f, y0 + 2.4f, 71f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 6.8f, 1.2f, 6.9f, new Vector3(-103f, y0 + 2.4f, 71f), Quaternion.Euler(0f, 90f, 0f));
-        Box(g, new Vector3(-103f, y0 + 0.75f, 72.5f), new Vector3(1.6f, 0.06f, 0.8f), mWoodMid, true);
-        foreach (var lx in new[] { -103.7f, -102.3f }) foreach (var lz in new[] { 72.2f, 72.8f })
-            Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.06f, 0.7f, 0.06f), mWoodDark, false);
+        Table(g, new Vector3(-103f, y0 + 0.1f, 72.5f), 0f, 1.6f, 0.8f, 0.68f);
         MakeNote(g, "marsh", new Vector3(-103.2f, y0 + 0.8f, 72.5f), 25f);
-        Box(g, new Vector3(-104.6f, y0 + 0.3f, 73.1f), new Vector3(1.8f, 0.3f, 1.2f), mWoodDark, true);
-        Box(g, new Vector3(-104.6f, y0 + 0.5f, 73.1f), new Vector3(1.7f, 0.12f, 1.1f), mBlanket, false);
-        Box(g, new Vector3(-100.9f, y0 + 0.5f, 73.3f), new Vector3(0.6f, 1.0f, 0.6f), mIron, true);
-        Cyl(g, new Vector3(-100.9f, y0 + 1.9f, 73.3f), 0.07f, 1.8f, mIron);
+        Bed(g, new Vector3(-104.6f, y0 + 0.1f, 73.15f), 90f, 1.1f, 1.8f, -1f);
+        Stove(g, new Vector3(-100.8f, y0 + 0.1f, 73.3f), 2.3f);
         BoxE(g, new Vector3(-105.85f, y0 + 1.6f, 69.2f), new Vector3(0.04f, 1.3f, 1.6f), new Vector3(0f, 0f, 3f), mRope, false);
         HangLamp(g, new Vector3(-103f, y0 + 2.4f, 71f), 0.5f);
         MakeFlask(g, new Vector3(-100.7f, y0 + 0.12f, 69.0f));
@@ -190,11 +186,9 @@ public static partial class World
         ArchFloor(Box(wg, new Vector3(-118f, dy + 2.25f, 96f), new Vector3(3.4f, 0.15f, 3.6f), mWoodDark, true));
         Box(wg, new Vector3(-118.6f, dy + 0.5f, 95.6f), new Vector3(0.4f, 0.06f, 1.4f), mWoodMid, true);
         MakePickup(wg, "crowbar", new Vector3(-118.9f, dy + 0.6f, 95.6f), 90f);
-        Box(wg, new Vector3(-117.7f, dy + 0.75f, 97.0f), new Vector3(1.0f, 0.06f, 0.7f), mWoodMid, true);
-        Box(wg, new Vector3(-117.7f, dy + 0.38f, 97.0f), new Vector3(0.9f, 0.7f, 0.6f), mWoodDark, false);
+        Table(wg, new Vector3(-117.7f, dy + 0.1f, 97.0f), 0f, 1.0f, 0.7f, 0.68f);
         MakeNote(wg, "wreckcap", new Vector3(-117.7f, dy + 0.8f, 97.0f), -20f);
-        Box(wg, new Vector3(-118.4f, dy + 0.25f, 94.9f), new Vector3(1.6f, 0.3f, 0.9f), mWoodDark, true);
-        Box(wg, new Vector3(-118.4f, dy + 0.45f, 94.9f), new Vector3(1.5f, 0.1f, 0.8f), mBlanket, false);
+        Bed(wg, new Vector3(-118.4f, dy + 0.1f, 94.95f), 90f, 0.75f, 1.6f, -1f);
         MakeFlask(wg, new Vector3(-117.2f, dy + 0.1f, 95.0f));
         Stick(wv, new Vector3(-112f, dy, 96f), new Vector3(-110.6f, dy + 5.6f, 96.5f), 0.12f, mWoodPale);
         Stick(wv, new Vector3(-111.2f, dy + 3.4f, 96.3f), new Vector3(-108.8f, dy + 3.0f, 98.4f), 0.05f, mRope);
