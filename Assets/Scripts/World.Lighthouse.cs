@@ -110,6 +110,7 @@ public static partial class World
             if (k % 2 == 0) Prim(PrimitiveType.Cube, tower, dir * 4.3f + Vector3.up * 24.5f, new Vector3(0.05f, 1.0f, 0.05f), Quaternion.identity, mIron, false);
         }
         var glass = Surfaces.Alpha(null, new Color(0.55f, 0.75f, 0.9f, 0.10f));
+        Transform galleryDoor = null;
         for (int j = 0; j < 12; j++)
         {
             float a = j * 30f * Mathf.Deg2Rad;
@@ -117,9 +118,40 @@ public static partial class World
             Prim(PrimitiveType.Cube, tower, dir * 2.75f + Vector3.up * 25.7f, new Vector3(0.12f, 3.4f, 0.12f), Quaternion.identity, mIron, false);
             float a2 = (j * 30f + 15f) * Mathf.Deg2Rad;
             Vector3 d2 = new Vector3(Mathf.Sin(a2), 0f, Mathf.Cos(a2));
-            var pane = Prim(PrimitiveType.Cube, tower, d2 * 2.72f + Vector3.up * 25.7f, new Vector3(1.4f, 3.3f, 0.05f), Quaternion.LookRotation(d2), glass, true);
+            var holder = tower;
+            Vector3 panePos = d2 * 2.72f + Vector3.up * 25.7f;
+            Quaternion paneRot = Quaternion.LookRotation(d2);
+            if (j == 11)
+            {
+                galleryDoor = Grp("GalleryDoor", tower);
+                galleryDoor.localPosition = panePos - paneRot * Vector3.right * 0.66f;
+                galleryDoor.localRotation = paneRot;
+                holder = galleryDoor;
+                panePos = new Vector3(0.66f, 0f, 0f);
+                paneRot = Quaternion.identity;
+            }
+            var pane = Prim(PrimitiveType.Cube, holder, panePos, new Vector3(j == 11 ? 1.28f : 1.4f, 3.3f, 0.05f), paneRot, glass, true);
             pane.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
+        var frame = NewForge();
+        foreach (float fx in new[] { 0.03f, 1.29f })
+            frame.Box(mIron, new Vector3(fx, 0f, 0f), new Vector3(0.06f, 3.3f, 0.08f), Quaternion.identity, 0.012f);
+        foreach (float fy in new[] { -1.62f, -0.55f, 1.62f })
+            frame.Box(mIron, new Vector3(0.66f, fy, 0f), new Vector3(1.28f, 0.07f, 0.08f), Quaternion.identity, 0.012f);
+        frame.Ball(mBrass, new Vector3(1.16f, -0.62f, 0.09f), Vector3.one * 0.045f, 12);
+        frame.Ball(mBrass, new Vector3(1.16f, -0.62f, -0.09f), Vector3.one * 0.045f, 12);
+        frame.Build(galleryDoor);
+
+        var rail = NewForge();
+        rail.Ring(mIron, Vector3.up * 25.06f, Quaternion.identity, 4.3f, 0.045f, 96);
+        rail.Ring(mIron, Vector3.up * 24.55f, Quaternion.identity, 4.3f, 0.02f, 96);
+        for (int k = 0; k < 72; k++)
+        {
+            float a = k * 5f * Mathf.Deg2Rad;
+            Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            rail.Rod(mIron, dir * 4.3f + Vector3.up * 24f, dir * 4.3f + Vector3.up * 25.04f, 0.016f, 0.014f, 8);
+        }
+        rail.Build(tower);
         Cyl(tower, new Vector3(0f, 27.45f, 0f), 2.9f, 0.18f, mIron);
         MeshObj(tower, MeshKit.Cone(3.2f, 2.4f, 16), new Vector3(0f, 27.55f, 0f), Quaternion.identity, Vector3.one, mRed, false);
         Sph(tower, new Vector3(0f, 30.1f, 0f), 0.22f, mBrass);
@@ -154,6 +186,7 @@ public static partial class World
         assembly.visuals = new[] { oilV, manV, crankV.gameObject, lensV.gameObject, weightV.gameObject };
         assembly.flameVisual = flameV;
         assembly.lampLight = lampLight; assembly.towerPos = center;
+        assembly.galleryDoor = galleryDoor;
 
         float da = 60f * Mathf.Deg2Rad;
         Vector3 dp = new Vector3(Mathf.Sin(da) * 1.9f, 24.0f, Mathf.Cos(da) * 1.9f);
