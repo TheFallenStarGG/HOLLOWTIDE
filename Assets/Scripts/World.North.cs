@@ -110,12 +110,13 @@ public static partial class World
         Window(g, nw, sw, 2.0f, 3.2f, 1.0f, 2.2f, mWoodDark);
         Window(g, nw, sw, 4.8f, 6.0f, 1.0f, 2.2f, mWoodDark);
         MakeDoor(g, new Vector3(-35f, y0, 161f), Vector3.right, 1.1f, 2.2f, mWoodDark, "schoolkey", "LOCKED   -   THE SCHOOLHOUSE", new Vector3(-34f, y0, 164f));
-        var floor = Box(g, new Vector3(-34f, y0 + 0.05f, 165f), new Vector3(12f, 0.1f, 8f), mFloorWood, true); Tag(floor, "wood");
-        MeshObj(g, MeshKit.Gable(8.8f, 2.2f, 12.9f), new Vector3(-34f, y0 + wh, 165f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
+        var floor = Box(g, new Vector3(-34f, y0 + 0.05f, 165f), new Vector3(12f, 0.1f, 8f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
+        MeshObj(g, MeshKit.Gable(8.8f, 2.2f, 12.9f), new Vector3(-34f, y0 + wh, 165f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 8.8f, 2.2f, 12.9f, new Vector3(-34f, y0 + wh, 165f), Quaternion.Euler(0f, 90f, 0f));
         float by = y0 + wh + 2.0f;
         foreach (var bx in new[] { -34.5f, -33.5f }) foreach (var bz in new[] { 164.5f, 165.5f })
             Box(g, new Vector3(bx, by + 0.45f, bz), new Vector3(0.1f, 0.9f, 0.1f), mWoodDark, false);
         MeshObj(g, MeshKit.Cone(1.0f, 0.9f, 4), new Vector3(-34f, by + 0.9f, 165f), Quaternion.Euler(0f, 45f, 0f), Vector3.one, mRoof, false);
+        ArchSpire(g, new Vector3(-34f, by + 0.9f, 165f), 0.71f, 0.9f);
         Cyl(g, new Vector3(-34f, by + 0.5f, 165f), 0.22f, 0.3f, mBrass);
 
         Box(g, new Vector3(-34f, y0 + 1.75f, 168.78f), new Vector3(6.2f, 1.5f, 0.06f), mSlate, false);
@@ -212,8 +213,8 @@ public static partial class World
         MakeDoor(g, new Vector3(63f, y0, 199f), Vector3.left, 2.0f, 2.6f, mWoodDark, null, "", new Vector3(62f, y0, 196f));
         Wall(g, new Vector3(66f, y0, 189f), new Vector3(66f, y0, 199f), wh, 0.2f, mWoodDark, new Op(4f, 5.2f, 0f, 2.2f));
         MakeDoor(g, new Vector3(66f, y0, 193f), Vector3.forward, 1.2f, 2.2f, mWoodMid, null, "", new Vector3(68f, y0, 193.6f));
-        var floor = Box(g, new Vector3(60f, y0 + 0.05f, 194f), new Vector3(16f, 0.1f, 10f), mStoneDark, true); Tag(floor, "stone");
-        MeshObj(g, MeshKit.Gable(10.8f, 1.4f, 16.9f), new Vector3(62f, y0 + wh, 194f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
+        var floor = Box(g, new Vector3(60f, y0 + 0.05f, 194f), new Vector3(16f, 0.1f, 10f), mStoneDark, true); Tag(floor, "stone"); ArchFloor(floor);
+        MeshObj(g, MeshKit.Gable(10.8f, 1.4f, 16.9f), new Vector3(62f, y0 + wh, 194f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 10.8f, 1.4f, 16.9f, new Vector3(62f, y0 + wh, 194f), Quaternion.Euler(0f, 90f, 0f));
 
         Box(g, new Vector3(59f, y0 + 0.5f, 194f), new Vector3(9f, 0.9f, 0.9f), mIron, true);
         Box(g, new Vector3(59f, y0 + 0.97f, 194f), new Vector3(9f, 0.04f, 0.8f), mBlack, false);
