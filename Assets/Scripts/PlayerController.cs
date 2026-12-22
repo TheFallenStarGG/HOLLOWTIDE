@@ -184,6 +184,12 @@ public class PlayerController : MonoBehaviour
     Material matOn, matOff;
 
     public float Yaw { get { return yaw; } }
+
+    public void SetLook(float y, float p)
+    {
+        yaw = CineYaw = y;
+        pitch = CinePitch = p;
+    }
     public bool Moving { get; private set; }
 
     public static PlayerController Create(Camera camera, Vector3 pos, float yawDeg)
