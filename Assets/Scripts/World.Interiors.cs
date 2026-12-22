@@ -15,10 +15,7 @@ public static partial class World
 
     static CandleStand MakeCandleStand(Transform g, Vector3 pos, int index, CandlePuzzle puzzle)
     {
-        Cyl(g, pos + new Vector3(0f, 0.03f, 0f), 0.18f, 0.06f, mIron);
-        Cyl(g, pos + new Vector3(0f, 0.5f, 0f), 0.03f, 0.9f, mIron);
-        Cyl(g, pos + new Vector3(0f, 0.96f, 0f), 0.1f, 0.03f, mBrass);
-        Cyl(g, pos + new Vector3(0f, 1.06f, 0f), 0.028f, 0.16f, mBone);
+        CandleModel(g, pos);
         var flame = Sph(g, pos + new Vector3(0f, 1.2f, 0f), 0.04f, Surfaces.Glow(new Color(4f, 2.2f, 0.6f)));
         flame.transform.localScale = new Vector3(0.05f, 0.1f, 0.05f);
         var lg = new GameObject("CandleLight").AddComponent<Light>();
@@ -88,10 +85,7 @@ public static partial class World
             foreach (float z in new[] { 55.25f, 59.1f })
             {
                 float x = 28.5f + r * 1.4f;
-                var seat = Box(g, new Vector3(x, y0 + 0.45f, z), new Vector3(0.5f, 0.06f, 2.1f), mWoodMid, true); Tag(seat, "wood");
-                Box(g, new Vector3(x - 0.22f, y0 + 0.8f, z), new Vector3(0.06f, 0.7f, 2.1f), mWoodMid, false);
-                Box(g, new Vector3(x, y0 + 0.22f, z - 1.0f), new Vector3(0.5f, 0.44f, 0.06f), mWoodDark, false);
-                Box(g, new Vector3(x, y0 + 0.22f, z + 1.0f), new Vector3(0.5f, 0.44f, 0.06f), mWoodDark, false);
+                Pew(g, new Vector3(x, y0 + 0.1f, z), 90f, 2.1f);
             }
         MakeFlask(g, new Vector3(29.9f, y0 + 0.49f, 59.1f));
 
@@ -136,9 +130,10 @@ public static partial class World
         var f2 = Box(g, new Vector3(39.9f, by, 57f), new Vector3(1.8f, 0.1f, 3.6f), mWoodDark, true); Tag(f2, "wood");
         var f3 = Box(g, new Vector3(38.5f, by, 57.6f), new Vector3(1f, 0.1f, 2.4f), mWoodDark, true); Tag(f3, "wood");
         var f4 = Box(g, new Vector3(38.5f, by, 55.3f), new Vector3(1f, 0.1f, 0.2f), mWoodDark, true); Tag(f4, "wood");
-        Box(g, new Vector3(38.15f, y0 + 3.3f, 55.3f), new Vector3(0.05f, 6.6f, 0.05f), mWoodMid, false);
-        Box(g, new Vector3(38.85f, y0 + 3.3f, 55.3f), new Vector3(0.05f, 6.6f, 0.05f), mWoodMid, false);
-        for (float ly = 0.4f; ly < 6.4f; ly += 0.35f) Box(g, new Vector3(38.5f, y0 + ly, 55.3f), new Vector3(0.7f, 0.04f, 0.04f), mWoodMid, false);
+        Ladder(g, new Vector3(38.5f, y0 + 0.1f, 55.3f), 7.4f, 0.7f);
+        foreach (float side in new[] { 55f, 59f })
+            Solid(g, new Vector3(39f, y0 + 7.6f, side), new Vector3(4f, 2.2f, 0.4f), "stone");
+        Solid(g, new Vector3(41f, y0 + 7.6f, 57f), new Vector3(0.4f, 2.2f, 4f), "stone");
         MakeClimb(g, new Vector3(38.5f, y0 + 1.2f, 55.85f), new Vector3(1f, 2.4f, 0.8f), new Vector3(38.5f, y0 + 6.6f, 57.2f), 0f, "CLIMB UP");
         MakeClimb(g, new Vector3(38.5f, by + 0.9f, 56.7f), new Vector3(1f, 1.6f, 0.6f), new Vector3(38.5f, y0 + 0.15f, 56.7f), 180f, "CLIMB DOWN");
         Surfaces.Metal(new Color(0.25f, 0.2f, 0.1f), 0.5f);
@@ -193,58 +188,40 @@ public static partial class World
         {
             var cb = Box(g, new Vector3(c.x, cy, c.y), new Vector3(c.z, 0.2f, c.w), mWoodDark, true); Tag(cb, "wood");
         }
-        MeshObj(g, MeshKit.Gable(10.2f, 2.6f, 9f), new Vector3(-28f, y0 + wh, 60f), Quaternion.identity, Vector3.one, mRoof, true); ArchRoof(g, 10.2f, 2.6f, 9f, new Vector3(-28f, y0 + wh, 60f), Quaternion.identity);
+        MeshObj(g, MeshKit.Gable(10.2f, 3.8f, 9f), new Vector3(-28f, y0 + wh, 60f), Quaternion.identity, Vector3.one, mRoof, true); ArchRoof(g, 10.2f, 3.8f, 9f, new Vector3(-28f, y0 + wh, 60f), Quaternion.identity);
         Box(g, new Vector3(-24.5f, y0 + 4f, 62f), new Vector3(0.7f, 3.0f, 0.7f), mStone, false);
 
-        Box(g, new Vector3(-28.4f, y0 + 1.5f, 57.0f), new Vector3(0.05f, 3.0f, 0.05f), mWoodMid, false);
-        Box(g, new Vector3(-27.6f, y0 + 1.5f, 57.0f), new Vector3(0.05f, 3.0f, 0.05f), mWoodMid, false);
-        for (float ly = 0.3f; ly < 3.0f; ly += 0.33f) Box(g, new Vector3(-28f, y0 + ly, 57.0f), new Vector3(0.8f, 0.04f, 0.04f), mWoodMid, false);
+        Ladder(g, new Vector3(-28f, y0 + 0.1f, 57.0f), 3.6f, 0.8f);
         MakeClimb(g, new Vector3(-28f, y0 + 1.2f, 56.6f), new Vector3(1.2f, 2.4f, 0.7f), new Vector3(-28f, y0 + 3.05f, 60.4f), 0f, "CLIMB UP");
         MakeClimb(g, new Vector3(-28f, y0 + 3.7f, 58.6f), new Vector3(1.2f, 1.4f, 0.6f), new Vector3(-26.4f, y0 + 0.15f, 58.4f), 90f, "CLIMB DOWN");
 
-        var table = Box(g, new Vector3(-26.2f, y0 + 0.75f, 60.9f), new Vector3(1.3f, 0.06f, 0.9f), mWoodMid, true);
-        foreach (var lx in new[] { -26.75f, -25.65f }) foreach (var lz in new[] { 60.55f, 61.25f })
-            Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.07f, 0.72f, 0.07f), mWoodDark, false);
+        Table(g, new Vector3(-26.2f, y0 + 0.1f, 60.9f), 0f, 1.3f, 0.9f, 0.68f);
         for (int i = 0; i < 4; i++)
-        {
-            float px = -26.2f + (i % 2 == 0 ? -0.35f : 0.35f), pz = 60.9f + (i < 2 ? -0.22f : 0.22f);
-            Cyl(g, new Vector3(px, y0 + 0.79f, pz), 0.11f, 0.015f, mBone);
-        }
+            Plate(g, new Vector3(-26.2f + (i % 2 == 0 ? -0.38f : 0.34f), y0 + 0.782f, 60.9f + (i < 2 ? -0.24f : 0.24f)));
         Vector3[] cp = { new Vector3(-26.2f, y0, 61.9f), new Vector3(-26.2f, y0, 59.9f), new Vector3(-27.3f, y0, 60.9f), new Vector3(-25.1f, y0, 60.9f) };
         float[] cyaw = { 180f, 0f, 90f, 270f };
         var chairs = new Transform[4];
         for (int i = 0; i < 4; i++)
         {
-            var c = Grp("Chair", g); c.position = cp[i]; c.rotation = Quaternion.Euler(0f, cyaw[i], 0f);
-            Box(c, new Vector3(0f, 0.45f, 0f), new Vector3(0.42f, 0.05f, 0.42f), mWoodMid, true);
-            Box(c, new Vector3(0f, 0.78f, -0.2f), new Vector3(0.42f, 0.6f, 0.05f), mWoodMid, false);
-            foreach (var lx in new[] { -0.18f, 0.18f }) foreach (var lz in new[] { -0.18f, 0.18f })
-                Box(c, new Vector3(lx, 0.22f, lz), new Vector3(0.05f, 0.44f, 0.05f), mWoodDark, false);
+            var c = Chair(g, cp[i] + Y(0.1f), cyaw[i], 0.42f);
             chairs[i] = c;
         }
         var turner = g.gameObject.AddComponent<ChairTurner>();
         turner.chairs = chairs; turner.faceTarget = new Vector3(-23.5f, y0 + 0.5f, 60f);
         MakeNote(g, "diary", new Vector3(-26.4f, y0 + 0.79f, 61.1f), 15f);
-        Box(g, new Vector3(-24.25f, y0 + 0.5f, 63.2f), new Vector3(0.7f, 1.0f, 0.6f), mIron, true);
-        Cyl(g, new Vector3(-24.25f, y0 + 2.0f, 63.2f), 0.07f, 2.0f, mIron, false);
-        Box(g, new Vector3(-26.6f, y0 + 1.0f, 63.65f), new Vector3(1.2f, 2.0f, 0.4f), mWoodDark, true);
+        Stove(g, new Vector3(-24.25f, y0 + 0.1f, 63.2f), 2.7f);
+        Cabinet(g, new Vector3(-26.6f, y0 + 0.1f, 63.62f), 0f, 1.2f, 1.86f, 0.42f);
         MakeFlask(g, new Vector3(-26.9f, y0 + 2.02f, 63.6f));
         var wl = new GameObject("WindowLight").AddComponent<Light>();
         wl.transform.SetParent(g, false); wl.transform.position = new Vector3(-24.5f, y0 + 1.6f, 62.4f);
         wl.type = LightType.Point; wl.range = 6.5f; wl.intensity = 1.3f; wl.color = new Color(1f, 0.62f, 0.3f);
         var wf = wl.gameObject.AddComponent<Flicker>(); wf.target = wl; wf.baseIntensity = 1.3f; wf.amount = 0.12f; wf.speed = 2.5f;
 
-        Box(g, new Vector3(-31.85f, y0 + 0.25f, 57.2f), new Vector3(1.0f, 0.3f, 2.0f), mWoodDark, true);
-        Box(g, new Vector3(-31.85f, y0 + 0.46f, 57.2f), new Vector3(0.9f, 0.12f, 1.9f), mBlanket, false);
-        Box(g, new Vector3(-31.85f, y0 + 0.57f, 56.5f), new Vector3(0.6f, 0.1f, 0.35f), mBone, false);
+        Bed(g, new Vector3(-31.85f, y0 + 0.1f, 57.2f), 0f, 0.92f, 1.95f, -1f);
         MakePickup(g, "towerkey", new Vector3(-31.85f, y0 + 0.66f, 56.6f), 90f);
-        Box(g, new Vector3(-30.0f, y0 + 0.25f, 63.4f), new Vector3(0.8f, 0.5f, 0.45f), mWoodMid, true);
+        Crate(g, new Vector3(-30.0f, y0 + 0.35f, 63.4f), new Vector3(0.8f, 0.5f, 0.45f), 0f, true);
         var horse = Grp("RockingHorse", g); horse.position = new Vector3(-31.2f, y0 + 0.1f, 62.3f); horse.rotation = Quaternion.Euler(0f, 90f, 0f);
-        Box(horse, new Vector3(-0.15f, 0f, 0f), new Vector3(0.05f, 0.06f, 1.0f), mWoodMid, false);
-        Box(horse, new Vector3(0.15f, 0f, 0f), new Vector3(0.05f, 0.06f, 1.0f), mWoodMid, false);
-        Box(horse, new Vector3(0f, 0.4f, 0f), new Vector3(0.28f, 0.34f, 0.7f), mWoodPale, true);
-        BoxE(horse, new Vector3(0f, 0.72f, 0.4f), new Vector3(0.18f, 0.34f, 0.22f), new Vector3(25f, 0f, 0f), mWoodPale, false);
-        Box(horse, new Vector3(0f, 0.8f, 0.22f), new Vector3(0.05f, 0.2f, 0.2f), mShroud, false);
+        HorseModel(horse);
         var rocker = horse.gameObject.AddComponent<Rocker>();
         WallNote(g, "drawing", new Vector3(-31.8f, y0 + 1.4f, 63.83f), Vector3.back);
 
@@ -274,18 +251,15 @@ public static partial class World
         foreach (var pt in prints) pt.gameObject.SetActive(false);
 
         float ay = y0 + 3.0f;
-        Box(g, new Vector3(-28f, ay + 0.25f, 62.8f), new Vector3(0.9f, 0.5f, 0.5f), mWoodMid, true);
-        Box(g, new Vector3(-28f, ay + 0.52f, 62.55f), new Vector3(0.92f, 0.04f, 0.3f), mWoodDark, false);
+        Crate(g, new Vector3(-28f, ay + 0.25f, 62.8f), new Vector3(0.9f, 0.5f, 0.5f), 0f, true);
         MakePickup(g, "mantle", new Vector3(-28f, ay + 0.55f, 62.8f), 0f);
         MakeNote(g, "mantle", new Vector3(-27.2f, ay + 0.03f, 62.4f), 10f);
-        Box(g, new Vector3(-29.0f, ay + 0.3f, 62.6f), new Vector3(0.6f, 0.6f, 0.6f), mWoodPale, true);
-        Box(g, new Vector3(-27.0f, ay + 0.2f, 61.5f), new Vector3(0.5f, 0.4f, 0.4f), mWoodPale, true);
+        Crate(g, new Vector3(-29.0f, ay + 0.3f, 62.6f), Vector3.one * 0.6f, 8f, true);
+        Crate(g, new Vector3(-27.0f, ay + 0.2f, 61.5f), new Vector3(0.5f, 0.4f, 0.4f), -14f, true);
         var man = Grp("Mannequin", g); man.position = new Vector3(-29.0f, ay, 61.2f); man.rotation = Quaternion.Euler(0f, 195f, 0f);
         var mm = Surfaces.Cloth(new Color(0.5f, 0.45f, 0.38f));
-        Cyl(man, new Vector3(0f, 0.55f, 0f), 0.03f, 1.1f, mIron);
-        MeshObj(man, MeshKit.Cone(0.34f, 0.95f, 12), new Vector3(0f, 0.12f, 0f), Quaternion.identity, Vector3.one, mm, false);
-        Cyl(man, new Vector3(0f, 1.2f, 0f), 0.15f, 0.4f, mm);
-        Sph(man, new Vector3(0f, 1.5f, 0f), 0.09f, mm);
+        MannequinModel(man, mm);
+        Solid(man, Y(0.8f), new Vector3(0.4f, 1.6f, 0.4f));
 
         MakeLampPost(g, Ground(-21.3f, 63.4f), true, Ground(-21.6f, 61.3f, 0.05f), 270f);
         MakeFlask(g, Ground(-33.5f, 57.2f, 0.02f));
@@ -324,21 +298,20 @@ public static partial class World
         var floor = Box(g, new Vector3(-38f, y0 + 0.05f, 22f), new Vector3(9f, 0.1f, 7f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
         MeshObj(g, MeshKit.Gable(7.9f, 1.7f, 10.0f), new Vector3(-38f, y0 + wh, 22f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 7.9f, 1.7f, 10.0f, new Vector3(-38f, y0 + wh, 22f), Quaternion.Euler(0f, 90f, 0f));
 
-        MakeBoat(g, new Vector3(-38f, y0 + 0.85f, 21.8f), 90f, 0f);
-        Box(g, new Vector3(-39.3f, y0 + 0.4f, 21.8f), new Vector3(0.15f, 0.8f, 1.2f), mWoodDark, false);
-        Box(g, new Vector3(-36.7f, y0 + 0.4f, 21.8f), new Vector3(0.15f, 0.8f, 1.2f), mWoodDark, false);
+        Boat(g, new Vector3(-38f, y0 + 0.75f, 21.8f), 90f, 0f);
+        foreach (float tx in new[] { -39.1f, -36.9f }) Table(g, new Vector3(tx, y0 + 0.1f, 21.8f), 90f, 1.3f, 0.3f, 0.72f);
         var bc = Box(g, new Vector3(-38f, y0 + 1.1f, 21.8f), new Vector3(3.4f, 0.9f, 1.4f), mWoodDark, true);
         bc.GetComponent<Renderer>().enabled = false;
 
-        Box(g, new Vector3(-39f, y0 + 0.45f, 19.2f), new Vector3(2.4f, 0.9f, 0.7f), mWoodMid, true);
+        Table(g, new Vector3(-39f, y0 + 0.1f, 19.2f), 0f, 2.4f, 0.7f, 0.8f);
         MakeNote(g, "boatlog", new Vector3(-39.2f, y0 + 0.93f, 19.2f), -20f);
         Box(g, new Vector3(-38f, y0 + 1.3f, 25.2f), new Vector3(3.2f, 0.06f, 0.4f), mWoodDark, false);
         MakePickup(g, "oil", new Vector3(-37.0f, y0 + 1.33f, 25.2f), 20f);
         Cyl(g, new Vector3(-40.5f, y0 + 1.5f, 25.2f), 0.1f, 0.3f, mRust, false);
         Cyl(g, new Vector3(-34.4f, y0 + 0.45f, 24.6f), 0.33f, 0.9f, mWoodDark, true);
         Cyl(g, new Vector3(-35.1f, y0 + 0.45f, 25.1f), 0.33f, 0.9f, mRust, true);
-        Box(g, new Vector3(-41.6f, y0 + 0.4f, 19.5f), new Vector3(0.8f, 0.8f, 0.8f), mWoodMid, true);
-        Box(g, new Vector3(-41.5f, y0 + 1.1f, 19.6f), new Vector3(0.6f, 0.6f, 0.6f), mWoodPale, true);
+        Crate(g, new Vector3(-41.6f, y0 + 0.5f, 19.5f), Vector3.one * 0.8f, 4f, true);
+        Crate(g, new Vector3(-41.5f, y0 + 1.2f, 19.6f), Vector3.one * 0.6f, -12f, true);
         BoxE(g, new Vector3(-36f, y0 + 2.2f, 19.0f), new Vector3(1.8f, 1.4f, 0.04f), new Vector3(0f, 0f, 4f), mRope, false);
         BoxE(g, new Vector3(-40.5f, y0 + 2.3f, 24.5f), new Vector3(1.6f, 1.2f, 0.04f), new Vector3(0f, 90f, -3f), mRope, false);
         for (int i = 0; i < 3; i++)
