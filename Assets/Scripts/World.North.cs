@@ -255,7 +255,7 @@ public static partial class World
         Boardwalk(g, vis, new Vector3(62f, 0f, 199.6f), new Vector3(62f, 0f, 214f), 2.4f, 1.75f);
         MakeLampPost(g, new Vector3(60.5f, 1.8f, 212f), true, new Vector3(62f, 1.85f, 210f), 180f);
         Wicker(g, new Vector3(62.8f, 1.8f, 213.5f), 0f, 1f);
-        MakeBoat(g, new Vector3(65.4f, -0.28f, 207f), 10f, 3f);
+        Boat(g, new Vector3(65.4f, -0.28f, 207f), 10f, 3f);
         MakeFlask(g, new Vector3(63.4f, 1.9f, 205f));
         StaticBatchingUtility.Combine(vis.gameObject);
 
