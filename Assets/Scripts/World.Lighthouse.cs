@@ -12,15 +12,49 @@ public static partial class World
         var root = new GameObject("Figure");
         root.transform.SetParent(parent, false);
         var dark = Surfaces.Surf("none", new Color(0.035f, 0.045f, 0.055f), 0.35f, 1f, 0f, 0f);
-        Cyl(root.transform, new Vector3(0f, 0.95f, 0f), 0.2f, 1.1f, dark);
-        Box(root.transform, new Vector3(0f, 1.5f, 0f), new Vector3(0.62f, 0.16f, 0.24f), dark, false);
-        Box(root.transform, new Vector3(-0.32f, 1.05f, 0f), new Vector3(0.09f, 0.95f, 0.1f), dark, false);
-        Box(root.transform, new Vector3(0.32f, 1.05f, 0f), new Vector3(0.09f, 0.95f, 0.1f), dark, false);
         var pivot = Grp("HeadPivot", root.transform);
         pivot.localPosition = new Vector3(0f, 1.58f, 0f);
-        Sph(pivot, new Vector3(0f, 0.14f, 0.02f), 0.14f, dark);
+        FigureModel(root.transform, pivot, dark);
         head = pivot;
         return root;
+    }
+
+    static void LampFloor(Transform tower)
+    {
+        const float holeFrom = 6f * 18f + TowerTheta0, holeTo = 15.5f * 18f + TowerTheta0;
+        Material wood = Grain(mWoodDark);
+        var f = NewForge();
+        for (int i = 0; i < 48; i++)
+        {
+            float a0 = TowerTheta0 + i * 7.5f, a1 = a0 + 7.5f, mid = a0 + 3.75f;
+            bool hole = Mathf.Repeat(mid - holeFrom, 360f) < holeTo - holeFrom;
+            float inner = hole ? 2.6f : 0.45f;
+            var sector = Grp("LampFloor", tower);
+            var v = new Vector3[8];
+            for (int k = 0; k < 8; k++)
+            {
+                float a = ((k & 1) == 0 ? a0 : a1) * Mathf.Deg2Rad, r = (k & 2) == 0 ? inner : 3.3f, y = (k & 4) == 0 ? 23.7f : 24f;
+                v[k] = new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r);
+            }
+            var mesh = new Mesh { name = "Sector" };
+            mesh.vertices = v;
+            mesh.triangles = new[] { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
+            mesh.RecalculateBounds();
+            var mc = sector.gameObject.AddComponent<MeshCollider>();
+            mc.sharedMesh = mesh; mc.convex = true;
+            Tag(sector.gameObject, "wood");
+            Quaternion q = Quaternion.Euler(0f, mid, 0f);
+            float len = 3.3f - inner;
+            f.Box(wood, q * new Vector3(0f, 23.97f, inner + len * 0.5f), new Vector3(2f * Mathf.Sin(3.75f * Mathf.Deg2Rad) * (inner + len * 0.5f) - 0.008f, 0.06f, len), q, 0.008f);
+            f.Box(wood, q * new Vector3(0f, 23.84f, inner + 0.08f), new Vector3(2f * Mathf.Sin(3.75f * Mathf.Deg2Rad) * (inner + 0.2f), 0.2f, 0.12f), q, 0.012f);
+        }
+        for (float a = holeFrom; a < holeTo - 18f; a += 18f)
+        {
+            Quaternion q = Quaternion.Euler(0f, a, 0f), n = Quaternion.Euler(0f, a + 18f, 0f);
+            f.Rod(mIron, q * new Vector3(0f, 24f, 2.6f), q * new Vector3(0f, 24.9f, 2.6f), 0.022f, 0.018f);
+            f.Rod(wood, q * new Vector3(0f, 24.9f, 2.6f), n * new Vector3(0f, 24.9f, 2.6f), 0.035f, 0.035f);
+        }
+        f.Build(tower);
     }
 
     static void BuildLighthouse()
@@ -74,14 +108,7 @@ public static partial class World
             if (i % 4 == 0) Prim(PrimitiveType.Cube, tower, dir * 2.3f + Vector3.up * (0.25f * (i + 1) - 0.5f), new Vector3(0.1f, 0.8f, 0.1f), Quaternion.LookRotation(dir), mIron, false);
         }
 
-        for (int k = 0; k < 20; k++)
-        {
-            if (k >= 8 && k <= 15) continue;
-            float a = (TowerTheta0 + 18f * k) * Mathf.Deg2Rad;
-            Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-            var w = Prim(PrimitiveType.Cube, tower, dir * 1.65f + Vector3.up * 23.85f, new Vector3(1.15f, 0.3f, 3.3f), Quaternion.LookRotation(dir), mWoodDark, true);
-            Tag(w, "wood");
-        }
+        LampFloor(tower);
         for (int k = 0; k < 24; k++)
         {
             float a = k * 15f * Mathf.Deg2Rad;
