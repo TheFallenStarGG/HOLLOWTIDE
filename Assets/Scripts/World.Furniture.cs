@@ -470,40 +470,12 @@ public static partial class World
         f.Build(man);
     }
 
-    static Mesh[] figureBody, figureHead;
-    static Material[] figureMats, figureHeadMats;
 
-    static void FigureModel(Transform root, Transform head, Material m)
+    public static void CinematicRowboat(Transform parent)
     {
-        if (figureBody == null || figureBody[0] == null)
-        {
-            var f = new Forge(91);
-            f.Lathe(m, Vector3.zero, Quaternion.identity, 18,
-                P2(0f, 0f), P2(0.25f, 0.02f), P2(0.2f, 0.45f), P2(0.15f, 0.92f), P2(0.17f, 1.15f), P2(0.23f, 1.36f), P2(0.24f, 1.46f), P2(0.11f, 1.55f), P2(0.055f, 1.6f), P2(0f, 1.6f));
-            foreach (float s in new[] { -1f, 1f })
-            {
-                f.Path(m, new[] { new Vector3(s * 0.19f, 1.45f, 0f), new Vector3(s * 0.31f, 1.25f, 0f), new Vector3(s * 0.33f, 0.92f, 0.03f), new Vector3(s * 0.32f, 0.64f, 0.06f) }, new[] { 0.08f, 0.06f, 0.045f, 0.028f }, 10);
-                for (int i = 0; i < 4; i++)
-                    f.Path(m, new[] { new Vector3(s * 0.32f, 0.65f, 0.035f + i * 0.018f), new Vector3(s * 0.315f, 0.52f - f.Rnd(0f, 0.04f), 0.04f + i * 0.026f) }, new[] { 0.011f, 0.003f }, 5);
-            }
-            for (int i = 0; i < 20; i++)
-            {
-                Quaternion q = Quaternion.Euler(0f, i * 18f, 0f);
-                f.Path(m, new[] { q * new Vector3(0f, 0.35f, 0.2f), q * new Vector3(0f, f.Rnd(-0.25f, 0.02f), f.Rnd(0.22f, 0.3f)) }, new[] { 0.035f, 0.002f }, 5);
-            }
-            figureBody = f.Meshes(out figureMats);
-            var h = new Forge(92);
-            h.Ball(m, new Vector3(0f, 0.14f, 0.02f), new Vector3(0.11f, 0.145f, 0.125f), 20);
-            h.Path(m, new[] { Vector3.zero, new Vector3(0f, 0.08f, 0.01f) }, new[] { 0.06f, 0.07f }, 10);
-            for (int i = 0; i < 28; i++)
-            {
-                Quaternion q = Quaternion.Euler(0f, 50f + i * 9.6f, 0f);
-                h.Path(m, new[] { new Vector3(0f, 0.28f, 0.01f), Y(0.19f) + q * new Vector3(0f, 0f, 0.135f), q * new Vector3(0f, h.Rnd(-0.12f, 0.04f), 0.13f) }, new[] { 0.016f, 0.012f, 0.001f }, 5);
-            }
-            figureHead = h.Meshes(out figureHeadMats);
-        }
-        Forge.Attach(root, figureBody, figureMats);
-        Forge.Attach(head, figureHead, figureHeadMats);
+        var b = Boat(parent, Vector3.zero, 0f, 0f);
+        b.localPosition = Vector3.zero;
+        b.localRotation = Quaternion.identity;
     }
 
     static void KeyModel(Transform t)
