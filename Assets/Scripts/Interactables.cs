@@ -383,6 +383,7 @@ public class LampAssembly : Interactable, IPersist
     public Light beamLight;
     public Drowned[] figures;
     public Vector3 towerPos;
+    public Transform galleryDoor;
     public bool turning;
     public float rot, turnSpeed = 22f;
     readonly bool[] placed = new bool[5];
