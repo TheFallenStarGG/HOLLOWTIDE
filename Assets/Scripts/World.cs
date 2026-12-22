@@ -380,6 +380,8 @@ public static partial class World
             Vector3 c = s + d * ((a + b) * 0.5f) + Vector3.up * ((y0 + y1) * 0.5f);
             var go = Prim(PrimitiveType.Cube, p, c, new Vector3(th, y1 - y0, b - a), rot, m, true);
             Tag(go, "stone");
+            go.name = "Wall";
+            ArchClad(p, s, e, a, b, y0, y1, th, m);
         };
         float cur = 0f;
         foreach (var o in list)
@@ -390,6 +392,7 @@ public static partial class World
             cur = o.b;
         }
         seg(cur, len, 0f, h);
+        ArchCorner(p, s, h, th, m); ArchCorner(p, e, h, th, m);
     }
 
     static void Window(Transform p, Vector3 s, Vector3 e, float a, float b, float y0, float y1, Material frame, Material glass = null)
@@ -404,6 +407,7 @@ public static partial class World
         Prim(PrimitiveType.Cube, p, c, new Vector3(0.07f, h, 0.05f), rot, frame, false);
         Prim(PrimitiveType.Cube, p, c + Vector3.up * (h * 0.5f), new Vector3(0.09f, 0.07f, w + 0.1f), rot, frame, false);
         Prim(PrimitiveType.Cube, p, c - Vector3.up * (h * 0.5f), new Vector3(0.12f, 0.07f, w + 0.12f), rot, frame, false);
+        ArchWindow(p, c, rot, w, h, frame);
     }
 
     static Door MakeDoor(Transform p, Vector3 hinge, Vector3 along, float w, float h, Material m, string key, string lockedText, Vector3 inward)
@@ -418,6 +422,7 @@ public static partial class World
         Prim(PrimitiveType.Cube, pivot, new Vector3(0f, h * 0.2f, w * 0.5f), new Vector3(0.1f, 0.12f, w - 0.1f), Quaternion.identity, mIron, false);
         Prim(PrimitiveType.Sphere, pivot, new Vector3(0.07f, h * 0.48f, w * 0.88f), Vector3.one * 0.07f, Quaternion.identity, mBrass, false);
         Prim(PrimitiveType.Sphere, pivot, new Vector3(-0.07f, h * 0.48f, w * 0.88f), Vector3.one * 0.07f, Quaternion.identity, mBrass, false);
+        ArchDoor(pivot, w, h, m);
         var door = pivot.gameObject.AddComponent<Door>();
         door.leafA = pivot;
         Vector3 nPlus = new Vector3(along.z, 0f, -along.x);
@@ -568,6 +573,7 @@ public static partial class World
         roof.AddComponent<MeshRenderer>().sharedMaterial = mIron;
         roof.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
         var ls = g.gameObject.AddComponent<LampStation>();
+        ArchLamp(g);
         if (!lightable) { ls.interactEnabled = false; ls.lit = false; return ls; }
 
         var flame = Sph(g, new Vector3(0f, 2.82f, 0f), 0.09f, Surfaces.Glow(new Color(4f, 2.2f, 0.6f)));
@@ -590,6 +596,7 @@ public static partial class World
         if (Root != null) Object.Destroy(Root.gameObject);
         zones.Clear(); lamps.Clear(); walkSegs.Clear();
         rng = new System.Random(20261203);
+        archRng = new System.Random(77); arch.Clear();
         Root = new GameObject("World").transform;
         Root.gameObject.isStatic = false;
         InitMaterials();
@@ -628,6 +635,8 @@ public static partial class World
         if (status != null) status("Weathering the ground");
         yield return FinishTerrain();
         BuildWatchers(); yield return null;
+        ArchProps();
+        ArchFlush();
         if (status != null) status("Calling the tide");
         BuildAtmosphere(); yield return null;
         BuildMist();
