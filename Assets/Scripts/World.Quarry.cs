@@ -30,7 +30,8 @@ public static partial class World
         Wall(g, new Vector3(86f, y0, 90f), new Vector3(110f, y0, 90f), wh, 0.3f, mStone, new Op(3f, 5f, 0f, 2.5f), new Op(19f, 21f, 0f, 2.5f));
         Wall(g, new Vector3(96f, y0, 90f), new Vector3(96f, y0, 96f), wh, 0.3f, mStone);
         Wall(g, new Vector3(100f, y0, 90f), new Vector3(100f, y0, 96f), wh, 0.3f, mStone);
-        var floor = Box(g, new Vector3(98f, y0 + 0.05f, 91f), new Vector3(24f, 0.1f, 10f), mStoneDark, true); Tag(floor, "stone");
+        var floor = Box(g, new Vector3(98f, y0 + 0.05f, 91f), new Vector3(24f, 0.1f, 10f), mStoneDark, true); Tag(floor, "stone"); ArchFloor(floor);
+        ArchQuarryRoof(g);
         Box(g, new Vector3(98f, y0 + wh + 0.15f, 91f), new Vector3(25f, 0.3f, 11f), mStoneDark, true);
         for (float bx = 88f; bx <= 108f; bx += 4f) Box(vis, new Vector3(bx, y0 + wh - 0.15f, 91f), new Vector3(0.25f, 0.25f, 10f), mWoodDark, false);
 
@@ -126,8 +127,8 @@ public static partial class World
         Wall(g, hs2, hs3, 2.4f, 0.2f, mWoodMid);
         Wall(g, hs3, hs0, 2.4f, 0.2f, mWoodMid);
         MakeDoor(g, new Vector3(103.5f, y0, 68f), Vector3.right, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(104f, y0, 70f));
-        var sf = Box(g, new Vector3(104.5f, y0 + 0.05f, 70f), new Vector3(5f, 0.1f, 4f), mFloorWood, true); Tag(sf, "wood");
-        MeshObj(g, MeshKit.Gable(4.8f, 1.0f, 5.9f), new Vector3(104.5f, y0 + 2.4f, 70f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
+        var sf = Box(g, new Vector3(104.5f, y0 + 0.05f, 70f), new Vector3(5f, 0.1f, 4f), mFloorWood, true); Tag(sf, "wood"); ArchFloor(sf);
+        MeshObj(g, MeshKit.Gable(4.8f, 1.0f, 5.9f), new Vector3(104.5f, y0 + 2.4f, 70f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 4.8f, 1.0f, 5.9f, new Vector3(104.5f, y0 + 2.4f, 70f), Quaternion.Euler(0f, 90f, 0f));
         Box(g, new Vector3(105.8f, y0 + 0.75f, 71.2f), new Vector3(1.4f, 0.06f, 0.8f), mWoodDark, true);
         foreach (var lx in new[] { 105.2f, 106.4f }) foreach (var lz in new[] { 70.9f, 71.5f })
             Box(g, new Vector3(lx, y0 + 0.4f, lz), new Vector3(0.06f, 0.7f, 0.06f), mWoodDark, false);
