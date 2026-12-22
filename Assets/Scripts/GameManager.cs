@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-public class GameManager : MonoBehaviour
+public partial class GameManager : MonoBehaviour
 {
     public enum State { Loading, Title, Playing, Finale, Complete, Intro }
 
@@ -229,8 +229,8 @@ public class GameManager : MonoBehaviour
 
     void RefreshHud()
     {
-        bool on = (state == State.Playing || state == State.Finale) && !menuOpen;
-        TouchControls.I.SetHudActive(on, state == State.Finale);
+        bool on = state == State.Playing && !menuOpen;
+        TouchControls.I.SetHudActive(on);
     }
 
     public void SetMenuOpen(bool open, MenuSystem.Page p)
@@ -293,6 +293,7 @@ public class GameManager : MonoBehaviour
     void ResetProgress()
     {
         items.Clear(); notes.Clear();
+        keepSave = false;
         GateOpen = false; CaptionShown = false; blackingOut = false; transitioning = false; menuOpen = false;
         playTime = 0f; blackouts = 0; fogMul = 1f; lastObjective = ""; snuffTimer = 0f;
         autoTimer = 0f; saveQueued = false; runCommitted = false; Restoring = false;
@@ -380,7 +381,12 @@ public class GameManager : MonoBehaviour
         TouchControls.I.ShowObjective(ObjectiveText());
     }
 
-    public void RestartLevel() { if (!transitioning) StartCoroutine(RestartRoutine()); }
+    public void RestartLevel()
+    {
+        if (transitioning) return;
+        FinaleDirector.Abort();
+        StartCoroutine(RestartRoutine());
+    }
 
     IEnumerator RestartRoutine()
     {
@@ -405,6 +411,7 @@ public class GameManager : MonoBehaviour
     {
         if (transitioning) return;
         SaveSystem.Save();
+        FinaleDirector.Abort();
         StartCoroutine(ToTitleRoutine());
     }
 
@@ -510,9 +517,11 @@ public class GameManager : MonoBehaviour
         return Mathf.RoundToInt(meters) + " m";
     }
 
+    bool keepSave;
+
     public void CompleteLevel()
     {
-        SaveSystem.Delete();
+        if (!keepSave) SaveSystem.Delete();
         state = State.Complete;
         RefreshHud();
         int m = Mathf.FloorToInt(playTime / 60f), s = Mathf.FloorToInt(playTime % 60f);
@@ -531,7 +540,7 @@ public class GameManager : MonoBehaviour
                      + "\nOil used: " + oil
                      + "\nTimes I lost my nerve: " + blackouts
                      + "\n\n" + ReleaseUrl;
-        MenuSystem.I.ShowResults("Thanks for playing the demo of Hollowtide!", stats, share);
+        MenuSystem.I.ShowResults("YOUR NIGHT AT GULL'S END", stats, share);
     }
 
     void Update()
