@@ -50,28 +50,22 @@ public class IntroDirector : MonoBehaviour
     {
         public Transform root, head;
         public Vector3 rest;
-        public float yaw, yaw0, tilt, sink, trackAt, sinkAt, phase;
-        public bool track;
-    }
-
-    class FloatLantern
-    {
-        public LanternParts parts;
-        public Light light;
-        public bool lit;
-        public Vector3 basePos;
-        public float phase;
+        public float yaw, yaw0, tilt, sink, sinkAt, phase;
+        public bool track, near;
+        public float headYaw, delay, seenAt = -1f;
     }
 
     class GlowCtl
     {
         public IntroGlow g;
         public float target, rate = 1.6f;
+        public Light light;
+        public float power;
     }
 
     public bool Done { get; private set; }
 
-    const string OrderText = "NORTHERN LIGHTS BOARD\nRELIEF ORDER No. 417\n\nTO THE RELIEF KEEPER:\n\nNO WORD FROM GULL'S END LIGHT IN SIX DAYS.\nTHE RADIO IS SILENT. THE KEEPER'S FAMILY\nIS NOT ACCOUNTED FOR.\n\nPROCEED BY THE FIRST BOAT.\nKEEP THE LIGHT.";
+    const string OrderText = "NORTHERN LIGHTS BOARD\nRELIEF ORDER No. 417\n\nTO THE RELIEF KEEPER:\n\nNo word from Gull's End Light\nin six days.\n\nThe radio is silent. The keeper's\nfamily is not accounted for.\n\nProceed by the first boat.\n\nKEEP THE LIGHT.";
 
     static readonly Vector3 P0 = new Vector3(-10f, 0f, -70f), P1 = new Vector3(-12f, 0f, -48f), P2 = new Vector3(-4f, 0f, -32f), P3 = new Vector3(-2.5f, 0f, -15.4f);
     static readonly Vector3 Lamp = new Vector3(6f, 37.1f, 98f);
@@ -94,10 +88,13 @@ public class IntroDirector : MonoBehaviour
     readonly Renderer[] shipGlobes = new Renderer[40];
     Material shipLit, shipDark;
     readonly List<Fig> figs = new List<Fig>();
-    readonly List<FloatLantern> floats = new List<FloatLantern>();
     readonly List<GlowCtl> ctls = new List<GlowCtl>();
+    Transform paper, ansel;
+    AudioSource seaSrc;
+    Text titleT;
+    float lid, seaVol = 0.3f, lanternFade = 1f;
+    bool allWatch;
     readonly List<GlowCtl> schoolG = new List<GlowCtl>(), canneryG = new List<GlowCtl>(), postG = new List<GlowCtl>();
-    GlowCtl beaconG;
     IntroGlow[] shipGlints = new IntroGlow[40];
     float[] shipOffAt = new float[40];
     float[] shipLv = new float[40];
@@ -110,7 +107,7 @@ public class IntroDirector : MonoBehaviour
 
     Canvas canvas;
     Image cover, topBar, botBar, hintBar;
-    Text orderT, subT, logT, wrenT, hintTxt;
+    Text subT, logT, wrenT, hintTxt;
     RectTransform topRt, botRt;
     float barFrac, barPx, barAmt;
 
@@ -119,14 +116,12 @@ public class IntroDirector : MonoBehaviour
     int srcI;
     AudioClip boomClip, swellClip;
 
-    float T, skipHold, hintT, orderStart, nextOar, nextTin, humTarget, humPitch = 1f;
+    float T, skipHold, hintT, nextOar, nextTin, humTarget;
     float cFov = 60f, cRoll, fog = 1f, expo, bloomB, unease, bed = 0.7f, rowVol = 0.35f;
     Vector3 cPos, cLook;
-    bool hand = true, rowing, tins, finished, seen, sinkAll;
-    int lastTyped = -1, curBeat = -1;
-    float flare = 1f;
+    bool hand = true, rowing, tins, finished, seen;
+    int curBeat = -1;
     float lampLevel, lampDeathT = -1f, lampOnT = -1f, beamAng;
-    float shipDrift;
     Vector3 shipBase;
     bool pendingRestore;
 
@@ -180,14 +175,6 @@ public class IntroDirector : MonoBehaviour
         return 3f * k * k * (P1 - P0) + 6f * k * s * (P2 - P1) + 3f * s * s * (P3 - P2);
     }
 
-    static Vector3 Along(Vector3[] p, float u)
-    {
-        if (p.Length == 1) return p[0];
-        float f = Mathf.Clamp01(u) * (p.Length - 1);
-        int i = Mathf.Min((int)f, p.Length - 2);
-        return Vector3.Lerp(p[i], p[i + 1], Ease(f - i));
-    }
-
     Beat B(string id) { return bm[id]; }
 
     void AddBeat(string id, string who, string text, float gap, float dur)
@@ -199,26 +186,24 @@ public class IntroDirector : MonoBehaviour
 
     void Schedule()
     {
-        AddBeat("order", "", OrderText, 0.6f, 10.2f);
-        AddBeat("ansel_01", "ansel", "There she is. Gull's End.", 1.6f, 0f);
-        AddBeat("ansel_02", "ansel", "A hundred and six souls on that rock, last winter. Cannery hands. Quarrymen. A schoolmistress and her twelve. And the Hales, up in the light.", 1.0f, 0f);
-        AddBeat("ansel_03", "ansel", "Thirty years I've worked this crossing, and I never once saw that lamp go dark.", 1.2f, 0f);
-        AddBeat("ansel_04", "ansel", "Three nights, now.", 0.9f, 0f);
-        AddBeat("chain", "", "", 0.5f, 5.2f);
-        AddBeat("ansel_05", "ansel", "Eight weeks back, the Marta Lise came drifting in off the north rocks.", 0.4f, 0f);
-        AddBeat("ansel_06", "ansel", "Forty lanterns hung along her rail. Every one burning. Not a soul aboard.", 0.5f, 0f);
-        AddBeat("ansel_07", "ansel", "Cullen's men towed her in. A week later, the night crew at the cannery never came home. After that, the radio went quiet.", 1.2f, 0f);
-        AddBeat("hale_01", "hale", "Night nine. The children have started counting at their desks. Not numbers. People. Miss Aldous asked whom they were counting, and they told her the names.", 2.4f, 0f);
-        AddBeat("hale_02", "hale", "Night twenty-one. The cannery line is running by itself. We hear the tins from the light, all night long. Nobody goes to look.", 0.9f, 0f);
-        AddBeat("hale_03", "hale", "Night thirty-eight. Every post from the dock to the light was burning when I woke. I did not light them.", 0.9f, 0f);
-        AddBeat("beacon", "", "", 0.3f, 4.6f);
-        AddBeat("ansel_08", "ansel", "When we get in close, you'll see them. Standing in the shallows.", 2.4f, 0f);
-        AddBeat("ansel_09", "ansel", "Don't call out. Don't wave. Whatever you do, don't wave.", 0.8f, 0f);
-        AddBeat("ansel_10", "ansel", "Long as that lamp was burning, they kept to the water. That's what we all believed.", 0.8f, 0f);
-        AddBeat("ansel_11", "ansel", "This is as far as I go. Nobody lands on that dock after dark.", 1.0f, 0f);
-        AddBeat("ansel_12", "ansel", "I'll be back at first light. If there's still a light to come back to.", 1.0f, 0f);
-        AddBeat("wren_01", "wren", "Papa counts them every night. He never gets the same number twice.", 1.8f, 0f);
-        AddBeat("tail", "", "", 0.2f, 3.4f);
+        AddBeat("wren_01", "wren", "Papa says if the light goes out, we have to be very quiet.", 2.8f, 0f);
+        AddBeat("ansel_01", "ansel", "Wake up. That's her. Gull's End.", 2.4f, 0f);
+        AddBeat("order", "", "", 0.3f, 5.5f);
+        AddBeat("ansel_02", "ansel", "Keeper's name is Hale. Got a wife, and a little girl.", 0.4f, 0f);
+        AddBeat("ansel_03", "ansel", "Thirty years on this water, and I've never seen that lamp go\u2014", 1.8f, 0f);
+        AddBeat("dead", "", "", 0f, 6f);
+        AddBeat("ansel_04", "ansel", "...Row's not far now. Say nothing.", 0f, 0f);
+        AddBeat("ansel_05", "ansel", "That's the Marta Lise. Don't look at her long.", 4.5f, 0f);
+        AddBeat("ansel_06", "ansel", "She came home with every lantern lit, and nobody aboard.", 1.6f, 0f);
+        AddBeat("hale_01", "hale", "Night nine. The children are counting people who aren't there.", 5.5f, 0f);
+        AddBeat("hale_02", "hale", "Night twenty-one. The cannery is running. There's no one inside.", 2.6f, 0f);
+        AddBeat("hale_03", "hale", "Night thirty-eight. Every lamp on the path was burning. I didn't light them.", 2.6f, 0f);
+        AddBeat("ansel_07", "ansel", "Eyes in the boat. Whatever you do, don't wave.", 2.8f, 0f);
+        AddBeat("ansel_08", "ansel", "They're not watching the tower anymore.", 5.5f, 0f);
+        AddBeat("ansel_09", "ansel", "I'll be back at first light. If there's a light to come back to.", 8f, 0f);
+        AddBeat("leave", "", "", 0.5f, 6.5f);
+        AddBeat("wren_02", "wren", "You came on the boat. Will you turn it back on?", 0.6f, 0f);
+        AddBeat("tail", "", "", 0.6f, 2.8f);
 
         float t = 0f;
         foreach (var b in beats)
@@ -264,6 +249,14 @@ public class IntroDirector : MonoBehaviour
         return c;
     }
 
+    GlowCtl Site(Vector3 at, float size, float range, float power, float rate)
+    {
+        var c = Ctl(MakeGlow(stage, at, new Color(1f, 0.62f, 0.3f, 0.7f), size, 0f), rate);
+        c.light = MakeLight(stage, at + new Vector3(0f, 0f, -0.7f), new Color(1f, 0.6f, 0.28f), range, 0f, false);
+        c.power = power;
+        return c;
+    }
+
     Light MakeLight(Transform parent, Vector3 localPos, Color c, float range, float intensity, bool on)
     {
         var go = new GameObject("ILight");
@@ -288,7 +281,71 @@ public class IntroDirector : MonoBehaviour
         boatLantern.root.localScale = Vector3.one * 1.15f;
         boatLight = MakeLight(boatRoot, new Vector3(0.28f, 1.1f, 1.7f), new Color(1f, 0.62f, 0.3f), 15f, 3.2f, true);
         boatGlint = MakeGlow(boatRoot, new Vector3(0.28f, 1.0f, 1.7f), new Color(1f, 0.6f, 0.25f, 0.55f), 1.1f, 1f);
+        BuildPaper();
+        BuildAnsel();
         AnimateOars(0f);
+    }
+
+    void BuildPaper()
+    {
+        var go = new GameObject("IOrder");
+        go.transform.SetParent(boatRoot, false);
+        Vector3 at = new Vector3(0f, 0.78f, 0.62f), eye = new Vector3(0f, 1f, 0.25f);
+        go.transform.localPosition = at;
+        go.transform.localRotation = Quaternion.LookRotation(at - eye, Vector3.up);
+        paper = go.transform;
+
+        var cgo = new GameObject("Sheet");
+        cgo.transform.SetParent(paper, false);
+        var cv = cgo.AddComponent<Canvas>();
+        cv.renderMode = RenderMode.WorldSpace;
+        var scaler = cgo.AddComponent<CanvasScaler>();
+        scaler.dynamicPixelsPerUnit = 3f;
+        var rt = cgo.GetComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(600f, 760f);
+        rt.localScale = Vector3.one * 0.00036f;
+        UiKit.Img(UiKit.Stretch("Back", rt), UiKit.White, new Color(0.50f, 0.43f, 0.31f, 1f));
+        var txt = UiKit.Txt(rt, "Order", OrderText, 33, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(550f, 720f), false, true, FontRole.Typewriter);
+        txt.color = new Color(0.07f, 0.05f, 0.03f, 1f);
+        var sh = txt.GetComponent<Shadow>();
+        if (sh != null) Destroy(sh);
+
+        var f = new Forge(811);
+        var skin = Surfaces.Cloth(new Color(0.42f, 0.29f, 0.22f));
+        var coat = Surfaces.Cloth(new Color(0.07f, 0.09f, 0.11f));
+        foreach (float side in new[] { -1f, 1f })
+        {
+            f.Rod(skin, new Vector3(side * 0.125f, -0.105f, -0.004f), new Vector3(side * 0.082f, -0.075f, -0.012f), 0.017f, 0.01f, 12);
+            f.Ball(skin, new Vector3(side * 0.082f, -0.075f, -0.012f), new Vector3(0.011f, 0.012f, 0.008f), 12);
+            f.Ball(skin, new Vector3(side * 0.132f, -0.112f, 0.006f), new Vector3(0.028f, 0.036f, 0.024f), 14);
+            f.Rod(coat, new Vector3(side * 0.14f, -0.13f, 0f), new Vector3(side * 0.24f, -0.3f, -0.07f), 0.033f, 0.055f, 14);
+        }
+        f.Build(paper);
+    }
+
+    void BuildAnsel()
+    {
+        var go = new GameObject("IAnsel");
+        go.transform.SetParent(boatRoot, false);
+        ansel = go.transform;
+        ansel.localPosition = new Vector3(0f, 0f, -0.55f);
+        var f = new Forge(812);
+        var coat = Surfaces.Cloth(new Color(0.09f, 0.10f, 0.09f));
+        var hat = Surfaces.Cloth(new Color(0.14f, 0.11f, 0.06f));
+        var skin = Surfaces.Cloth(new Color(0.36f, 0.25f, 0.19f));
+        var beard = Surfaces.Cloth(new Color(0.34f, 0.33f, 0.31f));
+        f.Lathe(coat, new Vector3(0f, 0.3f, 0f), Quaternion.identity, 24, new Vector2(0f, 0f), new Vector2(0.27f, 0f), new Vector2(0.22f, 0.3f), new Vector2(0.25f, 0.55f), new Vector2(0.15f, 0.68f), new Vector2(0f, 0.7f));
+        f.Ball(skin, new Vector3(0f, 1.11f, 0.02f), new Vector3(0.11f, 0.13f, 0.11f), 20);
+        f.Ball(beard, new Vector3(0f, 1.05f, 0.09f), new Vector3(0.085f, 0.08f, 0.055f), 16);
+        f.Lathe(hat, new Vector3(0f, 1.17f, 0.01f), Quaternion.identity, 24, new Vector2(0f, 0f), new Vector2(0.21f, 0f), new Vector2(0.125f, 0.035f), new Vector2(0.105f, 0.11f), new Vector2(0f, 0.135f));
+        foreach (float side in new[] { -1f, 1f })
+        {
+            f.Rod(coat, new Vector3(side * 0.22f, 0.88f, 0f), new Vector3(side * 0.34f, 0.68f, 0.18f), 0.075f, 0.055f, 12);
+            f.Rod(coat, new Vector3(side * 0.34f, 0.68f, 0.18f), new Vector3(side * 0.36f, 0.76f, 0.42f), 0.055f, 0.045f, 12);
+            f.Ball(skin, new Vector3(side * 0.36f, 0.77f, 0.44f), new Vector3(0.042f, 0.042f, 0.05f), 12);
+        }
+        f.Build(ansel);
+        go.SetActive(false);
     }
 
     void AnimateOars(float dt)
@@ -354,8 +411,10 @@ public class IntroDirector : MonoBehaviour
         Vector3 d = BezD(s); d.y = 0f; d.Normalize();
         Vector3 right = new Vector3(d.z, 0f, -d.x);
         Vector3 pos = p + right * lateral;
-        pos.y = -0.85f;
-        return MakeFig(pos);
+        pos.y = -0.82f;
+        var f = MakeFig(pos);
+        f.delay = 0.25f + 0.6f * Random.value;
+        return f;
     }
 
     void BuildStage()
@@ -363,42 +422,23 @@ public class IntroDirector : MonoBehaviour
         stage = new GameObject("IntroStage").transform;
         BuildBoat();
 
-        pb27 = BezP(0.27f);
-        shipBase = pb27 + new Vector3(-36f, 0.1f, 2.5f);
         BuildShip();
-        shipRoot.position = shipBase;
-        shipRoot.rotation = Quaternion.Euler(0f, 84f, 0f);
-
-        float[] cx = { -3.5f, -8.5f, -13.5f, -18.5f, -23f };
-        float[] cz = { 1.0f, 1.6f, 2.0f, 2.4f, 2.6f };
-        for (int i = 0; i < 5; i++)
-        {
-            var fl = new FloatLantern();
-            fl.parts = LanternModel.Build(stage, false);
-            fl.parts.root.localScale = Vector3.one * 1.3f;
-            CineModels.Raft(fl.parts.root);
-            fl.basePos = pb27 + new Vector3(cx[i], -0.12f, cz[i]);
-            fl.parts.root.position = fl.basePos;
-            fl.phase = i * 1.7f;
-            if (i == 0 || i == 2 || i == 4) fl.light = MakeLight(fl.parts.root, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.6f, 0.3f), 7f, 1.3f, false);
-            floats.Add(fl);
-        }
+        Vector3 sd = BezD(0.23f); sd.y = 0f; sd.Normalize();
+        shipDir = sd;
+        shipBase = BezP(0.23f) - new Vector3(sd.z, 0f, -sd.x) * 6f;
+        shipYaw = Mathf.Atan2(-sd.x, -sd.z) * Mathf.Rad2Deg;
+        PlaceShip(0f);
+        shipRoot.gameObject.SetActive(false);
 
         figRoot = new GameObject("IFigs").transform;
         figRoot.SetParent(stage, false);
-        figA = FigAt(0.50f, 5.5f);
-        figB = FigAt(0.56f, -6.5f);
-        figC = FigAt(0.60f, 9f);
-        var rnd = new System.Random(11);
-        for (int i = 0; i < 15; i++)
+        float[] ss = { 0.49f, 0.535f, 0.575f, 0.615f, 0.65f, 0.69f, 0.73f, 0.80f, 0.85f, 0.90f, 0.945f };
+        float[] lat = { 3.6f, -3.4f, 3.3f, -4.6f, 3.9f, -3.3f, 5.2f, -5.4f, 5.6f, -5.8f, 5.7f };
+        for (int i = 0; i < ss.Length; i++)
         {
-            float s = 0.44f + i * 0.036f;
-            float lat = (4.5f + (float)rnd.NextDouble() * 12f) * (rnd.NextDouble() < 0.5 ? -1f : 1f);
-            if (Mathf.Abs(s - 0.5f) < 0.02f || Mathf.Abs(s - 0.56f) < 0.02f || Mathf.Abs(s - 0.6f) < 0.02f) lat *= 2.2f;
-            FigAt(s, lat);
+            FigAt(ss[i], lat[i]);
+            FigAt(ss[i] + 0.018f, -Mathf.Sign(lat[i]) * (8f + (i % 3) * 3f));
         }
-        FigAt(0.93f, 5.6f);
-        FigAt(0.97f, -5.8f);
         figRoot.gameObject.SetActive(false);
 
         beamRoot = new GameObject("IBeam").transform;
@@ -419,24 +459,24 @@ public class IntroDirector : MonoBehaviour
         lampGlow = MakeGlow(stage, Lamp, new Color(1f, 0.8f, 0.5f, 0.6f), 16f, 0f);
         lampGlow.wobble = 0.05f;
 
-        Vector3[] school = { new Vector3(-37.4f, 6.0f, 160.4f), new Vector3(-30.6f, 6.0f, 160.4f), new Vector3(-34f, 9.9f, 165f) };
-        foreach (var p in school) schoolG.Add(Ctl(MakeGlow(stage, p, new Color(1f, 0.62f, 0.3f, 0.7f), 5.5f, 0f), 1.4f));
-        Vector3[] can = { new Vector3(62.75f, 4.0f, 188.5f), new Vector3(65.75f, 4.0f, 188.5f), new Vector3(60.5f, 4.7f, 212f) };
-        foreach (var p in can) { var gc = Ctl(MakeGlow(stage, p, new Color(1f, 0.58f, 0.28f, 0.7f), 6f, 0f), 2.2f); gc.g.wobble = 0.25f; gc.g.speed = 4f; canneryG.Add(gc); }
-        Vector2[] posts = { new Vector2(-7.2f, 7.4f), new Vector2(2.6f, 9.5f), new Vector2(-8f, 18.5f), new Vector2(3.4f, 24f), new Vector2(2.4f, 56.4f), new Vector2(10.6f, 88f) };
-        for (int i = 0; i < posts.Length; i++)
-        {
-            float py = World.H(posts[i].x, posts[i].y) + 2.85f;
-            float sz = i == posts.Length - 1 ? 4.5f : 4.0f;
-            postG.Add(Ctl(MakeGlow(stage, new Vector3(posts[i].x, py, posts[i].y), new Color(1f, 0.62f, 0.3f, 0.75f), sz, 0f), 2.5f));
-        }
-        beaconG = Ctl(MakeGlow(stage, Vector3.zero, new Color(1f, 0.62f, 0.3f, 0.8f), 5f, 0f), 1.0f);
-        beaconG.g.transform.SetParent(boatRoot, false);
-        beaconG.g.transform.localPosition = new Vector3(0.28f, 1.0f, 1.7f);
+        schoolG.Add(Site(new Vector3(-37.4f, 6.0f, 160.6f), 2.6f, 10f, 2.4f, 1.6f));
+        schoolG.Add(Site(new Vector3(-30.6f, 6.0f, 160.6f), 2.6f, 10f, 2.4f, 1.6f));
+        canneryG.Add(Site(new Vector3(62.75f, 4.0f, 188.6f), 2.8f, 11f, 2.6f, 2.4f));
+        canneryG.Add(Site(new Vector3(65.75f, 4.0f, 188.6f), 2.8f, 11f, 2.6f, 2.4f));
+        foreach (var c in canneryG) { c.g.wobble = 0.25f; c.g.speed = 4f; }
+        Vector2[] posts = { new Vector2(10.6f, 88f), new Vector2(2.4f, 56.4f), new Vector2(3.4f, 24f), new Vector2(-8f, 18.5f), new Vector2(2.6f, 9.5f), new Vector2(-7.2f, 7.4f) };
+        foreach (var q in posts)
+            postG.Add(Site(new Vector3(q.x, World.H(q.x, q.y) + 2.85f, q.y), 2.2f, 12f, 2.6f, 3f));
     }
 
-    Vector3 pb27;
-    Fig figA, figB, figC;
+    Vector3 shipDir;
+    float shipYaw;
+
+    void PlaceShip(float u)
+    {
+        shipRoot.position = shipBase + shipDir * Mathf.Lerp(12f, -9f, u) + new Vector3(0f, Mathf.Sin(T * 0.7f) * 0.08f, 0f);
+        shipRoot.rotation = Quaternion.Euler(Mathf.Sin(T * 0.6f) * 1.2f, shipYaw, Mathf.Sin(T * 0.5f + 1f) * 1.6f);
+    }
 
     void BeamMesh(Transform arm, Mesh m, Material mat, float scale)
     {
@@ -471,8 +511,8 @@ public class IntroDirector : MonoBehaviour
         barPx = barFrac * 1080f;
 
         var mid = new Vector2(0.5f, 0.5f);
-        orderT = UiKit.Txt(root, "Order", "", 40, TextAnchor.MiddleLeft, mid, new Vector2(0f, 0f), new Vector2(1100f, 620f), false, true, FontRole.Typewriter);
-        orderT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
+        titleT = UiKit.Txt(root, "Title", "HOLLOWTIDE", 96, TextAnchor.MiddleCenter, mid, Vector2.zero, new Vector2(1400f, 200f), false, false, FontRole.Italic);
+        titleT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
         subT = UiKit.Txt(root, "Sub", "", 40, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, barPx + 70f), new Vector2(1600f, 160f), false, true, FontRole.Italic);
         subT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
         logT = UiKit.Txt(root, "Log", "", 46, TextAnchor.MiddleCenter, mid, new Vector2(0f, -150f), new Vector2(1400f, 320f), false, true, FontRole.Hand);
@@ -543,6 +583,10 @@ public class IntroDirector : MonoBehaviour
             srcs[i] = gameObject.AddComponent<AudioSource>();
             srcs[i].playOnAwake = false; srcs[i].spatialBlend = 0f;
         }
+        seaSrc = gameObject.AddComponent<AudioSource>();
+        seaSrc.playOnAwake = false; seaSrc.spatialBlend = 0f; seaSrc.loop = true; seaSrc.volume = 0f;
+        seaSrc.clip = ProcAudio.Get("sea");
+        if (seaSrc.clip != null) seaSrc.Play();
         boomClip = MakeBoom();
         swellClip = MakeSwell();
     }
@@ -560,7 +604,9 @@ public class IntroDirector : MonoBehaviour
 
     void Voice(Beat b)
     {
-        if (b.clip != null) voiceSrc.PlayOneShot(b.clip, b.who == "wren" ? 0.95f : 1f);
+        if (b.clip == null) return;
+        voiceSrc.panStereo = b.id == "wren_02" ? -0.45f : 0f;
+        voiceSrc.PlayOneShot(b.clip, 1f);
     }
 
     void SetBoat(float s)
@@ -577,145 +623,165 @@ public class IntroDirector : MonoBehaviour
 
     Vector3 BoatPoint(Vector3 local) { return boatRoot.TransformPoint(local); }
 
-    void Pano(float bearing, float pitch)
+    Vector3 Ground(float x, float z, float up, float floor)
     {
-        float b = bearing * Mathf.Deg2Rad, p = pitch * Mathf.Deg2Rad;
-        Vector3 dir = new Vector3(Mathf.Sin(b), 0f, Mathf.Cos(b));
-        cPos = new Vector3(6f, 38.4f, 98f) + dir * 4.9f;
-        Vector3 f = new Vector3(dir.x * Mathf.Cos(p), Mathf.Sin(p), dir.z * Mathf.Cos(p));
-        cLook = cPos + f * 80f;
+        return new Vector3(x, Mathf.Max(World.H(x, z), floor) + up, z);
+    }
+
+    void Turn(float yaw, float pitch)
+    {
+        cLook = cPos + Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward * 10f;
     }
 
     void BuildShots()
     {
-        Vector3 fwd = new Vector3(0f, 1.2f, -8f);
+        Vector3 eye = new Vector3(0f, 1f, 0.25f);
+        Vector3 lampAim = new Vector3(6f, 35f, 98f);
 
-        AddShot(B("order").end + 0.8f, 0f, 0f, (u, t) =>
+        AddShot(B("ansel_01").start - 0.2f, 0f, 0f, (u, t) =>
         {
             SetBoat(0f);
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            cLook = new Vector3(6f, 26f, 98f);
-            cFov = 60f; fog = 1f; bed = 0.3f; hand = false;
+            cPos = BoatPoint(eye); cLook = paper.position;
+            fog = 1f; bed = 0.1f; hand = false; lid = 1f; seaVol = Mathf.Lerp(0f, 0.45f, u * 3f);
         });
 
-        AddShot(B("ansel_01").end + 1.8f, 1.4f, 0f, (u, t) =>
+        AddShot(B("order").end, 0f, 0f, (u, t) =>
         {
+            float k = t - (B("ansel_01").start - 0.2f);
+            lid = k < 0.9f ? Mathf.Lerp(1f, 0.45f, Ease(k / 0.9f)) : k < 1.5f ? Mathf.Lerp(0.45f, 1f, Ease((k - 0.9f) / 0.6f)) : Mathf.Lerp(1f, 0f, Ease((k - 1.5f) / 1.6f));
             SetBoat(Mathf.Lerp(0f, 0.04f, u));
-            cPos = BoatPoint(Vector3.Lerp(new Vector3(0.12f, 0.92f, 0.7f), new Vector3(0f, 1f, 0.25f), Ease(u)));
-            Vector3 lw = boatLantern.root.position + new Vector3(0f, 0.22f, 0f);
-            cLook = Vector3.Lerp(lw, new Vector3(6f, 26f, 98f), Ease((u - 0.2f) * 1.4f));
-            cFov = Mathf.Lerp(38f, 60f, Ease(u));
-            fog = Mathf.Lerp(1f, 0.3f, Ease(u));
-            expo = 0.15f; bloomB = (1f - u) * 0.4f; bed = 0.6f + 0.2f * u;
+            cPos = BoatPoint(eye); cLook = paper.position;
+            cFov = Mathf.Lerp(54f, 48f, Ease(u));
+            fog = 0.5f; expo = 0.1f; bloomB = Mathf.Clamp01(1f - k / 3f) * 0.6f; bed = 0.35f; seaVol = 0.3f;
         });
 
-        AddShot(B("ansel_02").end + 0.8f, 0f, 0f, (u, t) =>
+        float upStart = B("ansel_02").start;
+        AddShot(B("ansel_02").end + 1f, 0f, 0f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.04f, 0.15f, u));
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            cLook = Vector3.Lerp(new Vector3(6f, 20f, 98f), new Vector3(6f, 36f, 98f), Ease(u));
-            cFov = Mathf.Lerp(58f, 42f, Ease(u));
-            fog = 0.28f; expo = 0.25f; bed = 0.8f;
+            SetBoat(Mathf.Lerp(0.04f, 0.11f, u));
+            cPos = BoatPoint(eye);
+            Vector3 a = (paper.position - cPos).normalized, b = (lampAim - cPos).normalized;
+            float k = Ease((t - upStart) / 3.2f);
+            cLook = cPos + Vector3.Slerp(a, b, k) * 20f;
+            cFov = Mathf.Lerp(48f, 54f, k);
+            fog = Mathf.Lerp(0.5f, 0.25f, k); expo = 0.2f; bed = 0.6f;
         });
 
-        AddShot(B("chain").start, 0f, 0f, (u, t) =>
+        float death = B("ansel_03").end - 0.35f;
+        AddShot(B("dead").end, 0f, 0f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.15f, 0.2f, u));
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            cLook = new Vector3(6f, 36f - u * 2f, 98f);
-            cFov = Mathf.Lerp(36f, 32f, u);
-            fog = 0.26f; expo = 0.25f; bed = 0.8f;
-            unease = Mathf.Clamp01((t - B("ansel_04").start) / 2f) * 0.3f;
+            bool dark = t >= death;
+            SetBoat(Mathf.Lerp(0.11f, 0.18f, EaseOut(u)));
+            cPos = BoatPoint(eye); cLook = lampAim;
+            float z = Ease((t - B("ansel_03").start) / Mathf.Max(1f, death - B("ansel_03").start));
+            cFov = Mathf.Lerp(54f, 36f, z);
+            fog = dark ? Mathf.Lerp(0.25f, 0.8f, (t - death) / 5f) : 0.25f;
+            expo = dark ? -0.1f : 0.2f;
+            bed = dark ? 0f : 0.6f; seaVol = dark ? 0.06f : 0.3f;
+            unease = dark ? Mathf.Clamp01((t - death) / 4f) * 0.45f : 0f;
         });
 
-        AddShot(B("chain").end, 0f, 0f, (u, t) =>
+        AddShot(B("ansel_04").end + 2f, 0f, 0f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.2f, 0.27f, u));
-            cPos = BoatPoint(Vector3.Lerp(new Vector3(0f, 1f, 0.25f), new Vector3(0.2f, 0.8f, 0.5f), Ease(u)));
-            Vector3[] pts = { new Vector3(6f, 34f, 98f), floats[0].basePos + new Vector3(0f, 0.3f, 0f), floats[4].basePos + new Vector3(0f, 0.3f, 0f), shipRoot.position + new Vector3(0f, 1.8f, 0f) };
-            cLook = Along(pts, u);
-            cFov = Mathf.Lerp(48f, 50f, u);
-            fog = Mathf.Lerp(0.3f, 0.5f, u); expo = 0.2f; bed = 0.75f; unease = 0.3f;
+            SetBoat(Mathf.Lerp(0.18f, 0.19f, u));
+            cPos = BoatPoint(eye);
+            cLook = Vector3.Lerp(lampAim, boatLantern.root.position + new Vector3(0f, 0.15f, 0f), Ease(u * 1.8f));
+            cFov = Mathf.Lerp(48f, 44f, u); fog = 0.85f; expo = -0.05f; bed = 0.15f; seaVol = 0.12f; unease = 0.35f;
         });
 
-        AddShot(B("ansel_07").end + 1.2f, 0f, 0.5f, (u, t) =>
+        float shipStart = shots[shots.Count - 1].end;
+        float shipEnd = B("ansel_06").end + 3f;
+        AddShot(shipEnd, 0f, 0.8f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.27f, 0.4f, u));
-            cPos = BoatPoint(new Vector3(0.1f, 0.9f, 0.4f));
-            cLook = shipRoot.position + new Vector3(0f, 1.6f, 0f);
-            cFov = Mathf.Lerp(52f, 46f, Ease(u));
-            fog = 0.55f; expo = 0.2f; bed = 0.7f; unease = 0.25f;
+            SetBoat(Mathf.Lerp(0.19f, 0.27f, u));
+            PlaceShip(u);
+            cPos = BoatPoint(new Vector3(-0.15f, 0.95f, 0.2f));
+            Vector3 aim = shipRoot.position + new Vector3(0f, 1.9f, 0f);
+            Vector3 ahead = BoatPoint(new Vector3(-2f, 1f, 6f));
+            cLook = Vector3.Lerp(ahead, aim, Ease((t - shipStart) / 2.2f));
+            cFov = Mathf.Lerp(64f, 56f, u); fog = 0.75f; expo = 0.15f; bed = 0.45f; seaVol = 0.25f; unease = 0.3f; rowVol = 0f;
         });
 
-        AddShot(B("hale_01").end + 0.5f, 0.6f, 0.3f, (u, t) =>
-        {
-            SetBoat(0.4f);
-            Pano(Mathf.Lerp(306f, 342f, Ease(u)), -13f);
-            cFov = 46f; fog = 0.3f; expo = 0.55f; bed = 0.5f; unease = 0.1f;
-        });
-
-        AddShot(B("hale_02").end + 0.4f, 0.4f, 0.3f, (u, t) =>
-        {
-            SetBoat(0.4f);
-            Pano(Mathf.Lerp(8f, 42f, Ease(u)), -12f);
-            cFov = 46f; fog = 0.3f; expo = 0.55f; bed = 0.5f; unease = 0.15f;
-        });
-
-        AddShot(B("beacon").end, 0.4f, 0.5f, (u, t) =>
+        AddShot(B("hale_01").end + 1.2f, 0.9f, 0.6f, (u, t) =>
         {
             SetBoat(0.4f);
-            Pano(Mathf.Lerp(188f, 178f, Ease(u)), Mathf.Lerp(-15f, -22f, Ease(u)));
-            cFov = Mathf.Lerp(46f, 38f, Ease(u)); fog = 0.3f; expo = 0.55f; bed = 0.5f; unease = 0.2f;
+            cPos = Vector3.Lerp(Ground(-31.5f, 148f, 0.75f, 4.4f), Ground(-33f, 152.5f, 0.75f, 4.4f), u);
+            cLook = new Vector3(-34f, 6f, 161f);
+            cFov = Mathf.Lerp(54f, 48f, u); fog = 0.55f; expo = 0.35f; bed = 0.35f; seaVol = 0.03f; unease = 0.2f;
         });
 
-        AddShot(B("ansel_08").end + 0.5f, 1.0f, 0f, (u, t) =>
+        AddShot(B("hale_02").end + 1.2f, 0.7f, 0.6f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.4f, 0.52f, u));
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            Vector3 fh = figA.rest + new Vector3(0f, 1.6f, 0f);
-            cLook = u < 0.55f ? Vector3.Lerp(fwd, fh, Ease(u / 0.55f)) : Vector3.Lerp(fh, fwd, Ease((u - 0.55f) / 0.45f));
-            cFov = Mathf.Lerp(58f, 52f, u); fog = 0.55f; expo = 0.2f; bed = 0.75f; unease = 0.2f;
+            SetBoat(0.4f);
+            cPos = Vector3.Lerp(Ground(68f, 178f, 0.6f, 2f), Ground(65f, 181.5f, 0.6f, 2f), u);
+            cLook = new Vector3(63f, 3.7f, 189f);
+            cFov = Mathf.Lerp(54f, 48f, u); fog = 0.55f; expo = 0.35f; bed = 0.35f; seaVol = 0.03f; unease = 0.25f;
         });
 
-        AddShot(B("ansel_09").end + 0.4f, 0f, 0f, (u, t) =>
+        AddShot(B("hale_03").end + 1.4f, 0.7f, 0.9f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.52f, 0.62f, u));
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            Vector3[] pts = { fwd, figB.rest + new Vector3(0f, 1.6f, 0f), figC.rest + new Vector3(0f, 1.6f, 0f), fwd };
-            cLook = Along(pts, u);
-            cFov = 56f; fog = 0.6f; expo = 0.2f; bed = 0.75f; unease = 0.3f;
+            SetBoat(0.4f);
+            cPos = Vector3.Lerp(Ground(-1.6f, -1f, 0.7f, 0.4f), Ground(-1.6f, 2.5f, 0.7f, 0.4f), u);
+            cLook = Ground(-0.5f, 24f, 1.6f, 0f);
+            cFov = Mathf.Lerp(58f, 50f, u); fog = 0.45f; expo = 0.35f; bed = 0.35f; seaVol = 0.08f; unease = 0.3f;
         });
 
-        AddShot(B("ansel_10").end + 0.4f, 0f, 0f, (u, t) =>
+        float watch = B("ansel_08").start - 1.2f;
+        AddShot(B("ansel_08").end + 2.2f, 1.2f, 0f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.62f, 0.76f, u));
-            cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            Vector3[] pts = { fwd, new Vector3(6f, 34f, 98f), new Vector3(0f, 0.6f, -2f) };
-            cLook = Along(pts, u);
-            cFov = Mathf.Lerp(56f, 50f, u); fog = Mathf.Lerp(0.6f, 0.7f, u); expo = 0.2f; bed = 0.75f; unease = 0.35f;
+            SetBoat(Mathf.Lerp(0.43f, 0.73f, u));
+            cPos = BoatPoint(new Vector3(0.55f, 0.9f, 0.35f));
+            Vector3 ahead = BoatPoint(new Vector3(0.55f + Mathf.Sin((t - B("ansel_07").start) * 0.55f) * 3.2f, 0.75f, 6f));
+            Vector3 back = BoatPoint(new Vector3(2.4f, 0.75f, -6f));
+            float k = Ease((t - watch) / 2.6f);
+            Vector3 a = (ahead - cPos).normalized, b = (back - cPos).normalized;
+            cLook = cPos + Vector3.Slerp(a, b, k) * 8f;
+            cFov = Mathf.Lerp(62f, 52f, k); fog = 0.55f; expo = 0.25f; bed = 0.5f; seaVol = 0.3f;
+            unease = 0.3f + 0.2f * k; rowVol = 0.25f;
         });
 
         Vector3 finalLook = FinalPos + new Vector3(0f, -Mathf.Tan(4f * Mathf.Deg2Rad) * 10f, 10f);
-        AddShot(B("ansel_11").end + 0.6f, 0f, 0f, (u, t) =>
+        AddShot(B("ansel_09").start - 0.4f, 0f, 0f, (u, t) =>
         {
-            SetBoat(Mathf.Lerp(0.76f, 1f, EaseOut(u)));
-            float w = Ease((u - 0.55f) / 0.45f);
-            Vector3 bc = BoatPoint(new Vector3(0f, 1f, 0.25f));
-            cPos = Vector3.Lerp(bc, FinalPos, w);
-            cLook = Vector3.Lerp(new Vector3(0f, 1.4f, -4f), finalLook, w);
-            cFov = Mathf.Lerp(52f, 68f, w); fog = Mathf.Lerp(0.7f, 0.9f, u); expo = Mathf.Lerp(0.2f, 0f, w); bed = 0.7f; unease = 0.5f;
+            SetBoat(Mathf.Lerp(0.73f, 1f, EaseOut(u * 1.35f)));
+            float w = Ease((u - 0.6f) / 0.4f);
+            cPos = Vector3.Lerp(BoatPoint(eye), FinalPos, w);
+            cPos.y += Mathf.Sin(w * Mathf.PI) * 0.2f;
+            Turn(Mathf.LerpAngle(0f, 180f, Ease((u - 0.72f) / 0.28f)), Mathf.Lerp(3f, 13f, w));
+            cFov = Mathf.Lerp(56f, 66f, w); fog = 0.65f; expo = 0.15f; bed = 0.55f; unease = 0.35f;
             hand = w < 0.5f;
-            if (u > 0.4f) rowing = false;
+            if (u > 0.62f) rowing = false;
         });
 
-        AddShot(B("tail").end, 0f, 1.4f, (u, t) =>
+        float away = B("ansel_09").start + 1.2f;
+        float gone = B("leave").end;
+        AddShot(gone, 0f, 0f, (u, t) =>
         {
-            SetBoat(1f);
-            if (boatRoot.gameObject.activeSelf) boatRoot.gameObject.SetActive(false);
-            cPos = FinalPos; cLook = finalLook;
-            cFov = 68f; fog = Mathf.Lerp(0.9f, 1f, u); expo = 0f; bed = 0.6f; hand = false;
-            unease = Mathf.Lerp(0.25f, 0f, u);
-            rowing = u < 0.3f; rowVol = 0.25f * (1f - u / 0.3f);
+            float k = Mathf.Clamp01((t - away) / (gone - away));
+            SetBoat(Mathf.Lerp(1f, 0.76f, k * k * (2f - k)));
+            cPos = FinalPos;
+            cLook = BoatPoint(new Vector3(0f, 0.6f, 0.4f));
+            cFov = Mathf.Lerp(66f, 44f, Ease(u)); fog = Mathf.Lerp(0.65f, 1.35f, k); expo = 0.15f;
+            bed = 0.4f; seaVol = 0.25f; unease = 0.25f;
+            lanternFade = 1f - Ease((k - 0.55f) / 0.45f);
+            rowVol = 0.25f * (1f - k);
+        });
+
+        float turnAt = B("wren_02").end + 0.2f;
+        AddShot(B("tail").end, 0f, 0f, (u, t) =>
+        {
+            lanternFade = 0f;
+            cPos = FinalPos;
+            float k = Ease((t - turnAt) / 1.5f);
+            Turn(Mathf.LerpAngle(180f, 0f, k), Mathf.Lerp(12f, 4f, k));
+            cFov = Mathf.Lerp(t < turnAt ? 50f : 50f, 68f, k); fog = Mathf.Lerp(1.35f, 1f, k); expo = 0f;
+            bed = t < turnAt ? 0f : 0.6f; seaVol = t < turnAt ? 0.05f : 0.2f; unease = 0.5f * (1f - k);
+            hand = false;
+        });
+
+        AddShot(B("tail").end + 3.2f, 0f, 0f, (u, t) =>
+        {
+            cPos = FinalPos; cLook = finalLook; cFov = 68f; hand = false; bed = 0.6f; seaVol = 0.1f;
         });
     }
 
@@ -724,85 +790,66 @@ public class IntroDirector : MonoBehaviour
         foreach (var b in beats)
             if (b.who != "" && b.clip != null) { var bb = b; At(bb.start, () => Voice(bb)); }
 
-        orderStart = B("order").start + 0.3f;
-        At(B("order").end - 0.2f, () => Sfx("key", 0.2f, 0.6f));
+        At(0.8f, () => Sfx("step_water", 0.3f, 0.6f, -0.4f));
+        At(2.0f, () => Sfx("drip", 0.3f, 0.8f, 0.3f));
+        At(B("ansel_01").start - 0.2f, () => { rowing = true; lampOnT = T; lampLevel = 1f; humSrc.clip = ProcAudio.Get("hum"); humSrc.Play(); humTarget = 0.18f; });
+        At(B("order").start, () => Sfx("paper", 0.4f, 0.9f));
+        At(B("ansel_02").start + 1.4f, () => Sfx("bell", 0.18f, 0.6f, 0.5f));
 
-        At(shots[1].start, () => { rowing = true; });
-        At(B("ansel_01").start, () => Sfx("bell", 0.18f, 0.6f, 0.5f));
+        float death = B("ansel_03").end - 0.35f;
+        At(death, () => { lampDeathT = 0f; rowing = false; humTarget = 0f; Sfx("snuff", 0.9f, 0.6f); Snd(boomClip, 1f, 0.8f); });
+        At(death + 3.8f, () => Sfx("drip", 0.35f, 0.7f, -0.6f));
 
-        At(B("ansel_03").start, () => { lampOnT = T; lampDeathT = -1f; humSrc.clip = ProcAudio.Get("hum"); humSrc.Play(); humTarget = 0.3f; Sfx("ignite", 0.8f, 0.9f); });
-        At(B("ansel_04").start, () => { lampDeathT = 0f; rowing = false; humTarget = 0f; Sfx("snuff", 0.9f, 0.8f); Snd(boomClip, 0.9f); });
-
-        float c0 = B("chain").start;
-        At(c0 + 0.2f, () => Snd(swellClip, 0.5f));
-        At(c0 + 0.6f, () => rowing = false);
-        for (int i = 0; i < 5; i++)
+        At(B("ansel_04").end + 2f, () => { rowing = true; shipRoot.gameObject.SetActive(true); paper.gameObject.SetActive(false); Snd(swellClip, 0.5f, 0.8f); });
+        At(B("ansel_05").start - 1.2f, () => { Sfx("creak", 0.8f, 0.5f, -0.7f); Sfx("bell", 0.3f, 0.55f, -0.6f); });
+        float off = B("ansel_06").start;
+        float step = Mathf.Max(0.07f, (B("ansel_06").end + 1.6f - off) / 40f);
+        At(off, () =>
         {
-            int k = i;
-            At(c0 + 1.0f + k * 0.85f, () => IgniteFloat(k));
-        }
-        At(B("ansel_05").start - 0.3f, () => rowing = true);
-        At(B("ansel_05").start, () => Sfx("bell", 0.35f, 0.7f, -0.6f));
-        At(B("ansel_07").start + 3.2f, () =>
-        {
-            for (int i = 0; i < 40; i++) shipOffAt[i] = T + (i / 2) * 0.13f;
-            Sfx("snuff", 0.3f, 0.7f, -0.5f);
-            Snd(boomClip, 0.35f, 1.2f, -0.4f);
+            for (int i = 0; i < 40; i++) shipOffAt[i] = T + i * step;
         });
-        At(B("ansel_07").end + 0.4f, () => rowing = false);
+        for (int i = 0; i < 40; i += 4)
+        {
+            float pitch = 1.3f - i * 0.012f;
+            At(off + i * step, () => Sfx("snuff", 0.22f, pitch, -0.6f));
+        }
+        At(off + 40f * step, () => Snd(boomClip, 0.45f, 1.1f, -0.4f));
 
         float h1 = B("hale_01").start, h2 = B("hale_02").start, h3 = B("hale_03").start;
-        At(h1 - 1.0f, () => { Snd(swellClip, 0.35f, 1.1f); });
-        At(h1 + 1.8f, () => SiteOn(schoolG, 0, -0.4f));
-        At(h1 + 3.0f, () => SiteOn(schoolG, 1, -0.2f));
-        At(h1 + 4.6f, () => { SiteOn(schoolG, 2, -0.3f); Sfx("bell", 0.35f, 0.9f, -0.3f); });
-        At(h2 + 1.4f, () => { SiteOn(canneryG, 0, 0.3f); tins = true; });
-        At(h2 + 2.2f, () => SiteOn(canneryG, 1, 0.4f));
-        At(h2 + 3.4f, () => SiteOn(canneryG, 2, 0.5f));
-        At(B("hale_02").end + 0.3f, () => tins = false);
+        At(h1 - 1.4f, () => { shipRoot.gameObject.SetActive(false); rowing = false; Sfx("paper", 0.6f, 0.75f); });
+        At(h1 + 1.4f, () => SiteOn(schoolG, 0, -0.4f));
+        At(h1 + 2.7f, () => { SiteOn(schoolG, 1, 0.4f); Sfx("whisper0", 0.12f, 1.35f, 0.3f); });
+        At(h2 - 1.0f, () => Sfx("paper", 0.6f, 0.8f));
+        At(h2 + 1.3f, () => { SiteOn(canneryG, 0, -0.2f); tins = true; });
+        At(h2 + 2.0f, () => SiteOn(canneryG, 1, 0.3f));
+        At(B("hale_02").end + 1.2f, () => { tins = false; Sfx("paper", 0.6f, 0.7f); });
         for (int i = 0; i < 6; i++)
         {
             int k = i;
-            At(h3 + 1.0f + k * 0.95f, () => PostOn(k));
+            At(h3 + 0.8f + k * 0.65f, () => PostOn(k));
         }
-        At(B("beacon").start, () =>
-        {
-            beaconG.target = 1f;
-            Sfx("heart", 0.6f, 0.9f);
-        });
-        At(B("beacon").start + 0.9f, () => Sfx("heart", 0.5f, 0.85f));
 
-        At(shots[9].start - 0.01f, () => { figRoot.gameObject.SetActive(true); rowing = true; Snd(swellClip, 0.4f, 0.9f); });
-        At(B("ansel_08").start + 2.6f, () => { StartTrack(figA, 0f); Sfx("whisper1", 0.14f, 0.9f, 0.8f); });
-        At(B("ansel_09").start + 0.9f, () => { flare = 1.9f; Sfx("heart", 0.5f); StartTrack(figB, 0.4f); });
-        At(B("ansel_09").start + 2.4f, () => StartTrack(figC, 0f));
-        At(B("ansel_10").start + 1.0f, () => { flare = 2.6f; Snd(boomClip, 0.5f, 1.4f); });
-        At(B("ansel_11").start + 0.2f, () =>
-        {
-            var rnd = new System.Random(3);
-            foreach (var f in figs) if (!f.track) StartTrack(f, (float)rnd.NextDouble() * 2.5f);
-        });
-        At(B("ansel_11").start + 1.9f, () => { Sfx("knock", 0.9f, 0.6f); Sfx("creak", 0.5f, 0.7f); });
-        At(B("ansel_11").start + 3.4f, () =>
+        At(B("hale_03").end + 1.4f, () => { figRoot.gameObject.SetActive(true); rowing = true; Snd(swellClip, 0.4f, 0.9f); foreach (var c in ctls) c.target = 0f; });
+        At(B("ansel_07").end + 1.0f, () => Sfx("whisper1", 0.16f, 0.9f, 0.8f));
+        At(B("ansel_07").end + 3.0f, () => Sfx("whisper2", 0.16f, 0.8f, -0.8f));
+        At(B("ansel_08").start - 1.0f, () => { allWatch = true; Snd(boomClip, 0.55f, 1.3f); Sfx("heart", 0.6f, 0.9f); });
+        At(B("ansel_08").end + 1.0f, () => Sfx("heart", 0.5f, 0.85f));
+
+        float dock = B("ansel_09").start;
+        At(dock - 2.2f, () => { Sfx("knock", 0.8f, 0.6f); Sfx("creak", 0.5f, 0.7f); });
+        At(dock - 1.4f, () => Sfx("step_wood", 0.7f, 0.9f));
+        At(dock - 0.8f, () => Sfx("step_wood", 0.6f, 0.85f));
+        At(dock - 1.8f, () => ansel.gameObject.SetActive(true));
+        At(dock + 1.2f, () => rowing = true);
+        At(B("leave").start + 1.5f, () => Sfx("horn", 0.35f, 0.6f, 0.4f));
+        At(B("leave").start + 2.5f, () =>
         {
             var rnd = new System.Random(8);
-            foreach (var f in figs) f.sinkAt = T + (float)rnd.NextDouble() * 2.2f;
-            sinkAll = true;
+            foreach (var f in figs) f.sinkAt = T + (float)rnd.NextDouble() * 2.5f;
         });
-        At(B("ansel_12").start + 1.6f, () => Sfx("horn", 0.55f, 0.75f, 0.6f));
-        At(B("tail").start + 0.5f, () => { Sfx("bell", 0.9f, 0.7f); Snd(boomClip, 0.6f, 0.9f); });
+        At(B("wren_02").end + 1.0f, () => { Sfx("bell", 0.8f, 0.6f); Snd(boomClip, 0.6f, 0.9f); });
 
         events.Sort((a, b) => a.t.CompareTo(b.t));
-    }
-
-    void IgniteFloat(int k)
-    {
-        var f = floats[k];
-        f.lit = true;
-        f.parts.flame.SetActive(true);
-        f.parts.glass.sharedMaterial = Surfaces.Glow(new Color(1.1f, 0.55f, 0.18f));
-        if (f.light != null) f.light.enabled = true;
-        Sfx("ignite", 0.22f, 1.3f, -0.1f - k * 0.1f);
     }
 
     void SiteOn(List<GlowCtl> l, int i, float pan)
@@ -814,14 +861,8 @@ public class IntroDirector : MonoBehaviour
     void PostOn(int i)
     {
         postG[i].target = 1f;
-        Sfx("ignite", 0.35f, 0.8f + i * 0.06f, 0f);
-        if (i == postG.Count - 1) Snd(boomClip, 0.5f, 1.3f);
-    }
-
-    void StartTrack(Fig f, float delay)
-    {
-        f.track = true;
-        f.trackAt = T + delay;
+        Sfx("ignite", 0.25f + i * 0.07f, 0.8f + i * 0.05f, 0f);
+        if (i == postG.Count - 1) Snd(boomClip, 0.6f, 1.2f);
     }
 
     void Setup()
@@ -847,7 +888,7 @@ public class IntroDirector : MonoBehaviour
         if (AudioDirector.I != null) { AudioDirector.I.Quiet = true; AudioDirector.I.Intensity = 0.3f; }
         SetBoat(0f);
         cPos = BoatPoint(new Vector3(0f, 1f, 0.25f));
-        cLook = new Vector3(6f, 26f, 98f);
+        cLook = paper.position;
         camT.position = cPos;
         camT.rotation = Quaternion.LookRotation(cLook - cPos, Vector3.up);
         TouchControls.I.SetFade(0f);
@@ -882,7 +923,7 @@ public class IntroDirector : MonoBehaviour
         var s = shots[si];
         float u = Mathf.Clamp01((T - s.start) / (s.end - s.start));
 
-        fog = 1f; expo = 0f; bloomB = 0f; unease = 0f; bed = 0.7f; hand = true; cRoll = 0f; rowVol = 0.35f;
+        lid = 0f; seaVol = 0.3f; fog = 1f; expo = 0f; bloomB = 0f; unease = 0f; bed = 0.7f; hand = true; cRoll = 0f; rowVol = 0.35f;
         s.cam(u, T);
 
         Vector3 pos = cPos;
@@ -922,26 +963,20 @@ public class IntroDirector : MonoBehaviour
     void AnimateStage(float dt)
     {
         float n = Mathf.PerlinNoise(T * 7f, 3.3f);
-        flare = Mathf.MoveTowards(flare, 1f, dt * 0.9f);
-        if (boatLight != null) boatLight.intensity = 3.2f * flare * (0.82f + 0.36f * n);
-        if (boatGlint != null) boatGlint.level = (0.9f + 0.2f * n) * Mathf.Min(1.5f, flare);
+        if (boatLight != null) boatLight.intensity = 2.6f * lanternFade * (0.82f + 0.36f * n);
+        if (boatGlint != null) boatGlint.level = (0.9f + 0.2f * n) * lanternFade;
         if (boatLantern != null && boatLantern.flame != null)
-            boatLantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f);
+            boatLantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f) * lanternFade;
+        seaSrc.volume = Mathf.MoveTowards(seaSrc.volume, seaVol, dt * 0.5f);
 
-        foreach (var c in ctls) c.g.level = Mathf.MoveTowards(c.g.level, c.target, dt * c.rate);
-
-        for (int i = 0; i < floats.Count; i++)
+        foreach (var c in ctls)
         {
-            var f = floats[i];
-            float b = Mathf.Sin(T * 1.3f + f.phase) * 0.05f;
-            f.parts.root.position = f.basePos + new Vector3(Mathf.Sin(T * 0.2f + f.phase) * 0.4f, b, 0f);
-            f.parts.root.rotation = Quaternion.Euler(Mathf.Sin(T * 0.9f + f.phase) * 8f, f.phase * 40f, Mathf.Cos(T * 0.7f + f.phase) * 8f);
-            if (f.lit) f.parts.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.8f + 0.4f * Mathf.PerlinNoise(T * 6f, f.phase)), 0.045f);
+            c.g.level = Mathf.MoveTowards(c.g.level, c.target, dt * c.rate);
+            if (c.light == null) continue;
+            c.light.enabled = c.g.level > 0.01f;
+            c.light.intensity = c.power * c.g.level;
         }
 
-        shipDrift += dt;
-        shipRoot.position = shipBase + new Vector3(shipDrift * 0.25f, Mathf.Sin(T * 0.7f) * 0.08f, shipDrift * 0.04f);
-        shipRoot.rotation = Quaternion.Euler(Mathf.Sin(T * 0.6f) * 1.2f, 84f, Mathf.Sin(T * 0.5f + 1f) * 1.6f);
         float shipAvg = 0f;
         for (int i = 0; i < 40; i++)
         {
@@ -977,16 +1012,15 @@ public class IntroDirector : MonoBehaviour
         Vector3 cp = camT.position;
         foreach (var f in figs)
         {
-            bool tr = f.track && T >= f.trackAt;
-            float want = f.yaw0;
-            if (tr) want = Mathf.Atan2(cp.x - f.rest.x, cp.z - f.rest.z) * Mathf.Rad2Deg;
-            f.yaw = Mathf.MoveTowardsAngle(f.yaw, want, 38f * dt);
+            float dx = cp.x - f.rest.x, dz = cp.z - f.rest.z;
+            if (!f.near && figRoot.gameObject.activeSelf && dx * dx + dz * dz < 42f) { f.near = true; f.seenAt = T + f.delay; }
+            bool tr = allWatch || (f.near && T >= f.seenAt);
+            float want = tr ? Mathf.Clamp(Mathf.DeltaAngle(f.yaw0, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg), -150f, 150f) : 0f;
+            f.headYaw = Mathf.MoveTowards(f.headYaw, want, (allWatch ? 110f : 45f) * dt);
             f.tilt = Mathf.MoveTowards(f.tilt, tr ? 13f : 0f, dt * 6f);
-            if (f.head != null) f.head.localRotation = Quaternion.Euler(tr ? 9f : 0f, 0f, f.tilt);
-            if (sinkAll && T >= f.sinkAt) f.sink = Mathf.MoveTowards(f.sink, 1f, dt * 0.35f);
-            Vector3 p = f.rest + new Vector3(0f, Mathf.Sin(T * 0.9f + f.phase) * 0.03f - 3f * Ease(f.sink), 0f);
-            f.root.position = p;
-            f.root.rotation = Quaternion.Euler(0f, f.yaw, 0f);
+            if (f.head != null) f.head.localRotation = Quaternion.Euler(tr ? 7f : 0f, f.headYaw, f.tilt);
+            if (f.sinkAt > 0f && T >= f.sinkAt) f.sink = Mathf.MoveTowards(f.sink, 1f, dt * 0.3f);
+            f.root.position = f.rest + new Vector3(0f, Mathf.Sin(T * 0.9f + f.phase) * 0.03f - 3f * Ease(f.sink), 0f);
         }
 
         AnimateOars(dt);
@@ -1019,29 +1053,20 @@ public class IntroDirector : MonoBehaviour
             if (s.fadeIn > 0f) black = Mathf.Max(black, 1f - Mathf.Clamp01((T - s.start) / s.fadeIn));
             if (s.fadeOut > 0f) black = Mathf.Max(black, 1f - Mathf.Clamp01((s.end - T) / s.fadeOut));
         }
+        if (si == shots.Count - 1) black = 1f;
+        if (si == shots.Count - 2) black = Mathf.Max(black, 1f - Mathf.Clamp01((s.end - T) / 1f));
         cover.color = new Color(0f, 0f, 0f, black);
 
-        float barT = si >= 1 ? Ease((T - shots[1].start) / 1.4f) : 0f;
-        barAmt = barT;
-        topRt.anchorMin = new Vector2(0f, 1f - barFrac * barAmt); topRt.anchorMax = new Vector2(1f, 1f);
-        botRt.anchorMin = new Vector2(0f, 0f); botRt.anchorMax = new Vector2(1f, barFrac * barAmt);
+        float ta = si == shots.Count - 1 ? Mathf.Clamp01((T - s.start - 0.3f) / 0.9f) * Mathf.Clamp01((s.end - T) / 0.7f) : 0f;
+        titleT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, ta);
+
+        barAmt = si >= 1 ? 1f : 0f;
+        float shut = lid * 0.5f;
+        float top = si == 0 ? 0f : Mathf.Max(barFrac * barAmt, shut);
+        topRt.anchorMin = new Vector2(0f, 1f - top); topRt.anchorMax = new Vector2(1f, 1f);
+        botRt.anchorMin = new Vector2(0f, 0f); botRt.anchorMax = new Vector2(1f, top);
         topRt.offsetMin = Vector2.zero; topRt.offsetMax = Vector2.zero;
         botRt.offsetMin = Vector2.zero; botRt.offsetMax = Vector2.zero;
-
-        var ob = B("order");
-        float ot = T - orderStart;
-        string full = ob.text;
-        float cps = full.Length / 7.4f;
-        int typed = Mathf.Clamp(Mathf.FloorToInt(ot * cps), 0, full.Length);
-        if (ot < 0f) typed = 0;
-        if (typed != lastTyped)
-        {
-            if (typed > 0 && typed <= full.Length && full[typed - 1] != ' ' && full[typed - 1] != '\n') Sfx("click", 0.1f, 0.55f + Random.value * 0.15f);
-            lastTyped = typed;
-            orderT.text = full.Substring(0, typed);
-        }
-        float oa = Mathf.Clamp01((T - 0.3f) / 0.6f) * Mathf.Clamp01((shots[0].end - T) / 0.8f);
-        orderT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, oa);
 
         int cb = -1;
         for (int i = 0; i < beats.Count; i++)
@@ -1068,7 +1093,7 @@ public class IntroDirector : MonoBehaviour
             int n = Mathf.Clamp(Mathf.FloorToInt((T - cbeat.start) / Mathf.Max(0.5f, cbeat.dur * 0.85f) * cbeat.text.Length), 0, cbeat.text.Length);
             logT.text = cbeat.text.Substring(0, n);
         }
-        float va = a * (1f - black);
+        float va = cbeat != null && cbeat.who == "wren" ? a : a * (1f - black);
         subT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, cbeat != null && cbeat.who == "ansel" ? va : 0f);
         wrenT.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, cbeat != null && cbeat.who == "wren" ? va : 0f);
         logT.color = new Color(1f, 0.84f, 0.58f, cbeat != null && cbeat.who == "hale" ? va : 0f);
@@ -1095,8 +1120,9 @@ public class IntroDirector : MonoBehaviour
         {
             if (voiceSrc != null) voiceSrc.Stop();
             if (humSrc != null) humSrc.Stop();
+            if (seaSrc != null) seaSrc.Stop();
             foreach (var s in srcs) if (s != null) s.Stop();
-            if (orderT != null) orderT.color = new Color(1f, 1f, 1f, 0f);
+            if (titleT != null) titleT.color = new Color(1f, 1f, 1f, 0f);
             if (subT != null) subT.color = new Color(1f, 1f, 1f, 0f);
             if (logT != null) logT.color = new Color(1f, 1f, 1f, 0f);
             if (wrenT != null) wrenT.color = new Color(1f, 1f, 1f, 0f);
