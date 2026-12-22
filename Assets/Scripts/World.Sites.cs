@@ -99,8 +99,8 @@ public static partial class World
         Window(g, ne, nw, 1.6f, 2.8f, 0.9f, 1.8f, mWoodDark);
         Wall(g, nw, sw, 2.5f, 0.2f, mWoodMid);
         MakeDoor(g, new Vector3(-8.5f, y0, 3.4f), Vector3.forward, 1.0f, 2.1f, mWoodDark, null, "", new Vector3(-11f, y0, 4f));
-        var floor = Box(g, new Vector3(-11f, y0 + 0.05f, 4f), new Vector3(5f, 0.1f, 4f), mFloorWood, true); Tag(floor, "wood");
-        MeshObj(g, MeshKit.Gable(4.8f, 1.1f, 5.9f), new Vector3(-11f, y0 + 2.5f, 4f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true);
+        var floor = Box(g, new Vector3(-11f, y0 + 0.05f, 4f), new Vector3(5f, 0.1f, 4f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
+        MeshObj(g, MeshKit.Gable(4.8f, 1.1f, 5.9f), new Vector3(-11f, y0 + 2.5f, 4f), Quaternion.Euler(0f, 90f, 0f), Vector3.one, mRoof, true); ArchRoof(g, 4.8f, 1.1f, 5.9f, new Vector3(-11f, y0 + 2.5f, 4f), Quaternion.Euler(0f, 90f, 0f));
 
         Box(g, new Vector3(-12.6f, y0 + 0.75f, 4.0f), new Vector3(0.8f, 0.06f, 1.6f), mWoodDark, true);
         foreach (var lz in new[] { 3.3f, 4.7f }) foreach (var lx in new[] { -12.95f, -12.25f })
@@ -145,8 +145,16 @@ public static partial class World
                 if (top < 0.2f) continue;
                 var b = Box(wall, new Vector3((x0 + x1) * 0.5f, (bottom + top) * 0.5f, zw), new Vector3(2.3f, top - bottom, 0.8f), mStone, true);
                 Tag(b, "stone");
+                for (int c = 0; c < 4; c++) ABox(wall, new Vector3(x0 + side * (0.3f + c * 0.57f), top + 0.08f, zw), new Vector3(0.54f, ARnd(0.14f, 0.24f), 0.95f), Quaternion.Euler(0f, ARnd(-4f, 4f), ARnd(-4f, 4f)), mStoneDark);
+                ArchClad(wall, new Vector3(x0, bottom, zw), new Vector3(x1, bottom, zw), 0f, 2.3f, 0f, top - bottom, 0.8f, mStone);
             }
         float y0 = H(0f, zw);
+        for (int i = 0; i < 16; i++)
+        {
+            System.Func<int, Vector3> arc = k => new Vector3(-2.15f + k * 4.3f / 16f, y0 + 3.6f + Mathf.Sin(k / 16f * Mathf.PI) * 0.8f, zw);
+            Tube(g, mIron, arc(i), arc(i + 1), 0.045f, 0.045f);
+            if (i > 0) Tube(g, mIron, arc(i), arc(i) + Vector3.up * (i % 2 == 0 ? 0.35f : 0.2f), 0.025f, 0.001f);
+        }
         foreach (int s in new[] { -1, 1 })
         {
             Box(g, new Vector3(s * 2.15f, y0 + 1.5f, zw), new Vector3(0.9f, 3.6f, 0.9f), mStone, true);
@@ -161,8 +169,7 @@ public static partial class World
         var proxy = right.gameObject.AddComponent<InteractProxy>(); proxy.target = door;
 
         var chain = Grp("Chain", g);
-        for (int i = 0; i < 11; i++)
-            Box(chain, new Vector3(-1.5f + i * 0.3f, y0 + 1.25f - Mathf.Sin(i / 10f * Mathf.PI) * -0.08f, zw - 0.12f), new Vector3(0.22f, 0.05f, 0.05f), mIron, false).transform.rotation = Quaternion.Euler(0f, 0f, (i % 2) * 90f);
+        for (int i = 0; i < 19; i++) ArchLink(chain, new Vector3(-1.5f + i * 0.167f, y0 + 1.25f - Mathf.Sin(i / 18f * Mathf.PI) * 0.12f, zw - 0.12f), i % 2 == 0);
         Box(chain, new Vector3(0f, y0 + 1.1f, zw - 0.14f), new Vector3(0.14f, 0.22f, 0.07f), mBrass, false);
         door.chain = chain.gameObject;
         door.onOpened = () => GameManager.I.OnGateOpened();
@@ -179,16 +186,7 @@ public static partial class World
         var pivot = Grp("GateLeaf", p);
         pivot.position = hinge;
         pivot.rotation = Quaternion.LookRotation(along);
-        Box(pivot, new Vector3(0f, 0.12f, w * 0.5f), new Vector3(0.07f, 0.1f, w), mIron, false);
-        Box(pivot, new Vector3(0f, h - 0.1f, w * 0.5f), new Vector3(0.07f, 0.1f, w), mIron, false);
-        Box(pivot, new Vector3(0f, h * 0.5f, w * 0.5f), new Vector3(0.05f, 0.07f, w), mIron, false);
-        int bars = Mathf.RoundToInt(w / 0.2f);
-        for (int i = 0; i <= bars; i++)
-        {
-            float z = Mathf.Max(0.04f, Mathf.Min(w - 0.04f, i * (w / bars)));
-            Box(pivot, new Vector3(0f, h * 0.5f, z), new Vector3(0.035f, h, 0.035f), mIron, false);
-            Box(pivot, new Vector3(0f, h + 0.07f, z), new Vector3(0.04f, 0.16f, 0.04f), mIron, false).transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        }
+        ArchGateLeaf(pivot, w, h);
         var bc = pivot.gameObject.AddComponent<BoxCollider>();
         bc.center = new Vector3(0f, h * 0.5f, w * 0.5f); bc.size = new Vector3(0.12f, h, w);
         return pivot;
