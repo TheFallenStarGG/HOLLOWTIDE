@@ -177,9 +177,6 @@ public class FinaleRig : MonoBehaviour
         gm.FovBias = 0f;
         if (lamp.beamRoot != null)
         {
-            Vector3 beamAt = lamp.beamRoot.localPosition;
-            beamAt.y = 26.7f;
-            lamp.beamRoot.localPosition = beamAt;
             lamp.beamRoot.gameObject.SetActive(true);
             foreach (var l in lamp.beamRoot.GetComponentsInChildren<Light>(true)) l.enabled = true;
         }
