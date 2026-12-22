@@ -7,7 +7,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-[Serializable]
 class UpdateAsset
 {
     public string name;
@@ -15,19 +14,9 @@ class UpdateAsset
     public long size;
 }
 
-[Serializable]
-class UpdateRelease
-{
-    public string tag_name;
-    public string name;
-    public bool draft;
-    public bool prerelease;
-    public UpdateAsset[] assets;
-}
-
 public static class Updater
 {
-    const string Api = "https://api.github.com/repos/TheFallenStarGG/HOLLOWTIDE/releases/latest";
+    const string Releases = "https://github.com/TheFallenStarGG/HOLLOWTIDE/releases";
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
     static GameObject root;
@@ -74,18 +63,48 @@ public static class Updater
 
     static IEnumerator Flow()
     {
-        UpdateRelease rel = null;
-        yield return Fetch(r => rel = r);
-        if (rel == null || rel.draft || rel.prerelease) yield break;
+        string remote = null, error = null;
+        while (true)
+        {
+            remote = null;
+            error = null;
+            yield return FetchVersion(v => remote = v, e => error = e);
+            if (remote != null) break;
+            BuildUi();
+            Show("UPDATE CHECK FAILED", "Could not reach GitHub.\n" + error + "\nYou are playing version " + Application.version + ".", "RETRY", "PLAY", false);
+            yield return Wait();
+            bool retry = choice == 1;
+            Close();
+            if (!retry) yield break;
+        }
 
-        UpdateAsset asset = PickAsset(rel);
-        if (asset == null) yield break;
-
-        string remote = CleanTag(rel.tag_name);
-        if (!IsNewer(remote, Application.version)) yield break;
+        if (!IsNewer(remote, Application.version))
+        {
+            MenuSystem.I.SetLoading(true, "Version " + Application.version + " is up to date");
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield break;
+        }
         pendingVersion = remote;
 
+        UpdateAsset asset = MakeAsset(remote);
+        bool missing = false;
+        using (var req = UnityWebRequest.Head(asset.browser_download_url))
+        {
+            req.timeout = 15;
+            yield return req.SendWebRequest();
+            if (req.responseCode == 404) missing = true;
+            else if (req.result == UnityWebRequest.Result.Success)
+                long.TryParse(req.GetResponseHeader("Content-Length"), out asset.size);
+        }
+
         BuildUi();
+        if (missing)
+        {
+            Show("UPDATE NOT READY", "Version " + remote + " is out, but it has no download for this device yet.", "PLAY", null, false);
+            yield return Wait();
+            yield break;
+        }
+
         string size = asset.size > 0 ? "\nDownload size: " + Mb(asset.size) : "";
         Show("UPDATE AVAILABLE", "Version " + remote + " is out.\nYou are playing version " + Application.version + "." + size + "\n\nUpdate now?", "UPDATE", "NOT NOW", false);
         yield return Wait();
@@ -95,30 +114,29 @@ public static class Updater
         else yield return WindowsFlow(asset);
     }
 
-    static IEnumerator Fetch(Action<UpdateRelease> done)
+    static IEnumerator FetchVersion(Action<string> done, Action<string> fail)
     {
-        using (var req = UnityWebRequest.Get(Api))
+        using (var req = UnityWebRequest.Head(Releases + "/latest"))
         {
-            req.timeout = 8;
-            req.SetRequestHeader("Accept", "application/vnd.github+json");
+            req.timeout = 15;
             yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success) yield break;
-            try { done(JsonUtility.FromJson<UpdateRelease>(req.downloadHandler.text)); }
-            catch (Exception) { }
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                fail(req.error);
+                yield break;
+            }
+            const string marker = "/releases/tag/";
+            int at = req.url.IndexOf(marker, StringComparison.Ordinal);
+            string v = at < 0 ? "" : CleanTag(req.url.Substring(at + marker.Length));
+            if (ParseVersion(v) == null) fail("No release version was found.");
+            else done(v);
         }
     }
 
-    static UpdateAsset PickAsset(UpdateRelease r)
+    static UpdateAsset MakeAsset(string version)
     {
-        if (r.assets == null) return null;
-        foreach (var a in r.assets)
-        {
-            if (a == null || string.IsNullOrEmpty(a.name) || string.IsNullOrEmpty(a.browser_download_url)) continue;
-            string n = a.name.ToLowerInvariant();
-            if (Application.platform == RuntimePlatform.Android && n.EndsWith(".apk")) return a;
-            if (Application.platform == RuntimePlatform.WindowsPlayer && n.EndsWith(".zip") && n.Contains("windows")) return a;
-        }
-        return null;
+        string name = "HOLLOWTIDEv" + version + (Application.platform == RuntimePlatform.Android ? ".apk" : "-Windows.zip");
+        return new UpdateAsset { name = name, browser_download_url = Releases + "/download/v" + version + "/" + name };
     }
 
     static string CleanTag(string tag)
