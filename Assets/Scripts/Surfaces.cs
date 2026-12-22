@@ -91,6 +91,17 @@ public static class Surfaces
         Init();
         Material m;
         if (mats.TryGetValue("water", out m)) return m;
+        var sea = Resources.Load<Material>("HollowWater");
+        if (sea == null)
+        {
+            var sh = Shader.Find("Hollow/Water");
+            if (sh != null) sea = new Material(sh);
+        }
+        if (sea != null && sea.shader != null && sea.shader.isSupported)
+        {
+            mats["water"] = sea;
+            return sea;
+        }
         if (hollowOk)
         {
             m = new Material(hollowBase);
