@@ -50,6 +50,16 @@ public static partial class World
         f.Build(tower);
     }
 
+    static Material BeamMaterial(Color colour)
+    {
+        var packed = Resources.Load<Material>("HollowBeam");
+        if (packed == null) return Surfaces.Additive(Surfaces.BeamGradient(), colour);
+        var m = new Material(packed.shader);
+        m.SetTexture("_BaseMap", Surfaces.BeamGradient());
+        m.SetColor("_BaseColor", colour);
+        return m;
+    }
+
     static void BuildLighthouse()
     {
         var tower = Grp("Lighthouse", Root);
@@ -201,8 +211,8 @@ public static partial class World
         beamRoot.SetParent(tower, false);
         beamRoot.localPosition = new Vector3(0f, 25.6f, 0f);
         var beamMesh = MeshKit.Beam(150f, 0.3f, 11f, 48);
-        var bm = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.88f, 0.65f, 0.30f));
-        var bm2 = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.92f, 0.75f, 0.35f));
+        var bm = BeamMaterial(new Color(1f, 0.88f, 0.65f, 0.30f));
+        var bm2 = BeamMaterial(new Color(1f, 0.92f, 0.75f, 0.35f));
         Light firstLight = null;
         for (int side = 0; side < 2; side++)
         {
