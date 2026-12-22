@@ -341,7 +341,18 @@ public static partial class World
     static GameObject Box(Transform p, Vector3 c, Vector3 s, Material m, bool col = true) { return Prim(PrimitiveType.Cube, p, c, s, Quaternion.identity, m, col); }
     static GameObject BoxR(Transform p, Vector3 c, Vector3 s, float yaw, Material m, bool col = true) { return Prim(PrimitiveType.Cube, p, c, s, Quaternion.Euler(0f, yaw, 0f), m, col); }
     static GameObject BoxE(Transform p, Vector3 c, Vector3 s, Vector3 euler, Material m, bool col = true) { return Prim(PrimitiveType.Cube, p, c, s, Quaternion.Euler(euler), m, col); }
-    static GameObject Cyl(Transform p, Vector3 c, float r, float h, Material m, bool col = false) { return Prim(PrimitiveType.Cylinder, p, c, new Vector3(r * 2f, h * 0.5f, r * 2f), Quaternion.identity, m, col); }
+    static GameObject Cyl(Transform p, Vector3 c, float r, float h, Material m, bool col = false)
+    {
+        var go = Prim(PrimitiveType.Cylinder, p, c, new Vector3(r * 2f, h * 0.5f, r * 2f), Quaternion.identity, m, col);
+        if (col)
+        {
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            var mc = go.AddComponent<MeshCollider>();
+            mc.sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
+            mc.convex = true;
+        }
+        return go;
+    }
     static GameObject Sph(Transform p, Vector3 c, float r, Material m, bool col = false) { return Prim(PrimitiveType.Sphere, p, c, Vector3.one * r * 2f, Quaternion.identity, m, col); }
 
     static GameObject MeshObj(Transform p, Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Material m, bool col)
@@ -418,11 +429,8 @@ public static partial class World
         pivot.rotation = Quaternion.LookRotation(along);
         var panel = Prim(PrimitiveType.Cube, pivot, new Vector3(0f, h * 0.5f, w * 0.5f), new Vector3(0.07f, h, w - 0.04f), Quaternion.identity, m, true);
         Tag(panel, "wood");
-        Prim(PrimitiveType.Cube, pivot, new Vector3(0f, h * 0.55f, w * 0.5f), new Vector3(0.1f, 0.12f, w - 0.1f), Quaternion.identity, mIron, false);
-        Prim(PrimitiveType.Cube, pivot, new Vector3(0f, h * 0.2f, w * 0.5f), new Vector3(0.1f, 0.12f, w - 0.1f), Quaternion.identity, mIron, false);
-        Prim(PrimitiveType.Sphere, pivot, new Vector3(0.07f, h * 0.48f, w * 0.88f), Vector3.one * 0.07f, Quaternion.identity, mBrass, false);
-        Prim(PrimitiveType.Sphere, pivot, new Vector3(-0.07f, h * 0.48f, w * 0.88f), Vector3.one * 0.07f, Quaternion.identity, mBrass, false);
-        ArchDoor(pivot, w, h, m);
+        panel.GetComponent<Renderer>().enabled = false;
+        DoorModel(pivot, w, h, m);
         var door = pivot.gameObject.AddComponent<Door>();
         door.leafA = pivot;
         Vector3 nPlus = new Vector3(along.z, 0f, -along.x);
@@ -474,47 +482,35 @@ public static partial class World
             case "towerkey":
             case "schoolkey":
             case "hollowkey":
-                Cyl(t, new Vector3(0f, 0.01f, 0f), 0.05f, 0.012f, mBrass).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                Box(t, new Vector3(0f, 0.01f, -0.1f), new Vector3(0.018f, 0.014f, 0.15f), mBrass, false);
-                Box(t, new Vector3(0.02f, 0.01f, -0.16f), new Vector3(0.04f, 0.014f, 0.02f), mBrass, false);
-                Box(t, new Vector3(0.02f, 0.01f, -0.12f), new Vector3(0.03f, 0.014f, 0.02f), mBrass, false);
+                KeyModel(t);
                 pick.prompt = "TAKE " + Story.ItemName(id);
                 break;
             case "oil":
-                Box(t, new Vector3(0f, 0.17f, 0f), new Vector3(0.26f, 0.34f, 0.16f), Surfaces.Metal(new Color(0.40f, 0.10f, 0.07f), 0.3f), false);
-                Cyl(t, new Vector3(0.09f, 0.38f, 0f), 0.03f, 0.12f, mIron);
-                Box(t, new Vector3(0f, 0.36f, 0f), new Vector3(0.2f, 0.02f, 0.08f), mIron, false);
+                OilCanModel(t);
                 glint = new Color(1f, 0.65f, 0.3f, 0.3f); cs = 0.55f;
                 pick.prompt = "TAKE LAMP OIL";
                 break;
             case "mantle":
-                Sph(t, new Vector3(0f, 0.07f, 0f), 0.07f, Surfaces.Cloth(new Color(0.55f, 0.5f, 0.42f)));
-                Box(t, new Vector3(0f, 0.01f, 0f), new Vector3(0.26f, 0.015f, 0.26f), mBlanket, false);
+                MantleModel(t);
                 pick.prompt = "TAKE MANTLE";
                 break;
             case "crank":
-                Box(t, new Vector3(0f, 0.02f, 0f), new Vector3(0.05f, 0.04f, 0.34f), mIron, false);
-                Box(t, new Vector3(0f, 0.08f, 0.17f), new Vector3(0.05f, 0.14f, 0.05f), mIron, false);
-                Box(t, new Vector3(0f, 0.15f, 0.12f), new Vector3(0.05f, 0.04f, 0.14f), mRust, false);
+                CrankModel(t);
                 glint = new Color(0.7f, 0.85f, 1f, 0.3f);
                 pick.prompt = "TAKE LENS CRANK";
                 break;
             case "crowbar":
-                Box(t, new Vector3(0f, 0.03f, 0f), new Vector3(0.04f, 0.04f, 0.7f), mIron, false);
-                BoxE(t, new Vector3(0f, 0.07f, 0.35f), new Vector3(0.04f, 0.04f, 0.18f), new Vector3(35f, 0f, 0f), mIron, false);
-                BoxE(t, new Vector3(0f, 0.04f, -0.34f), new Vector3(0.04f, 0.04f, 0.14f), new Vector3(-30f, 0f, 0f), mIron, false);
+                CrowbarModel(t);
                 cs = 0.55f;
                 pick.prompt = "TAKE CROWBAR";
                 break;
             case "lens":
-                Cyl(t, new Vector3(0f, 0.12f, 0f), 0.2f, 0.03f, mLens);
-                Cyl(t, new Vector3(0f, 0.12f, 0f), 0.22f, 0.02f, mBrass);
+                LensModel(t);
                 glint = new Color(0.7f, 0.9f, 1f, 0.4f); cs = 0.5f;
                 pick.prompt = "TAKE LENS";
                 break;
             case "weight":
-                Box(t, new Vector3(0f, 0.14f, 0f), new Vector3(0.24f, 0.28f, 0.24f), mIron, false);
-                Cyl(t, new Vector3(0f, 0.3f, 0f), 0.06f, 0.03f, mRust);
+                WeightModel(t);
                 glint = new Color(0.8f, 0.8f, 0.9f, 0.3f); cs = 0.5f;
                 pick.prompt = "TAKE COUNTERWEIGHT";
                 break;
@@ -531,8 +527,7 @@ public static partial class World
         go.transform.SetParent(p, false);
         go.transform.position = pos;
         var t = go.transform;
-        Cyl(t, new Vector3(0f, 0.09f, 0f), 0.045f, 0.18f, Surfaces.Glow(new Color(0.55f, 0.22f, 0.04f)));
-        Cyl(t, new Vector3(0f, 0.2f, 0f), 0.02f, 0.05f, mWoodDark);
+        FlaskModel(t);
         var pick = go.AddComponent<ItemPickup>();
         pick.itemId = "flask"; pick.itemName = "OIL FLASK"; pick.oil = 38f; pick.prompt = "TAKE OIL FLASK";
         var bc = go.AddComponent<BoxCollider>(); bc.size = new Vector3(0.3f, 0.3f, 0.3f); bc.center = new Vector3(0f, 0.12f, 0f);
@@ -546,10 +541,7 @@ public static partial class World
         go.transform.SetParent(p, false);
         go.transform.position = pos;
         go.transform.rotation = Quaternion.Euler(tiltX, yaw, 0f);
-        var sheet = Box(go.transform, Vector3.zero, new Vector3(0.22f, 0.008f, 0.3f), mPaper, false);
-        Box(go.transform, new Vector3(-0.03f, 0.006f, 0.05f), new Vector3(0.12f, 0.002f, 0.012f), mBlack, false);
-        Box(go.transform, new Vector3(-0.02f, 0.006f, 0.0f), new Vector3(0.14f, 0.002f, 0.012f), mBlack, false);
-        Box(go.transform, new Vector3(-0.04f, 0.006f, -0.05f), new Vector3(0.10f, 0.002f, 0.012f), mBlack, false);
+        NoteModel(go.transform);
         var n = go.AddComponent<NoteItem>();
         n.note = Story.Get(id); n.prompt = "READ NOTE";
         var bc = go.AddComponent<BoxCollider>(); bc.size = new Vector3(0.36f, 0.12f, 0.4f);
