@@ -196,6 +196,7 @@ public static class Surfaces
         {
             case "wood": t = Make(256, WoodPx); break;
             case "stone": t = Make(256, StonePx); break;
+            case "grain": t = Make(256, GrainPx); break;
             case "plaster": t = Make(256, PlasterPx); break;
             case "metal": t = Make(256, MetalPx); break;
             case "rock": t = Make(256, RockPx); break;
@@ -249,6 +250,15 @@ public static class Surfaces
         float v = 0.5f * tone * (0.7f + 0.6f * grain) * gap * seam;
         float h = (0.4f + 0.5f * grain) * gap * seam;
         return new Color(v, v * 0.97f, v * 0.93f, h);
+    }
+
+    static Color GrainPx(int x, int y, int s)
+    {
+        float g = Tile(x, y, s, 3f, 71f);
+        float line = Mathf.Abs(Mathf.Sin((y / (float)s * 28f + g * 5f) * Mathf.PI));
+        float n = Fbm(x, y, s, 9f, 73f);
+        float v = 0.5f * (0.72f + 0.22f * line + 0.4f * n);
+        return new Color(v, v * 0.97f, v * 0.93f, 0.3f + 0.4f * line + 0.3f * n);
     }
 
     static Color StonePx(int x, int y, int s)
