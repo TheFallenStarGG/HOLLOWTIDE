@@ -36,38 +36,117 @@ public static class BeastAudio
         return c;
     }
 
-    public static AudioClip Scratch(float length, int seed, int strokes)
+    const int Fine = 44100;
+
+    class Band
     {
-        var d = new float[(int)(SR * length)];
-        var r = new System.Random(seed);
-        float slot = length / strokes;
-        for (int s = 0; s < strokes; s++)
+        float b0, a1, a2, x1, x2, y1, y2;
+        public Band(float f, float q)
         {
-            int start = (int)(s * slot * SR);
-            int n = (int)(slot * SR * (0.72f + 0.2f * (float)r.NextDouble()));
-            float f0 = 2500f + 1200f * (float)r.NextDouble(), f1 = 800f + 500f * (float)r.NextDouble();
-            var a = new Res(f0, 90f);
-            var b = new Res(f0 * 1.53f, 140f);
-            var body = new Res(210f + 60f * s, 50f);
-            float grain = 0f, phase = 0f;
-            for (int i = 0; i < n && start + i < d.Length; i++)
+            float w = 2f * Mathf.PI * f / Fine;
+            float al = Mathf.Sin(w) / (2f * q);
+            b0 = al / (1f + al);
+            a1 = -2f * Mathf.Cos(w) / (1f + al);
+            a2 = (1f - al) / (1f + al);
+        }
+        public float P(float x)
+        {
+            float y = b0 * (x - x2) - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            return y;
+        }
+    }
+
+    class Dice
+    {
+        uint state;
+        public Dice(int seed) { state = (uint)seed * 7919u + 12345u; }
+        public float Next() { state = state * 1664525u + 1013904223u; return (state >> 8) / 16777216f; }
+        public float Sign() { return Next() * 2f - 1f; }
+        public float Range(float a, float b) { return a + (b - a) * Next(); }
+    }
+
+    public static AudioClip Scratch(float length, int seed, float loudness, string recording)
+    {
+        var real = Resources.Load<AudioClip>(recording);
+        if (real != null) return real;
+
+        int n = (int)(Fine * length);
+        var d = new float[n];
+        var r = new Dice(seed);
+        var edge = new Band(1850f, 1.1f);
+        var grain = new Band(3300f, 1.0f);
+        var stone = new Band(620f, 2.2f);
+        float pace = 0.8f, paceAim = 0.8f, rough = 0.5f, roughAim = 0.5f, rumble = 0f, smooth = 0f, tick = 0f;
+        int paceHold = 0, roughHold = 0;
+        float[] catches = { r.Range(0.26f, 0.34f) * length, r.Range(0.6f, 0.7f) * length };
+
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)Fine;
+            if (paceHold-- <= 0)
             {
-                float u = i / (float)n;
-                if ((i & 63) == 0)
-                {
-                    float f = Mathf.Lerp(f0, f1, u) * (1f + 0.07f * Noise(r));
-                    a.Tune(f, 80f);
-                    b.Tune(f * 1.53f, 130f);
-                }
-                phase += Mathf.Lerp(95f, 34f, u) * (1f + 0.5f * Noise(r)) / SR;
-                if (phase >= 1f) { phase -= 1f; grain = 0.6f + 0.6f * (float)r.NextDouble(); }
-                grain *= 0.988f;
-                float env = Mathf.Min(1f, u * 14f) * Mathf.Min(1f, (1f - u) * 5f);
-                float x = Noise(r) * (0.2f + grain);
-                d[start + i] += (a.P(x) * 2.2f + b.P(x) * 1.3f + body.P(x) * 1.6f) * env;
+                paceHold = (int)(r.Range(0.3f, 0.7f) * Fine);
+                paceAim = r.Range(0.55f, 1f);
+            }
+            if (roughHold-- <= 0)
+            {
+                roughHold = (int)(r.Range(0.008f, 0.035f) * Fine);
+                roughAim = r.Range(0.25f, 1f);
+            }
+            pace += (paceAim - pace) * 0.00015f;
+            rough += (roughAim - rough) * 0.006f;
+
+            float speed = pace * Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((length - t) / 0.35f);
+            for (int c = 0; c < catches.Length; c++)
+            {
+                float since = t - catches[c];
+                if (since > 0f && since < 0.22f) speed *= 0.04f;
+                else if (since >= 0.22f && since < 0.42f) speed *= 1f + 0.6f * (1f - (since - 0.22f) / 0.2f);
+                if (i == (int)((catches[c] + 0.22f) * Fine)) tick = 7f;
+            }
+
+            if (r.Next() < speed * 1100f / Fine)
+            {
+                float v = r.Next();
+                tick += r.Sign() * (0.3f + v * v * v * 3.5f);
+            }
+            float x = tick + r.Sign() * 0.11f * speed * rough;
+            tick *= 0.82f;
+            x *= 0.35f + rough * 0.65f;
+
+            rumble += (r.Sign() * speed - rumble) * 0.014f;
+            float y = edge.P(x) * 1.3f + grain.P(x) * 0.55f + stone.P(x) * 1.2f + rumble * 0.22f;
+            smooth += (y - smooth) * 0.55f;
+            d[i] = smooth;
+        }
+
+        var wet = (float[])d.Clone();
+        int[] delays = { Fine * 29 / 1000, Fine * 53 / 1000, Fine * 89 / 1000 };
+        float[] gains = { 0.22f, 0.14f, 0.09f };
+        for (int e = 0; e < 3; e++)
+        {
+            float soft = 0f;
+            for (int i = delays[e]; i < n; i++)
+            {
+                soft += (d[i - delays[e]] - soft) * 0.25f;
+                wet[i] += soft * gains[e];
             }
         }
-        return Finish("scratch" + seed, d, 2.2f);
+
+        double power = 0.0;
+        for (int i = 0; i < n; i++) power += wet[i] * wet[i];
+        float scale = loudness / Mathf.Max(0.00001f, Mathf.Sqrt((float)(power / n)));
+        for (int i = 0; i < n; i++)
+        {
+            float v = wet[i] * scale / 0.4f;
+            wet[i] = 0.4f * v / (1f + Mathf.Abs(v) * 0.5f);
+            int rim = Mathf.Min(i, n - 1 - i);
+            if (rim < 900) wet[i] *= rim / 900f;
+        }
+        var clip = AudioClip.Create("scratch" + seed, n, 1, Fine, false);
+        clip.SetData(wet, 0);
+        return clip;
     }
 
     public static AudioClip Breath()
