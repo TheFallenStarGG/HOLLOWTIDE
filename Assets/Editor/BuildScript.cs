@@ -154,6 +154,9 @@ public static class BuildScript
         var alpha = MakeMaterial("Assets/Resources/FxAlpha.mat", "Universal Render Pipeline/Unlit");
         MakeTransparent(alpha, false);
 
+        var beastShader = Shader.Find("Hollow/Beast");
+        if (beastShader == null) throw new Exception("Shader not found: Hollow/Beast (HollowBeast.shader is missing or failed to compile)");
+        MakeMaterialFromShader("Assets/Resources/HollowBeast.mat", beastShader);
         var hs = Shader.Find("Hollow/Vertex");
         if (hs != null) MakeMaterialFromShader("Assets/Resources/HollowVertex.mat", hs);
         var ts = Shader.Find("Hollow/Terrain");
