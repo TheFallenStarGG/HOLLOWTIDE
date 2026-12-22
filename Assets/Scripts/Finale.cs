@@ -144,8 +144,8 @@ public class FinaleRig : MonoBehaviour
         outDir = towerRot * Quaternion.Euler(0f, DoorLocalAngle, 0f) * Vector3.forward;
         sideDir = Vector3.Cross(Vector3.up, outDir);
 
-        behind = Source("Behind", BeastAudio.Scratch(3.2f, 41, 3));
-        below = Source("Below", BeastAudio.Scratch(1.7f, 77, 2));
+        behind = Source("Behind", BeastAudio.Scratch(5.2f, 41, 0.05f, "Beast/scratch_long"));
+        below = Source("Below", BeastAudio.Scratch(2.2f, 77, 0.038f, "Beast/scratch_short"));
         scream = Source("Scream", BeastAudio.Shriek());
         scream.spatialBlend = 0f;
         var breath = Source("Breath", BeastAudio.Breath());
@@ -228,7 +228,9 @@ public class FinaleRig : MonoBehaviour
         behind.transform.position = pl.transform.position - outDir * 1.6f + sideDir * 1.3f + Vector3.up * 1.2f;
         behind.volume = 1f;
         behind.Play();
-        yield return Hold(1.4f);
+        yield return Hold(1.5f);
+        yield return Turn(WorldYaw + 11f, 4f, 1.6f);
+        yield return Hold(Mathf.Max(0.1f, behind.clip.length - 3.1f));
 
         yield return Turn(WorldYaw + 180f, 2f, 0.34f);
         behind.Stop();
