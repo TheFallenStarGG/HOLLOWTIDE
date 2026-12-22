@@ -355,6 +355,21 @@ public class DialLock : MonoBehaviour, IPersist
         plate.transform.SetParent(go.transform, false);
         plate.transform.localScale = new Vector3(span * code.Length + 0.1f, 0.42f, 0.05f);
         plate.GetComponent<Renderer>().sharedMaterial = plateMat;
+        plate.GetComponent<Renderer>().enabled = false;
+        var trim = new Forge(code.Length * 7 + code[0]);
+        float pw = span * code.Length + 0.1f;
+        trim.Box(plateMat, Vector3.zero, new Vector3(pw, 0.42f, 0.05f), Quaternion.identity, 0.018f);
+        var brass = Surfaces.Metal(new Color(0.55f, 0.42f, 0.16f), 0.55f);
+        foreach (float sx in new[] { -1f, 1f })
+            foreach (float sy in new[] { -1f, 1f })
+                trim.Ball(brass, new Vector3(sx * (pw * 0.5f - 0.03f), sy * 0.18f, -0.028f), Vector3.one * 0.014f, 10);
+        for (int i = 0; i < code.Length; i++)
+        {
+            float wx = (i - (code.Length - 1) * 0.5f) * span;
+            foreach (float sx in new[] { -0.132f, 0.132f }) trim.Rod(brass, new Vector3(wx + sx, -0.17f, -0.03f), new Vector3(wx + sx, 0.17f, -0.03f), 0.01f, 0.01f);
+            foreach (float sy in new[] { -0.17f, 0.17f }) trim.Rod(brass, new Vector3(wx - 0.132f, sy, -0.03f), new Vector3(wx + 0.132f, sy, -0.03f), 0.01f, 0.01f);
+        }
+        trim.Build(go.transform);
         for (int i = 0; i < code.Length; i++)
         {
             float x = (i - (code.Length - 1) * 0.5f) * span;
