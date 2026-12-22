@@ -9,14 +9,7 @@ public static partial class World
 
     static GameObject MakeFigure(Transform parent, out Transform head)
     {
-        var root = new GameObject("Figure");
-        root.transform.SetParent(parent, false);
-        var dark = Surfaces.Surf("none", new Color(0.035f, 0.045f, 0.055f), 0.35f, 1f, 0f, 0f);
-        var pivot = Grp("HeadPivot", root.transform);
-        pivot.localPosition = new Vector3(0f, 1.58f, 0f);
-        FigureModel(root.transform, pivot, dark);
-        head = pivot;
-        return root;
+        return CineModels.Figure(parent, out head);
     }
 
     static void LampFloor(Transform tower)
@@ -152,7 +145,7 @@ public static partial class World
         Box(weightV, Vector3.zero, new Vector3(0.3f, 0.42f, 0.3f), mIron, false);
         Cyl(weightV, new Vector3(0f, 1.3f, 0f), 0.012f, 2.2f, mIron);
         weightV.gameObject.SetActive(false);
-        var flameV = Sph(tower, new Vector3(0f, 25.65f, 0f), 0.2f, Surfaces.Glow(new Color(7f, 4.2f, 1.4f))); flameV.SetActive(false);
+        var flameV = CineModels.FlameObject(tower, new Vector3(0f, 25.7f, 0f), new Vector3(0.24f, 0.46f, 0.24f), Surfaces.Glow(new Color(7f, 4.2f, 1.4f))); flameV.AddComponent<CineFlame>(); flameV.SetActive(false);
         var lampLight = new GameObject("LampLight").AddComponent<Light>();
         lampLight.transform.SetParent(tower, false); lampLight.transform.localPosition = new Vector3(0f, 25.6f, 0f);
         lampLight.type = LightType.Point; lampLight.range = 45f; lampLight.intensity = 0f; lampLight.color = new Color(1f, 0.78f, 0.45f);
@@ -174,7 +167,7 @@ public static partial class World
         var beamRoot = new GameObject("BeamRoot").transform;
         beamRoot.SetParent(tower, false);
         beamRoot.localPosition = new Vector3(0f, 25.6f, 0f);
-        var beamMesh = MeshKit.Beam(150f, 0.3f, 11f, 20);
+        var beamMesh = MeshKit.Beam(150f, 0.3f, 11f, 48);
         var bm = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.88f, 0.65f, 0.30f));
         var bm2 = Surfaces.Additive(Surfaces.BeamGradient(), new Color(1f, 0.92f, 0.75f, 0.35f));
         Light firstLight = null;
