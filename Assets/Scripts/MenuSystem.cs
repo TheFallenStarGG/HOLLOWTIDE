@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class MenuSystem : MonoBehaviour
 {
-    public enum Page { None, Main, Pause, Settings, Layout, Journal, Reader, Results }
+    public enum Page { None, Main, Pause, Settings, Layout, Journal, Reader, Results, Credits, Notice }
 
     public static MenuSystem I;
     public Canvas canvas;
@@ -35,7 +35,9 @@ public class MenuSystem : MonoBehaviour
     Text titleTxt;
     float mainT;
     int shownFrame = -1;
-    Button continueBtn, beginBtn, settingsBtn, quitBtn;
+    Button continueBtn, beginBtn, settingsBtn, creditsBtn, quitBtn;
+    Page noticeReturn = Page.Main;
+    Text noticeBtnTxt;
     float newGameArmedUntil;
 
     public static MenuSystem Create(Transform parent)
@@ -64,6 +66,8 @@ public class MenuSystem : MonoBehaviour
         BuildMain();
         BuildLayout();
         BuildResults();
+        BuildCredits();
+        BuildNotice();
         if (PlatformInfo.IsPc) StylePcButtons(transform);
         BuildBook();
         BuildReader();
@@ -127,21 +131,74 @@ public class MenuSystem : MonoBehaviour
         var sub = UiKit.Txt(pg, "Sub", "Gull's End Light", 44, TextAnchor.MiddleLeft, L, new Vector2(666f, 24f), new Vector2(1100f, 60f), false, false, FontRole.Italic);
         sub.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.6f);
 
+        var demo = UiKit.Txt(pg, "Demo", "DEMO  -  A LIMITED PORTION OF THE FULL GAME", 30, TextAnchor.MiddleLeft, L, new Vector2(666f, 285f), new Vector2(1100f, 44f), false, false, FontRole.Ui);
+        demo.color = UiKit.Ember;
+
         var menuSize = new Vector2(520f, 84f);
         continueBtn = UiKit.LinkBtn(pg, "Continue", L, new Vector2(370f, -110f), menuSize, () => GameManager.I.ContinueGame(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
         beginBtn = UiKit.LinkBtn(pg, "Begin", L, new Vector2(370f, -110f), menuSize, () => OnBeginPressed(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
         settingsBtn = UiKit.LinkBtn(pg, "Settings", L, new Vector2(370f, -200f), menuSize, () => Show(Page.Settings), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
+        creditsBtn = UiKit.LinkBtn(pg, "Credits", L, new Vector2(370f, -270f), menuSize, () => Show(Page.Credits), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
         quitBtn = UiKit.LinkBtn(pg, "Quit", L, new Vector2(370f, -290f), menuSize, () => Application.Quit(), 56, TextAnchor.MiddleLeft, false, FontRole.Italic);
 
         var hint = UiKit.Txt(pg, "Hint", "Headphones recommended. Best played in the dark.", 24, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(610f, 60f), new Vector2(1000f, 36f), false, false, FontRole.Ui);
         hint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.45f);
 
-        var ver = UiKit.Txt(pg, "Version", "v" + Application.version, 22, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-260f, 60f), new Vector2(300f, 36f), false, false, FontRole.Ui);
+        var ver = UiKit.Txt(pg, "Version", "DEMO  v" + Application.version, 22, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-260f, 60f), new Vector2(300f, 36f), false, false, FontRole.Ui);
         ver.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.35f);
 
 #if HOLLOWTIDE_DEV
         UiKit.Btn(pg, "DEV: PLAY FINALE", new Vector2(1f, 1f), new Vector2(-300f, -100f), new Vector2(440f, 88f), true, () => GameManager.I.PlayFinaleNow(), 34);
 #endif
+    }
+
+    Text Line(Transform pg, string name, string text, int size, float y, float height, Color col, FontRole role)
+    {
+        var t = UiKit.Txt(pg, name, text, size, TextAnchor.MiddleCenter, Mid, new Vector2(0f, y), new Vector2(1500f, height), false, true, role);
+        t.color = col;
+        return t;
+    }
+
+    void BuildCredits()
+    {
+        var pg = NewPage(Page.Credits).transform;
+        UiKit.Img(UiKit.Stretch("Dim", pg), UiKit.White, new Color(0f, 0f, 0.01f, 0.95f), false, true);
+        var faint = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.7f);
+        Line(pg, "Title", "Hollowtide", 96, 390f, 130f, UiKit.Bone, FontRole.Title);
+        Line(pg, "Demo", "DEMO  -  A LIMITED PORTION OF THE FULL GAME", 28, 310f, 40f, UiKit.Ember, FontRole.Ui);
+        Line(pg, "Studio", "FALLEN STAR STUDIOS", 46, 230f, 60f, UiKit.Accent, FontRole.Ui);
+        Line(pg, "By", "Created and developed by The Fallen Star", 40, 165f, 56f, UiKit.Bone, FontRole.Italic);
+        Line(pg, "Solo", "Solo developer", 30, 118f, 40f, faint, FontRole.Italic);
+        Line(pg, "VoiceHead", "VOICES", 26, 55f, 36f, UiKit.Accent, FontRole.Ui);
+        Line(pg, "Voices", "Generated with ElevenLabs (elevenlabs.io)", 28, 17f, 40f, faint, FontRole.Ui);
+        Line(pg, "FontHead", "FONTS", 26, -42f, 36f, UiKit.Accent, FontRole.Ui);
+        Line(pg, "Fonts", "IM Fell DW Pica, Barlow Condensed, Special Elite, Reenie Beanie, Schoolbell\n(Google Fonts, OFL and Apache 2.0)", 28, -102f, 80f, faint, FontRole.Ui);
+        Line(pg, "TexHead", "TEXTURES", 26, -170f, 36f, UiKit.Accent, FontRole.Ui);
+        Line(pg, "Tex", "ambientCG (CC0)", 28, -208f, 40f, faint, FontRole.Ui);
+        Line(pg, "Thanks", "Made with Unity.  Thank you for playing.", 30, -285f, 44f, UiKit.Bone, FontRole.Italic);
+        UiKit.Btn(pg, "CONTENT WARNING", Mid, new Vector2(-280f, -380f), new Vector2(520f, 84f), false, () => ShowNotice(Page.Credits), 32);
+        UiKit.Btn(pg, "BACK", Mid, new Vector2(280f, -380f), new Vector2(520f, 84f), true, () => Show(Page.Main), 36);
+    }
+
+    void BuildNotice()
+    {
+        var pg = NewPage(Page.Notice).transform;
+        UiKit.Img(UiKit.Stretch("Back", pg), UiKit.White, new Color(0f, 0f, 0f, 1f), false, true);
+        Line(pg, "Head", "CONTENT WARNING", 62, 370f, 90f, UiKit.Ember, FontRole.Title);
+        Line(pg, "Intro", "Hollowtide is a horror game intended for mature players. It contains:", 32, 290f, 50f, UiKit.Bone, FontRole.Italic);
+        Line(pg, "List", "Death, drowning and lives lost at sea\nA missing family, including a child in danger\nBeing watched and followed by unnatural figures\nDarkness, isolation and psychological dread\nA sudden creature attack with a loud scream\nFlickering lights, camera shake and screen distortion", 30, 120f, 270f, UiKit.Bone, FontRole.Ui);
+        Line(pg, "Care", "Please take a break if you feel unwell.", 28, -50f, 40f, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.65f), FontRole.Italic);
+        Line(pg, "DemoHead", "THIS IS A DEMO", 40, -140f, 56f, UiKit.Accent, FontRole.Title);
+        Line(pg, "DemoBody", "You are playing a limited portion of the full game. The story does not end here, and content may change before the full release.", 28, -215f, 90f, UiKit.Bone, FontRole.Italic);
+        var b = UiKit.Btn(pg, "I UNDERSTAND", Mid, new Vector2(0f, -360f), new Vector2(520f, 92f), true, () => Show(noticeReturn), 36);
+        noticeBtnTxt = b.GetComponentInChildren<Text>();
+    }
+
+    public void ShowNotice(Page returnTo)
+    {
+        noticeReturn = returnTo;
+        if (noticeBtnTxt != null) noticeBtnTxt.text = returnTo == Page.Credits ? "BACK" : "I UNDERSTAND";
+        Show(Page.Notice);
     }
 
     static void SetLinkLabel(Button b, string s)
@@ -162,16 +219,18 @@ public class MenuSystem : MonoBehaviour
         newGameArmedUntil = 0f;
         continueBtn.gameObject.SetActive(has);
         SetLinkLabel(beginBtn, has ? "New Game" : "Begin");
-        float y = -110f;
+        float y = -60f;
         if (has)
         {
             PlaceLink(continueBtn, y);
-            y -= 90f;
+            y -= 76f;
         }
         PlaceLink(beginBtn, y);
-        y -= 90f;
+        y -= 76f;
         PlaceLink(settingsBtn, y);
-        y -= 90f;
+        y -= 76f;
+        PlaceLink(creditsBtn, y);
+        y -= 76f;
         PlaceLink(quitBtn, y);
     }
 
@@ -354,6 +413,8 @@ public class MenuSystem : MonoBehaviour
         resultsBody = UiKit.Txt(p, "Body", "", 32, TextAnchor.UpperCenter, Mid, new Vector2(0f, -10f), new Vector2(900f, 210f), false, true);
         shareBtn = UiKit.Btn(p, "SHARE", Mid, new Vector2(0f, -255f), new Vector2(520f, 92f), false, () => CopyShare());
         UiKit.Btn(p, "CONTINUE", Mid, new Vector2(0f, -365f), new Vector2(520f, 92f), true, () => GameManager.I.ToTitle());
+        var note = UiKit.Txt(p, "DemoNote", "This demo is a limited portion of the full game.", 24, TextAnchor.MiddleCenter, Mid, new Vector2(0f, -440f), new Vector2(980f, 36f), false, false, FontRole.Italic);
+        note.color = UiKit.Ember;
     }
 
     void CopyShare()
@@ -444,6 +505,11 @@ public class MenuSystem : MonoBehaviour
             }
             pages[p].SetActive(true);
         }
+        else if (p == Page.Credits || p == Page.Notice)
+        {
+            book.HideNow();
+            pages[p].SetActive(true);
+        }
         else if (p == Page.Results)
         {
             book.HideNow();
@@ -473,6 +539,12 @@ public class MenuSystem : MonoBehaviour
                 break;
             case Page.Reader:
                 CloseReader();
+                break;
+            case Page.Credits:
+                Show(Page.Main);
+                break;
+            case Page.Notice:
+                Show(noticeReturn);
                 break;
         }
     }
@@ -512,7 +584,7 @@ public class MenuSystem : MonoBehaviour
             if (SaveSystem.Exists()) gm.ContinueGame();
             else gm.StartGame();
         }
-        else if (page == Page.Reader && confirm) Back();
+        else if ((page == Page.Reader || page == Page.Notice) && confirm) Back();
         else if (inBook && origin == Page.Journal && !book.TitleMode && (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Tab))) Show(Page.None);
     }
 
