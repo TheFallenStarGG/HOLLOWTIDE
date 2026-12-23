@@ -45,6 +45,11 @@ public class TouchControls : MonoBehaviour
     Text promptTxt, fpsTxt, bigCap, smallCap, keyHint;
     Timed toast, subtitle, objective;
     GameObject hudGroup, oilGroup;
+    CanvasGroup hudAlpha;
+    Text hiddenTxt;
+    float hiddenTimer;
+    bool wasHidden;
+    int subtitleSize;
     int joyFinger = -1, lookFinger = -1;
     Vector2 joyOrigin, lastLook;
     float promptAlpha, capTimer, capHold, fpsTimer; int fpsFrames;
@@ -81,6 +86,7 @@ public class TouchControls : MonoBehaviour
 
         hudGroup = UiKit.Stretch("Hud", root).gameObject;
         var hud = hudGroup.transform;
+        hudAlpha = hudGroup.AddComponent<CanvasGroup>();
 
         joyBase = UiKit.RT("JoyBase", hud, Vector2.zero, Vector2.zero, new Vector2(230f, 230f));
         UiKit.Img(joyBase, UiKit.Ring, new Color(1f, 1f, 1f, 0.35f));
@@ -112,6 +118,10 @@ public class TouchControls : MonoBehaviour
         subtitle = new Timed { Txt = UiKit.Txt(hud, "Subtitle", "", 34, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(1500f, 130f), false, true) };
         objective = new Timed { Txt = UiKit.Txt(hud, "Objective", "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(1300f, 60f), false) };
         subtitle.Txt.color = UiKit.Bone;
+        subtitleSize = subtitle.Txt.fontSize;
+
+        hiddenTxt = UiKit.Txt(root, "HudHidden", PlatformInfo.IsPc ? "HUD HIDDEN.  F1 SHOWS IT.  ESC PAUSES." : "HUD HIDDEN.  TAP THE TOP RIGHT CORNER TO PAUSE.", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1800f, 40f), false);
+        hiddenTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
 
         keyHint = UiKit.Txt(hud, "KeyHint", PlatformInfo.IsPc ? "WASD  MOVE      SHIFT  RUN      E / CLICK  INTERACT      F  LANTERN      Q  SHUTTER      J  JOURNAL      ESC  PAUSE" : "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1800f, 40f), false);
         keyHint.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
@@ -161,6 +171,7 @@ public class TouchControls : MonoBehaviour
             keyHintDone = true;
             keyHintTimer = KeyHintSeconds;
         }
+        if (on && !lookOnlyMode && GameSettings.HideHud) hiddenTimer = 3.5f;
         if (!on) ReleaseAll();
     }
 
@@ -209,6 +220,7 @@ public class TouchControls : MonoBehaviour
         foreach (var kv in pads)
         {
             if (!kv.Value.Rt.gameObject.activeSelf) continue;
+            if (GameSettings.HideHud && kv.Key != "pause") continue;
             float r = kv.Value.Slot.Size * kv.Value.Slot.Scale * 0.5f * sc * 1.18f;
             if ((px - PadCenterPx(kv.Value)).sqrMagnitude <= r * r) return kv.Key;
         }
@@ -271,6 +283,13 @@ public class TouchControls : MonoBehaviour
 
     void Update()
     {
+        if (PlatformInfo.IsPc && Input.GetKeyDown(KeyCode.F1))
+        {
+            GameSettings.HideHud = !GameSettings.HideHud;
+            GameSettings.Save();
+            if (GameSettings.HideHud) hiddenTimer = 3.5f;
+        }
+
         if (!hudActive)
         {
             Move = Vector2.zero;
@@ -350,6 +369,15 @@ public class TouchControls : MonoBehaviour
         LookDelta = Vector2.zero;
         float dt = Time.unscaledDeltaTime;
 
+        bool hidden = GameSettings.HideHud;
+        hudAlpha.alpha = hidden ? 0f : 1f;
+        if (hidden && !wasHidden) hiddenTimer = 3.5f;
+        wasHidden = hidden;
+        if (hiddenTimer > 0f && hudActive) hiddenTimer -= dt;
+        float noteAlpha = hidden && hudActive ? Mathf.Clamp01(hiddenTimer / 0.8f) * 0.75f : 0f;
+        hiddenTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, noteAlpha);
+        subtitle.Txt.fontSize = GameSettings.LargeSubtitles ? Mathf.RoundToInt(subtitleSize * 1.35f) : subtitleSize;
+
         foreach (var kv in pads)
         {
             var p = kv.Value;
@@ -378,9 +406,11 @@ public class TouchControls : MonoBehaviour
         reticleRing.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, promptAlpha);
         reticleDot.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.5f, 0.9f, promptAlpha));
         promptTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, promptAlpha);
+        reticleRing.enabled = GameSettings.Crosshair;
+        reticleDot.enabled = GameSettings.Crosshair;
 
         toast.Tick(dt, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 1f));
-        subtitle.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 1f));
+        subtitle.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, GameSettings.Subtitles ? 1f : 0f));
         objective.Tick(dt, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.8f));
 
         if (keyHintTimer > 0f && hudActive && !lookOnly) keyHintTimer -= dt;
@@ -393,6 +423,7 @@ public class TouchControls : MonoBehaviour
         {
             capTimer -= dt;
             float a = Mathf.Clamp01((capHold - capTimer) / 1.2f) * Mathf.Clamp01(capTimer / 1.2f);
+            if (hidden) a = 0f;
             bigCap.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, a);
             smallCap.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, a * 0.9f);
         }
