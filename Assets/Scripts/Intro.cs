@@ -519,6 +519,12 @@ public class IntroDirector : MonoBehaviour
         logT.color = new Color(1f, 0.84f, 0.58f, 0f);
         wrenT = UiKit.Txt(root, "Wren", "", 54, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, barPx + 170f), new Vector2(1400f, 140f), false, true, FontRole.Child);
         wrenT.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0f);
+        if (GameSettings.LargeSubtitles)
+        {
+            subT.fontSize = Mathf.RoundToInt(subT.fontSize * 1.25f);
+            wrenT.fontSize = Mathf.RoundToInt(wrenT.fontSize * 1.2f);
+            logT.fontSize = Mathf.RoundToInt(logT.fontSize * 1.15f);
+        }
         hintTxt = UiKit.Txt(root, "Hint", "HOLD TO SKIP", 26, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(-200f, barPx + 60f), new Vector2(500f, 40f), false, false, FontRole.Ui);
         hintTxt.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f);
         var hb = UiKit.RT("SkipBar", root, new Vector2(1f, 0f), new Vector2(-200f, barPx + 38f), new Vector2(200f, 3f));
@@ -1057,9 +1063,9 @@ public class IntroDirector : MonoBehaviour
             logT.text = cbeat.text.Substring(0, n);
         }
         float va = cbeat != null && cbeat.who == "wren" ? a : a * (1f - black);
-        subT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, cbeat != null && cbeat.who == "ansel" ? va : 0f);
-        wrenT.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, cbeat != null && cbeat.who == "wren" ? va : 0f);
-        logT.color = new Color(1f, 0.84f, 0.58f, cbeat != null && cbeat.who == "hale" ? va : 0f);
+        subT.color = new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, GameSettings.Subtitles && cbeat != null && cbeat.who == "ansel" ? va : 0f);
+        wrenT.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, GameSettings.Subtitles && cbeat != null && cbeat.who == "wren" ? va : 0f);
+        logT.color = new Color(1f, 0.84f, 0.58f, GameSettings.Subtitles && cbeat != null && cbeat.who == "hale" ? va : 0f);
 
         float ha = Mathf.Clamp01(hintT) * 0.75f;
         if (seen && T < 9f && si > 0) ha = Mathf.Max(ha, 0.5f * Mathf.Clamp01((9f - T) / 1f));
