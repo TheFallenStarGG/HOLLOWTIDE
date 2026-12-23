@@ -275,6 +275,9 @@ public class FinaleRig : MonoBehaviour
 
         Vector3 a0 = beast.transform.position;
         Vector3 a1 = a0 + Vector3.up * 0.55f;
+        breath.Stop();
+        scream.volume = 0.8f;
+        scream.Play();
         beast.Reach(1, Edge(1f), 0.55f);
         AudioDirector.Play("knock", a0, 1f, 0.55f, 30f);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.75f)
@@ -296,9 +299,6 @@ public class FinaleRig : MonoBehaviour
             yield return null;
         }
 
-        breath.Stop();
-        scream.volume = 1f;
-        scream.Play();
         Transform cam = beast.Watch;
         beast.Reach(0, cam.position - sideDir * 1.3f - Vector3.up * 0.9f, 0.3f);
         beast.Reach(1, cam.position + sideDir * 1.3f - Vector3.up * 0.9f, 0.34f);
@@ -312,6 +312,14 @@ public class FinaleRig : MonoBehaviour
             beast.Squint = 1.15f;
             pl.CineShake = t * 2.5f;
             gm.FovBias = Mathf.Lerp(-9f, 8f, e);
+            yield return null;
+        }
+
+        for (float t = 0f; t < 0.38f; t += Time.deltaTime)
+        {
+            beast.transform.position = cam.position + cam.forward * Mathf.Lerp(1.15f, 1f, t / 0.38f);
+            Face(1f);
+            pl.CineShake = 3f;
             yield return null;
         }
 
