@@ -525,53 +525,6 @@ public class IntroDirector : MonoBehaviour
         hintBar = UiKit.Img(hb, UiKit.White, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0f));
     }
 
-    AudioClip MakeBoom()
-    {
-        int sr = 22050, n = (int)(sr * 3.2f);
-        var d = new float[n];
-        var r = new System.Random(91);
-        float ph = 0f, lp = 0f, peak = 0.0001f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)sr;
-            float f = 22f + 28f * Mathf.Exp(-t * 0.9f);
-            ph += f / sr;
-            float x = (float)(r.NextDouble() * 2.0 - 1.0);
-            lp += (x - lp) * 0.04f;
-            float v = Mathf.Sin(2f * Mathf.PI * ph) * Mathf.Exp(-t * 1.1f) + lp * Mathf.Exp(-t * 3.5f) * 3f;
-            d[i] = v;
-            peak = Mathf.Max(peak, Mathf.Abs(v));
-        }
-        for (int i = 0; i < n; i++) d[i] *= 0.9f / peak;
-        var c = AudioClip.Create("introBoom", n, 1, sr, false);
-        c.SetData(d, 0);
-        return c;
-    }
-
-    AudioClip MakeSwell()
-    {
-        int sr = 22050, n = sr * 9;
-        var d = new float[n];
-        float[] fr = { 55f, 58.27f, 82.41f, 110f, 116.5f, 164.8f };
-        float[] am = { 1f, 0.9f, 0.7f, 0.5f, 0.45f, 0.25f };
-        float peak = 0.0001f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)sr;
-            float env = t < 6f ? Mathf.Pow(t / 6f, 2f) : Mathf.Exp(-(t - 6f) * 1.4f);
-            float s = 0f;
-            for (int k = 0; k < fr.Length; k++)
-                s += Mathf.Sin(2f * Mathf.PI * fr[k] * t + Mathf.Sin(t * (0.3f + k * 0.07f)) * 0.8f) * am[k];
-            s *= env * (0.85f + 0.15f * Mathf.Sin(t * 5f));
-            d[i] = s;
-            peak = Mathf.Max(peak, Mathf.Abs(s));
-        }
-        for (int i = 0; i < n; i++) d[i] *= 0.7f / peak;
-        var c = AudioClip.Create("introSwell", n, 1, sr, false);
-        c.SetData(d, 0);
-        return c;
-    }
-
     void BuildAudio()
     {
         voiceSrc = gameObject.AddComponent<AudioSource>();
@@ -580,15 +533,18 @@ public class IntroDirector : MonoBehaviour
         humSrc.playOnAwake = false; humSrc.spatialBlend = 0f; humSrc.loop = true; humSrc.volume = 0f;
         for (int i = 0; i < srcs.Length; i++)
         {
-            srcs[i] = gameObject.AddComponent<AudioSource>();
-            srcs[i].playOnAwake = false; srcs[i].spatialBlend = 0f;
+            var g = new GameObject("IntroSfx" + i);
+            g.transform.SetParent(transform, false);
+            srcs[i] = g.AddComponent<AudioSource>();
+            srcs[i].playOnAwake = false; srcs[i].spatialBlend = 0f; srcs[i].dopplerLevel = 0f;
+            srcs[i].rolloffMode = AudioRolloffMode.Linear; srcs[i].minDistance = 30f; srcs[i].maxDistance = 60f;
         }
         seaSrc = gameObject.AddComponent<AudioSource>();
         seaSrc.playOnAwake = false; seaSrc.spatialBlend = 0f; seaSrc.loop = true; seaSrc.volume = 0f;
         seaSrc.clip = ProcAudio.Get("sea");
         if (seaSrc.clip != null) seaSrc.Play();
-        boomClip = MakeBoom();
-        swellClip = MakeSwell();
+        boomClip = ProcAudio.Get("boom");
+        swellClip = ProcAudio.Get("swell");
     }
 
     void Snd(AudioClip c, float vol, float pitch = 1f, float pan = 0f)
@@ -596,7 +552,14 @@ public class IntroDirector : MonoBehaviour
         if (c == null) return;
         var s = srcs[srcI];
         srcI = (srcI + 1) % srcs.Length;
-        s.clip = c; s.volume = vol; s.pitch = pitch; s.panStereo = pan;
+        s.clip = c; s.volume = vol; s.pitch = pitch;
+        s.spatialBlend = 0f;
+        if (Mathf.Abs(pan) > 0.01f && camT != null)
+        {
+            float ang = pan * 110f * Mathf.Deg2Rad;
+            s.transform.position = camT.position + camT.right * (Mathf.Sin(ang) * 5f) + camT.forward * (Mathf.Cos(ang) * 5f);
+            s.spatialBlend = 0.9f;
+        }
         s.Play();
     }
 
