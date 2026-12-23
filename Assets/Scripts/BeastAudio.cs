@@ -41,7 +41,8 @@ public static class BeastAudio
     class Band
     {
         float b0, a1, a2, x1, x2, y1, y2;
-        public Band(float f, float q)
+        public Band(float f, float q) { Tune(f, q); }
+        public void Tune(float f, float q)
         {
             float w = 2f * Mathf.PI * f / Fine;
             float al = Mathf.Sin(w) / (2f * q);
@@ -170,24 +171,87 @@ public static class BeastAudio
 
     public static AudioClip Shriek()
     {
-        var d = new float[(int)(SR * 1.4f)];
-        var r = new System.Random(907);
-        var a = new Res(1400f, 260f);
-        var b = new Res(2900f, 400f);
-        float p1 = 0f, p2 = 0f, p3 = 0f;
-        for (int i = 0; i < d.Length; i++)
+        const float burst = 0.97f;
+        int n = (int)(Fine * 1.95f);
+        var d = new float[n];
+        var r = new Dice(2213);
+        var mouth = new Band(400f, 5f);
+        var throat = new Band(1100f, 6f);
+        var teeth = new Band(2400f, 6f);
+        var chest = new Band(170f, 2.5f);
+        float wait = 0f, kick = 0f, pulse = 0f, size = 1f;
+        float gurgle = 1f, gurgleAim = 1f, lurch = 0f, lurchAim = 0f, low = 0f;
+        int gurgleHold = 0, lurchHold = 0, count = 0;
+
+        for (int i = 0; i < n; i++)
         {
-            float t = i / (float)SR;
-            float rise = Mathf.Clamp01(t / 0.35f);
-            float wob = 1f + 0.08f * Mathf.Sin(t * 190f) + 0.05f * Noise(r);
-            p1 += Mathf.Lerp(220f, 720f, rise) * wob / SR;
-            p2 += Mathf.Lerp(233f, 1010f, rise) * wob / SR;
-            p3 += Mathf.Lerp(95f, 52f, rise) / SR;
-            float saw = (p1 - Mathf.Floor(p1)) + (p2 - Mathf.Floor(p2)) - 1f;
-            float x = saw + Noise(r) * 0.7f;
-            float env = Mathf.Min(1f, t / 0.02f) * (0.55f + 0.45f * rise);
-            d[i] = (a.P(x) * 2f + b.P(x) * 1.6f + saw * 0.5f + Mathf.Sin(2f * Mathf.PI * p3) * 0.8f) * env;
+            float t = i / (float)Fine;
+            float roar = Mathf.Clamp01((t - burst) / 0.07f);
+            float after = Mathf.Max(0f, t - burst);
+
+            if (gurgleHold-- <= 0)
+            {
+                gurgleHold = (int)(r.Range(0.025f, 0.075f) * Fine);
+                gurgleAim = r.Range(0.3f, 1f);
+            }
+            if (lurchHold-- <= 0)
+            {
+                lurchHold = (int)(r.Range(0.07f, 0.19f) * Fine);
+                lurchAim = r.Sign();
+            }
+            gurgle += (gurgleAim - gurgle) * 0.006f;
+            lurch += (lurchAim - lurch) * 0.001f;
+
+            float rate = Mathf.Lerp(19f + 15f * (t / burst), 76f - after * 18f, roar) * (1f + lurch * 0.22f);
+            wait -= 1f;
+            if (wait <= 0f)
+            {
+                count++;
+                wait = Fine / rate * (1f + r.Sign() * Mathf.Lerp(0.45f, 0.24f, roar));
+                size = r.Range(0.45f, 1f) * (count % 2 == 0 ? 1f : Mathf.Lerp(0.85f, 0.45f, roar));
+                kick = size;
+            }
+            pulse += (kick - pulse) * 0.2f;
+            kick *= Mathf.Lerp(0.975f, 0.988f, roar);
+
+            if ((i & 63) == 0)
+            {
+                float open = Mathf.Sin(Mathf.Clamp01(after / 0.8f) * Mathf.PI);
+                mouth.Tune(Mathf.Lerp(390f, 330f + 400f * open, roar) * (1f + lurch * 0.1f), 4.5f);
+                throat.Tune(Mathf.Lerp(1050f, 780f + 450f * open, roar) * (1f - lurch * 0.08f), 5f);
+                teeth.Tune(2350f + lurch * 250f, 6f);
+            }
+
+            float hiss = r.Sign();
+            float x = pulse * 3f + hiss * (pulse * 1.6f + 0.22f * roar);
+            float voice = mouth.P(x) * 2.2f + throat.P(x) * 1.3f + teeth.P(x) * 0.45f + chest.P(x) * 1.8f;
+
+            low += (r.Sign() - low) * 0.012f;
+            float deep = (Mathf.Sin(2f * Mathf.PI * (43f + lurch * 7f) * t) * 0.35f + low * 2.2f) * roar * gurgle;
+
+            float rise = 0.22f + 0.2f * (t / burst);
+            float level = Mathf.Lerp(rise, 1f, roar) * Mathf.Clamp01(t / 0.05f) * Mathf.Clamp01((n - i) / (0.15f * Fine));
+            float drive = Mathf.Lerp(1.4f, 4.5f, roar);
+            float wet = Mathf.Lerp(1f, 0.45f + 0.55f * gurgle, roar);
+            d[i] = (float)System.Math.Tanh((voice * wet + deep) * drive) * level;
         }
-        return Finish("shriek", d, 4f);
+
+        var mix = (float[])d.Clone();
+        int[] delays = { Fine * 31 / 1000, Fine * 57 / 1000 };
+        float[] gains = { 0.2f, 0.12f };
+        for (int e = 0; e < 2; e++)
+            for (int i = delays[e]; i < n; i++) mix[i] += d[i - delays[e]] * gains[e];
+
+        float max = 0.0001f, soft = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            soft += (mix[i] - soft) * 0.5f;
+            mix[i] = soft;
+            max = Mathf.Max(max, Mathf.Abs(soft));
+        }
+        for (int i = 0; i < n; i++) mix[i] *= 0.9f / max;
+        var clip = AudioClip.Create("shriek", n, 1, Fine, false);
+        clip.SetData(mix, 0);
+        return clip;
     }
 }
