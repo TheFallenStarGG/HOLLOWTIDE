@@ -95,6 +95,7 @@ public class Bootstrap : MonoBehaviour
 
         MenuSystem.I.SetLoading(false, null);
         gm.EnterTitle();
+        MenuSystem.I.ShowNotice(MenuSystem.Page.Main);
         yield return gm.FadeTo(0f, 2.2f);
     }
 
