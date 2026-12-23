@@ -597,8 +597,10 @@ public partial class GameManager : MonoBehaviour
         if (bloom != null) bloom.intensity.value = 0.55f + BloomBias + (state == State.Finale ? 0.2f : 0f);
         if (grain != null) { grain.active = GameSettings.Grain; grain.intensity.value = 0.18f + uSmooth * 0.45f; }
         if (chroma != null) { chroma.active = GameSettings.Grain; chroma.intensity.value = uSmooth * 0.6f; }
-        if (lens != null) lens.intensity.value = -uSmooth * 0.22f * (0.7f + 0.3f * Mathf.Sin(Time.time * 1.7f));
+        float wobble = GameSettings.CameraShake ? 1f : 0f;
+        if (lens != null) lens.intensity.value = -wobble * uSmooth * 0.22f * (0.7f + 0.3f * Mathf.Sin(Time.time * 1.7f));
         RenderSettings.fogDensity = baseFog * fogMul * FogScale * (1f + uSmooth * 0.3f);
-        if (cam != null) cam.fieldOfView = 68f + FovBias + Mathf.Sin(Time.time * 1.4f) * uSmooth * 2.2f;
+        float fov = state == State.Intro ? 68f : GameSettings.Fov;
+        if (cam != null) cam.fieldOfView = fov + FovBias + wobble * Mathf.Sin(Time.time * 1.4f) * uSmooth * 2.2f;
     }
 }
