@@ -333,7 +333,7 @@ public class PlayerController : MonoBehaviour
             Vector2 ld = TouchControls.LookDelta;
             float k = LookSensitivity * GameSettings.Sensitivity * (1080f / Mathf.Max(480f, Screen.height));
             yaw += ld.x * k;
-            pitch = Mathf.Clamp(pitch - ld.y * k, -80f, 80f);
+            pitch = Mathf.Clamp(pitch - ld.y * k * (GameSettings.InvertY ? -1f : 1f), -80f, 80f);
             lagX = Mathf.Lerp(lagX, Mathf.Clamp(-ld.x * 0.0009f, -0.05f, 0.05f), dt * 10f);
             lagY = Mathf.Lerp(lagY, Mathf.Clamp(-ld.y * 0.0009f, -0.05f, 0.05f), dt * 10f);
             if (TouchControls.ConsumeLantern()) ToggleLantern();
@@ -352,7 +352,7 @@ public class PlayerController : MonoBehaviour
         {
             Vector2 ld = TouchControls.LookDelta;
             float k = LookSensitivity * GameSettings.Sensitivity * (1080f / Mathf.Max(480f, Screen.height));
-            yaw += ld.x * k; pitch = Mathf.Clamp(pitch - ld.y * k, -80f, 80f);
+            yaw += ld.x * k; pitch = Mathf.Clamp(pitch - ld.y * k * (GameSettings.InvertY ? -1f : 1f), -80f, 80f);
         }
 
         if (Cinema)
@@ -391,9 +391,10 @@ public class PlayerController : MonoBehaviour
         float run = Mathf.InverseLerp(2.4f, 4f, hSpeed);
         float amp = Mathf.Clamp01(hSpeed / 2.4f) * (0.032f + run * 0.02f);
         float breathe = Mathf.Sin(Time.time * 1.15f) * 0.004f * (1f + Unease * 2f);
-        camT.localPosition = new Vector3(Mathf.Cos(bobT) * amp * 0.6f, 1.62f + Mathf.Sin(bobT * 2f) * amp + breathe, 0f);
-        if (CineShake > 0.001f) camT.localPosition += Random.insideUnitSphere * CineShake * 0.03f;
-        float roll = Mathf.Cos(bobT) * amp * 18f + Mathf.Sin(Time.time * 0.7f) * Unease * 0.8f;
+        float camAmp = GameSettings.HeadBob ? amp : 0f;
+        camT.localPosition = new Vector3(Mathf.Cos(bobT) * camAmp * 0.6f, 1.62f + Mathf.Sin(bobT * 2f) * camAmp + breathe, 0f);
+        if (GameSettings.CameraShake && CineShake > 0.001f) camT.localPosition += Random.insideUnitSphere * CineShake * 0.03f;
+        float roll = Mathf.Cos(bobT) * camAmp * 18f + (GameSettings.CameraShake ? Mathf.Sin(Time.time * 0.7f) * Unease * 0.8f : 0f);
         camT.localRotation = Quaternion.Euler(pitch, 0f, roll);
 
         if (Moving && cc.isGrounded && gm.Playing)
