@@ -186,7 +186,7 @@ public class MenuSystem : MonoBehaviour
         UiKit.Img(UiKit.Stretch("Back", pg), UiKit.White, new Color(0f, 0f, 0f, 1f), false, true);
         Line(pg, "Head", "CONTENT WARNING", 62, 370f, 90f, UiKit.Ember, FontRole.Title);
         Line(pg, "Intro", "Hollowtide is a horror game intended for mature players. It contains:", 32, 290f, 50f, UiKit.Bone, FontRole.Italic);
-        Line(pg, "List", "Death, drowning and lives lost at sea\nA missing family, including a child in danger\nBeing watched and followed by unnatural figures\nDarkness, isolation and psychological dread\nA sudden creature attack with a loud scream\nFlickering lights, camera shake and screen distortion", 30, 120f, 270f, UiKit.Bone, FontRole.Ui);
+        Line(pg, "List", "Mature themes, including death and loss\nPsychological horror and disturbing imagery\nSudden loud noises and jump scares\nFlickering lights, camera shake and screen distortion", 30, 120f, 270f, UiKit.Bone, FontRole.Ui);
         Line(pg, "Care", "Please take a break if you feel unwell.", 28, -50f, 40f, new Color(UiKit.Bone.r, UiKit.Bone.g, UiKit.Bone.b, 0.65f), FontRole.Italic);
         Line(pg, "DemoHead", "THIS IS A DEMO", 40, -140f, 56f, UiKit.Accent, FontRole.Title);
         Line(pg, "DemoBody", "You are playing a limited portion of the full game. The story does not end here, and content may change before the full release.", 28, -215f, 90f, UiKit.Bone, FontRole.Italic);
