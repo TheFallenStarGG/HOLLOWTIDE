@@ -183,7 +183,7 @@ public class AudioDirector : MonoBehaviour
         float cut = Mathf.Lerp(22000f, 4200f, back);
         if (v.occlusion > 0.5f) cut = Mathf.Min(cut, 1500f);
         v.lp.cutoffFrequency = cut;
-        float k = v.ambient ? Mathf.Clamp01(Intensity * 1.2f) : 1f;
+        float k = v.ambient ? Mathf.Clamp01(Intensity * 1.2f) * GameSettings.Ambience : 1f;
         v.src.volume = v.vol * k * (v.occlusion > 0.5f ? 0.75f : 1f) * (1f - back * 0.12f);
     }
 
@@ -240,7 +240,7 @@ public class AudioDirector : MonoBehaviour
         }
 
         float u = Unease;
-        float k = Intensity;
+        float k = Intensity * GameSettings.Ambience;
         float outside = 1f - Indoor;
         float t = Time.unscaledTime;
 
