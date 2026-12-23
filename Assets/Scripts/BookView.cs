@@ -52,6 +52,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     const float H = 800f;
     const float M = 22f;
     const int RowsPer = 10;
+    const int SettingsSpreads = 3;
     static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
     static readonly string[] ItemOrder = { "lantern", "gatekey", "cottagekey", "towerkey", "schoolkey", "hollowkey", "crowbar", "oil", "mantle", "crank", "lens", "weight" };
     static readonly string[] PartNames = { "oil", "mantle", "crank", "lens", "weight" };
@@ -254,7 +255,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         spreads.Clear();
         if (titleMode)
         {
-            spreads.Add(new Spread { Kind = BookKind.Settings, Index = 0 });
+            for (int i = 0; i < SettingsSpreads; i++) spreads.Add(new Spread { Kind = BookKind.Settings, Index = i });
             return;
         }
         spreads.Add(new Spread { Kind = BookKind.Contents, Index = 0 });
@@ -262,7 +263,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         int n = Mathf.Max(1, Mathf.CeilToInt(Story.Total / (float)per));
         for (int i = 0; i < n; i++) spreads.Add(new Spread { Kind = BookKind.Notes, Index = i });
         spreads.Add(new Spread { Kind = BookKind.Items, Index = 0 });
-        spreads.Add(new Spread { Kind = BookKind.Settings, Index = 0 });
+        for (int i = 0; i < SettingsSpreads; i++) spreads.Add(new Spread { Kind = BookKind.Settings, Index = i });
     }
 
     int FirstOf(BookKind k)
@@ -584,7 +585,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
             t.Rt.anchoredPosition = new Vector2(Mathf.Lerp(p.x, tx, Time.unscaledDeltaTime * 14f), p.y);
         }
         if (armedKey != null && Time.unscaledTime > armedAt + 3f) ClearArmed();
-        if (!busy && !titleMode)
+        if (!busy)
         {
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) FlipBy(-1);
             else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) FlipBy(1);
@@ -603,7 +604,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     public void OnEndDrag(PointerEventData e)
     {
-        if (!open || busy || titleMode) return;
+        if (!open || busy) return;
         if (Mathf.Abs(dragSum.x) > 90f && Mathf.Abs(dragSum.x) > Mathf.Abs(dragSum.y) * 1.3f) FlipBy(dragSum.x < 0f ? 1 : -1);
     }
 
@@ -714,7 +715,18 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
                 if (left) ItemsLeft(p); else ItemsRight(p);
                 break;
             default:
-                if (left) SettingsLeft(p); else SettingsRight(p);
+                if (s.Index == 0)
+                {
+                    if (left) SettingsHud(p); else SettingsControls(p);
+                }
+                else if (s.Index == 1)
+                {
+                    if (left) SettingsPicture(p); else SettingsCamera(p);
+                }
+                else
+                {
+                    if (left) SettingsSound(p); else SettingsMore(p);
+                }
                 break;
         }
         PageChrome(si, left, p);
@@ -724,7 +736,6 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     {
         int no = si * 2 + (left ? 1 : 2);
         InkTxt(p, "No", no.ToString(), FontRole.Italic, 24, TextAnchor.MiddleCenter, 0f, -H * 0.5f + 34f, 120f, 36f, BookArt.InkFaint);
-        if (titleMode) return;
         if (left && si > 0)
         {
             Hit(p, "Prev", -W * 0.5f + 80f, -H * 0.5f + 56f, 140f, 100f, () => FlipBy(-1));
@@ -805,17 +816,24 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     {
         InkTxt(p, "Title", "CONTENTS", FontRole.Title, 52, TextAnchor.MiddleCenter, 0f, 300f, 520f, 80f, BookArt.Ink);
         InkRule(p, 0f, 252f, 440f, BookArt.InkSoft);
-        float y = 175f;
+        float y = 185f;
         LinkRow(p, "Resume the night", "", y, () => Fire(OnResume));
-        y -= 78f;
+        y -= 70f;
         LinkRow(p, "Notes", PageOf(BookKind.Notes), y, () => GoTo(BookKind.Notes));
-        y -= 78f;
+        y -= 70f;
         LinkRow(p, "Items", PageOf(BookKind.Items), y, () => GoTo(BookKind.Items));
-        y -= 78f;
+        y -= 70f;
         LinkRow(p, "Settings", PageOf(BookKind.Settings), y, () => GoTo(BookKind.Settings));
-        y -= 78f;
+        y -= 70f;
+        LinkRow(p, GameSettings.HideHud ? "Show the HUD" : "Hide the HUD", "", y, () =>
+        {
+            GameSettings.HideHud = !GameSettings.HideHud;
+            GameSettings.Save();
+            Fire(OnResume);
+        });
+        y -= 70f;
         ConfirmRow(p, "Begin again", "restart", y, OnRestart);
-        y -= 78f;
+        y -= 70f;
         ConfirmRow(p, "Leave the island", "title", y, OnTitle);
         InkTxt(p, "Tip", "The island does not wait.", FontRole.Italic, 26, TextAnchor.MiddleCenter, 0f, -330f, 520f, 40f, BookArt.InkFaint);
     }
@@ -961,15 +979,10 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         });
     }
 
-    void SettingsLeft(RectTransform p)
+    void Heading(RectTransform p, string title)
     {
-        InkTxt(p, "Title", "SETTINGS", FontRole.Title, 54, TextAnchor.MiddleCenter, 0f, 300f, 520f, 80f, BookArt.Ink);
+        InkTxt(p, "Title", title, FontRole.Title, 54, TextAnchor.MiddleCenter, 0f, 300f, 520f, 80f, BookArt.Ink);
         InkRule(p, 0f, 252f, 440f, BookArt.InkSoft);
-        SliderRow(p, PlatformInfo.IsPc ? "MOUSE SENSITIVITY" : "LOOK SPEED", 165f, 0.3f, 2f, GameSettings.Sensitivity, v => v.ToString("0.00"), v => GameSettings.Sensitivity = v);
-        SliderRow(p, "BRIGHTNESS", 25f, 0.6f, 1.8f, GameSettings.Brightness, v => v.ToString("0.00"), v => GameSettings.Brightness = v);
-        SliderRow(p, "VOLUME", -115f, 0f, 1f, GameSettings.Volume, v => Mathf.RoundToInt(v * 100f) + "%", v => { GameSettings.Volume = v; AudioListener.volume = v; });
-        if (!PlatformInfo.IsPc)
-            SliderRow(p, "BUTTON OPACITY", -255f, 0.3f, 1f, GameSettings.Opacity, v => Mathf.RoundToInt(v * 100f) + "%", v => GameSettings.Opacity = v);
     }
 
     void ToggleRow(RectTransform p, string label, float y, Func<string> value, Action click)
@@ -986,32 +999,91 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         InkRule(p, 0f, y - 30f, 470f, BookArt.InkFaint);
     }
 
-    void SettingsRight(RectTransform p)
+    static string OnOff(bool v)
     {
-        InkTxt(p, "Title", "OPTIONS", FontRole.Title, 54, TextAnchor.MiddleCenter, 0f, 300f, 520f, 80f, BookArt.Ink);
-        InkRule(p, 0f, 252f, 440f, BookArt.InkSoft);
-        ToggleRow(p, "Graphics", 195f, () => GameSettings.QualityName, () =>
+        return v ? "on" : "off";
+    }
+
+    void SettingsHud(RectTransform p)
+    {
+        Heading(p, "SCREEN");
+        ToggleRow(p, "Hide HUD", 195f, () => OnOff(GameSettings.HideHud), () => GameSettings.HideHud = !GameSettings.HideHud);
+        ToggleRow(p, "Crosshair", 125f, () => OnOff(GameSettings.Crosshair), () => GameSettings.Crosshair = !GameSettings.Crosshair);
+        ToggleRow(p, "Hints", 55f, () => OnOff(GameSettings.Hints), () => GameSettings.Hints = !GameSettings.Hints);
+        ToggleRow(p, "Subtitles", -15f, () => OnOff(GameSettings.Subtitles), () => GameSettings.Subtitles = !GameSettings.Subtitles);
+        ToggleRow(p, "Large subtitles", -85f, () => OnOff(GameSettings.LargeSubtitles), () => GameSettings.LargeSubtitles = !GameSettings.LargeSubtitles);
+        string help = PlatformInfo.IsPc
+            ? "Hide HUD clears the screen for screenshots. Press F1 to switch it at any time. ESC still pauses."
+            : "Hide HUD clears the screen for screenshots. You can still move and look. Tap the top right corner, where pause sits, to come back here.";
+        InkTxt(p, "Help", help, FontRole.Italic, 26, TextAnchor.UpperCenter, 0f, -215f, 470f, 160f, BookArt.InkSoft, true, true);
+    }
+
+    void SettingsControls(RectTransform p)
+    {
+        Heading(p, "CONTROLS");
+        SliderRow(p, PlatformInfo.IsPc ? "MOUSE SENSITIVITY" : "LOOK SPEED", 165f, 0.3f, 2f, GameSettings.Sensitivity, v => v.ToString("0.00"), v => GameSettings.Sensitivity = v);
+        ToggleRow(p, "Invert look up/down", 75f, () => OnOff(GameSettings.InvertY), () => GameSettings.InvertY = !GameSettings.InvertY);
+        if (PlatformInfo.IsPc)
+        {
+            InkTxt(p, "Controls", "MOVE   W A S D\nLOOK   MOUSE\nRUN   SHIFT\nINTERACT   E  /  LEFT CLICK\nLANTERN   F  /  RIGHT CLICK\nSHUTTER   Q  /  MIDDLE CLICK\nJOURNAL   J  /  TAB\nPAUSE   ESC\nHIDE HUD   F1\nFLIP PAGES   A D  /  ARROWS", FontRole.Typewriter, 20, TextAnchor.UpperLeft, 0f, -165f, 470f, 300f, BookArt.InkSoft, true, true);
+        }
+        else
+        {
+            SliderRow(p, "BUTTON OPACITY", -60f, 0.3f, 1f, GameSettings.Opacity, v => Mathf.RoundToInt(v * 100f) + "%", v => GameSettings.Opacity = v);
+            Text t1, t2;
+            InkLink(p, "Edit button layout", FontRole.Italic, 34, TextAnchor.MiddleLeft, -30f, -150f, 480f, 60f, BookArt.Ink, () => Fire(OnEditLayout), out t1);
+            InkRule(p, 0f, -180f, 470f, BookArt.InkFaint);
+            InkLink(p, "Reset button layout", FontRole.Italic, 34, TextAnchor.MiddleLeft, -30f, -220f, 480f, 60f, BookArt.Ink, () => Fire(OnResetLayout), out t2);
+            InkRule(p, 0f, -250f, 470f, BookArt.InkFaint);
+        }
+    }
+
+    void SettingsPicture(RectTransform p)
+    {
+        Heading(p, "PICTURE");
+        SliderRow(p, "BRIGHTNESS", 165f, 0.6f, 1.8f, GameSettings.Brightness, v => v.ToString("0.00"), v => GameSettings.Brightness = v);
+        ToggleRow(p, "Graphics", 75f, () => GameSettings.QualityName, () =>
         {
             GameSettings.Quality = (GameSettings.Quality + 1) % 3;
             GameSettings.Apply();
             if (GameManager.I != null) GameManager.I.ApplyQuality();
         });
-        ToggleRow(p, "Film grain", 125f, () => GameSettings.Grain ? "on" : "off", () => GameSettings.Grain = !GameSettings.Grain);
-        ToggleRow(p, "Hints", 55f, () => GameSettings.Hints ? "on" : "off", () => GameSettings.Hints = !GameSettings.Hints);
-        ToggleRow(p, "Show FPS", -15f, () => GameSettings.ShowFps ? "on" : "off", () => GameSettings.ShowFps = !GameSettings.ShowFps);
+        ToggleRow(p, "Film grain", 5f, () => OnOff(GameSettings.Grain), () => GameSettings.Grain = !GameSettings.Grain);
+        ToggleRow(p, "Show FPS", -65f, () => OnOff(GameSettings.ShowFps), () => GameSettings.ShowFps = !GameSettings.ShowFps);
         if (PlatformInfo.IsPc)
-        {
-            ToggleRow(p, "Fullscreen", -85f, () => GameSettings.Fullscreen ? "on" : "off", () => GameSettings.ToggleFullscreen());
-            InkTxt(p, "Controls", "MOVE   W A S D\nLOOK   MOUSE\nRUN   SHIFT\nINTERACT   E  /  LEFT CLICK\nLANTERN   F  /  RIGHT CLICK\nJOURNAL   J  /  TAB\nPAUSE   ESC\nFLIP PAGES   A D  /  ARROWS", FontRole.Typewriter, 20, TextAnchor.UpperLeft, 0f, -235f, 470f, 220f, BookArt.InkSoft, true, true);
-        }
+            ToggleRow(p, "Fullscreen", -135f, () => OnOff(GameSettings.Fullscreen), () => GameSettings.ToggleFullscreen());
         else
+            ToggleRow(p, "Frame rate", -135f, () => GameSettings.FrameCap.ToString(), () =>
+            {
+                GameSettings.FrameCap = GameSettings.FrameCap == 60 ? 30 : 60;
+                GameSettings.Apply();
+            });
+    }
+
+    void SettingsCamera(RectTransform p)
+    {
+        Heading(p, "CAMERA");
+        SliderRow(p, "FIELD OF VIEW", 165f, 60f, 85f, GameSettings.Fov, v => Mathf.RoundToInt(v).ToString(), v => GameSettings.Fov = v);
+        ToggleRow(p, "Head bob", 75f, () => OnOff(GameSettings.HeadBob), () => GameSettings.HeadBob = !GameSettings.HeadBob);
+        ToggleRow(p, "Camera shake", 5f, () => OnOff(GameSettings.CameraShake), () => GameSettings.CameraShake = !GameSettings.CameraShake);
+    }
+
+    void SettingsSound(RectTransform p)
+    {
+        Heading(p, "SOUND");
+        SliderRow(p, "VOLUME", 165f, 0f, 1f, GameSettings.Volume, v => Mathf.RoundToInt(v * 100f) + "%", v => { GameSettings.Volume = v; AudioListener.volume = v; });
+        SliderRow(p, "AMBIENCE", 25f, 0f, 1f, GameSettings.Ambience, v => Mathf.RoundToInt(v * 100f) + "%", v => GameSettings.Ambience = v);
+    }
+
+    void SettingsMore(RectTransform p)
+    {
+        Heading(p, "OPTIONS");
+        ConfirmRow(p, "Restore defaults", "defaults", 165f, () =>
         {
-            Text t1, t2;
-            InkLink(p, "Edit button layout", FontRole.Italic, 34, TextAnchor.MiddleLeft, -30f, -95f, 480f, 60f, BookArt.Ink, () => Fire(OnEditLayout), out t1);
-            InkRule(p, 0f, -125f, 470f, BookArt.InkFaint);
-            InkLink(p, "Reset button layout", FontRole.Italic, 34, TextAnchor.MiddleLeft, -30f, -165f, 480f, 60f, BookArt.Ink, () => Fire(OnResetLayout), out t2);
-            InkRule(p, 0f, -195f, 470f, BookArt.InkFaint);
-            InkTxt(p, "Swipe", "Swipe a page to turn it.", FontRole.Italic, 26, TextAnchor.MiddleCenter, 0f, -300f, 520f, 40f, BookArt.InkFaint);
-        }
+            GameSettings.ResetDefaults();
+            if (GameManager.I != null) GameManager.I.ApplyQuality();
+            RefreshPages();
+        });
+        InkTxt(p, "Note", "Your button layout and your save are not changed.", FontRole.Italic, 26, TextAnchor.UpperCenter, 0f, 50f, 470f, 100f, BookArt.InkSoft, true, true);
     }
 }
