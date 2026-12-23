@@ -35,7 +35,8 @@ public static class EndCard
             new Line { Text = "You came to Gull's End to restore the light.", Size = 40, Role = FontRole.Italic, Y = 110f, Before = 2.4f, Fade = 1.4f },
             new Line { Text = "You may have awakened something else.", Size = 40, Role = FontRole.Italic, Y = 20f, Before = 2.6f, Fade = 2f },
             new Line { Text = "YOUR STORY IS NOT OVER.", Size = 62, Role = FontRole.Title, Y = -130f, Before = 3f, Fade = 0.5f, Accent = true },
-            new Line { Text = "HOLLOWTIDE - FULL GAME COMING SOON.", Size = 32, Role = FontRole.Ui, Y = -290f, Before = 2.8f, Fade = 1.4f }
+            new Line { Text = "HOLLOWTIDE - FULL GAME COMING SOON.", Size = 32, Role = FontRole.Ui, Y = -290f, Before = 2.8f, Fade = 1.4f },
+            new Line { Text = "This demo was only a limited portion of the full game.", Size = 28, Role = FontRole.Italic, Y = -350f, Before = 0.6f, Fade = 1.2f }
         };
 
         var texts = new Text[lines.Length];
