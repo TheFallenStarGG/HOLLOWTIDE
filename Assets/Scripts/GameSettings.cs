@@ -35,6 +35,16 @@ public static class GameSettings
     public static bool Grain = true;
     public static bool Fullscreen = true;
     public static int Quality = 1;
+    public static bool HideHud = false;
+    public static bool Crosshair = true;
+    public static bool Subtitles = true;
+    public static bool LargeSubtitles = false;
+    public static bool InvertY = false;
+    public static bool HeadBob = true;
+    public static bool CameraShake = true;
+    public static float Fov = 68f;
+    public static float Ambience = 1f;
+    public static int FrameCap = 60;
 
     static Slot Make(string id, string name, Anchor a, float x, float y, float size)
     {
@@ -68,6 +78,10 @@ public static class GameSettings
         {
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
+        }
+        else
+        {
+            Application.targetFrameRate = FrameCap;
         }
         var rp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (rp != null)
@@ -103,6 +117,16 @@ public static class GameSettings
         Grain = PlayerPrefs.GetInt("HT2_grain", 1) == 1;
         Fullscreen = PlayerPrefs.GetInt("HT2_full", 1) == 1;
         Quality = Mathf.Clamp(PlayerPrefs.GetInt("HT2_quality", 1), 0, 2);
+        HideHud = PlayerPrefs.GetInt("HT2_hidehud", 0) == 1;
+        Crosshair = PlayerPrefs.GetInt("HT2_cross", 1) == 1;
+        Subtitles = PlayerPrefs.GetInt("HT2_subs", 1) == 1;
+        LargeSubtitles = PlayerPrefs.GetInt("HT2_bigsubs", 0) == 1;
+        InvertY = PlayerPrefs.GetInt("HT2_invy", 0) == 1;
+        HeadBob = PlayerPrefs.GetInt("HT2_bob", 1) == 1;
+        CameraShake = PlayerPrefs.GetInt("HT2_shake", 1) == 1;
+        Fov = Mathf.Clamp(PlayerPrefs.GetFloat("HT2_fov", 68f), 60f, 85f);
+        Ambience = Mathf.Clamp01(PlayerPrefs.GetFloat("HT2_amb", 1f));
+        FrameCap = PlayerPrefs.GetInt("HT2_cap", 60) == 30 ? 30 : 60;
         foreach (var s in Slots)
         {
             string v = PlayerPrefs.GetString("HT2_L_" + s.Id, "");
@@ -131,12 +155,46 @@ public static class GameSettings
         PlayerPrefs.SetInt("HT2_grain", Grain ? 1 : 0);
         PlayerPrefs.SetInt("HT2_full", Fullscreen ? 1 : 0);
         PlayerPrefs.SetInt("HT2_quality", Quality);
+        PlayerPrefs.SetInt("HT2_hidehud", HideHud ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_cross", Crosshair ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_subs", Subtitles ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_bigsubs", LargeSubtitles ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_invy", InvertY ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_bob", HeadBob ? 1 : 0);
+        PlayerPrefs.SetInt("HT2_shake", CameraShake ? 1 : 0);
+        PlayerPrefs.SetFloat("HT2_fov", Fov);
+        PlayerPrefs.SetFloat("HT2_amb", Ambience);
+        PlayerPrefs.SetInt("HT2_cap", FrameCap);
         foreach (var s in Slots)
             PlayerPrefs.SetString("HT2_L_" + s.Id,
                 s.Pos.x.ToString("0.#", CultureInfo.InvariantCulture) + "," +
                 s.Pos.y.ToString("0.#", CultureInfo.InvariantCulture) + "," +
                 s.Scale.ToString("0.##", CultureInfo.InvariantCulture));
         PlayerPrefs.Save();
+    }
+
+    public static void ResetDefaults()
+    {
+        Sensitivity = 1f;
+        Opacity = 0.85f;
+        Volume = 1f;
+        Brightness = 1f;
+        ShowFps = false;
+        Hints = true;
+        Grain = true;
+        Quality = 1;
+        HideHud = false;
+        Crosshair = true;
+        Subtitles = true;
+        LargeSubtitles = false;
+        InvertY = false;
+        HeadBob = true;
+        CameraShake = true;
+        Fov = 68f;
+        Ambience = 1f;
+        FrameCap = 60;
+        Apply();
+        Save();
     }
 
     public static void ResetLayout()
