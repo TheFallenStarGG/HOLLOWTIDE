@@ -1,0 +1,3931 @@
+{
+ "shots": [
+  {
+   "id": "open",
+   "dur": 5.6,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "sea_beam",
+   "dur": 9.4,
+   "type": "3d",
+   "action": "sea_beam",
+   "a": [
+    6.6
+   ],
+   "keys": [
+    {
+     "v": [
+      -16,
+      1.7,
+      -66,
+      2,
+      26,
+      98,
+      44
+     ]
+    },
+    {
+     "v": [
+      -11,
+      3.0,
+      -46,
+      5,
+      30,
+      98,
+      42
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.15,
+   "roll": 0.0,
+   "fog": 0.2,
+   "expo": 0.3,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 2.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "dark",
+   "dur": 2.0,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "boat_side",
+   "dur": 5.0,
+   "type": "3d",
+   "action": "boat",
+   "a": [
+    0.08,
+    0.17,
+    1,
+    1,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      3.6,
+      1.25,
+      3.0,
+      0,
+      0.75,
+      0.2,
+      40
+     ]
+    },
+    {
+     "v": [
+      3.0,
+      1.0,
+      -0.6,
+      0,
+      0.85,
+      0.4,
+      38
+     ]
+    }
+   ],
+   "space": "boat",
+   "lookSpace": "boat",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.55,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 4.2,
+   "lights": [
+    {
+     "v": [
+      -8,
+      6,
+      -52,
+      40,
+      1.4,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 1.2,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "boat_bow",
+   "dur": 5.4,
+   "type": "3d",
+   "action": "boat",
+   "a": [
+    0.2,
+    0.27,
+    1,
+    1,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      0.55,
+      1.5,
+      -1.9,
+      5,
+      17,
+      98,
+      54
+     ]
+    },
+    {
+     "v": [
+      0.45,
+      1.38,
+      -1.1,
+      6,
+      27,
+      98,
+      42
+     ]
+    }
+   ],
+   "space": "boat",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.5,
+   "roll": 0.0,
+   "fog": 0.24,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "order",
+   "dur": 3.0,
+   "type": "card",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.5,
+   "fo": 0.5,
+   "flash": false,
+   "text": [
+    {
+     "s": "NORTHERN LIGHTS BOARD",
+     "y": -46,
+     "size": 40,
+     "font": "type",
+     "color": "bone",
+     "at": 0.0,
+     "spacing": 8
+    },
+    {
+     "s": "RELIEF ORDER No. 417",
+     "y": 34,
+     "size": 54,
+     "font": "type",
+     "color": "bone",
+     "at": 0.5,
+     "spacing": 0
+    }
+   ],
+   "bu": 0.0
+  },
+  {
+   "id": "boat_lantern",
+   "dur": 3.0,
+   "type": "3d",
+   "action": "boat",
+   "a": [
+    0.3,
+    0.34,
+    1,
+    1,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      1.05,
+      1.12,
+      3.0,
+      0.2,
+      0.92,
+      1.5,
+      34
+     ]
+    },
+    {
+     "v": [
+      0.8,
+      1.08,
+      2.75,
+      0.2,
+      0.92,
+      1.5,
+      30
+     ]
+    }
+   ],
+   "space": "boat",
+   "lookSpace": "boat",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.35,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 1.45,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "dock",
+   "dur": 4.6,
+   "type": "3d",
+   "action": "lamps",
+   "a": [
+    0.8,
+    0.7,
+    40
+   ],
+   "keys": [
+    {
+     "v": [
+      0.55,
+      1.45,
+      -16.0,
+      -0.2,
+      2.4,
+      4,
+      56
+     ]
+    },
+    {
+     "v": [
+      0.2,
+      1.75,
+      -8.5,
+      0,
+      3.2,
+      14,
+      52
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.45,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -2.0,
+      3.0,
+      -3.6,
+      9,
+      2.2,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      1.8,
+      2.2,
+      -11,
+      7,
+      0.9,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.8,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "tower_hero",
+   "dur": 4.8,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      22,
+      0.7,
+      64,
+      7,
+      24,
+      98,
+      62
+     ]
+    },
+    {
+     "v": [
+      21,
+      4.5,
+      66,
+      6,
+      33,
+      98,
+      56
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.1,
+   "roll": 0.0,
+   "fog": 0.2,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      12,
+      16,
+      84,
+      28,
+      2.0,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "keep",
+   "dur": 2.4,
+   "type": "card",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.5,
+   "fo": 0.5,
+   "flash": false,
+   "text": [
+    {
+     "s": "KEEP THE LIGHT.",
+     "y": 0,
+     "size": 86,
+     "font": "italic",
+     "color": "bone",
+     "at": 0.0,
+     "spacing": 0
+    }
+   ],
+   "bu": 0.0
+  },
+  {
+   "id": "take",
+   "dur": 3.8,
+   "type": "3d",
+   "action": "fpv",
+   "a": [
+    0.0,
+    1.7,
+    -1,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      -1.25,
+      0,
+      -5.0,
+      -1.1,
+      2.45,
+      -2.8,
+      68
+     ]
+    },
+    {
+     "v": [
+      -1.25,
+      0,
+      -5.0,
+      -0.7,
+      2.3,
+      -1.5,
+      68
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.7,
+   "expo": 0.3,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -0.6,
+      3.0,
+      -4.0,
+      6,
+      1.3,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "walk",
+   "dur": 5.0,
+   "type": "3d",
+   "action": "fpv",
+   "a": [
+    1.0,
+    -1,
+    -1,
+    0.1
+   ],
+   "keys": [
+    {
+     "v": [
+      0,
+      0,
+      7,
+      -2,
+      3.0,
+      14,
+      68
+     ]
+    },
+    {
+     "v": [
+      0,
+      0,
+      7,
+      -5,
+      4.0,
+      22,
+      68
+     ]
+    },
+    {
+     "v": [
+      0,
+      0,
+      7,
+      -3,
+      5.0,
+      30,
+      68
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.75,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "gate",
+   "dur": 3.6,
+   "type": "3d",
+   "action": "gate",
+   "a": [
+    1.0
+   ],
+   "keys": [
+    {
+     "v": [
+      0.3,
+      0.7,
+      23.0,
+      0,
+      5.6,
+      30,
+      52
+     ]
+    },
+    {
+     "v": [
+      0.0,
+      1.3,
+      27.0,
+      0,
+      5.4,
+      33,
+      56
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.3,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -1.0,
+      6.0,
+      27.5,
+      10,
+      2.4,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      1.5,
+      6.5,
+      34,
+      12,
+      1.6,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "crossroads",
+   "dur": 4.0,
+   "type": "3d",
+   "action": "lamps",
+   "a": [
+    1.6,
+    0.5,
+    14
+   ],
+   "keys": [
+    {
+     "v": [
+      2.0,
+      1.4,
+      42.0,
+      3.6,
+      5.6,
+      52,
+      56
+     ]
+    },
+    {
+     "v": [
+      -1.0,
+      6.5,
+      42.5,
+      2.0,
+      4.4,
+      62,
+      56
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.45,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      2,
+      9,
+      66,
+      22,
+      1.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    },
+    {
+     "v": [
+      3.2,
+      6.4,
+      48,
+      8,
+      1.4,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "chapel",
+   "dur": 5.0,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      17,
+      1.0,
+      43,
+      36,
+      9.0,
+      57,
+      56
+     ]
+    },
+    {
+     "v": [
+      20.5,
+      1.6,
+      45,
+      37,
+      11.0,
+      57,
+      52
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.35,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      30,
+      7,
+      50,
+      14,
+      1.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    },
+    {
+     "v": [
+      39,
+      12,
+      53.5,
+      9,
+      2.0,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      24.5,
+      6.0,
+      57,
+      7,
+      1.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "stones",
+   "dur": 4.0,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      27,
+      2.2,
+      157,
+      40,
+      6.3,
+      168,
+      52
+     ]
+    },
+    {
+     "v": [
+      31,
+      1.7,
+      153,
+      40,
+      6.3,
+      168,
+      50
+     ]
+    },
+    {
+     "v": [
+      38,
+      1.4,
+      152,
+      41,
+      6.6,
+      168,
+      48
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.4,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      40,
+      7.5,
+      168,
+      16,
+      2.2,
+      0.45,
+      1.0,
+      0.8
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.1
+    },
+    {
+     "v": [
+      34,
+      9,
+      156,
+      18,
+      1.2,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "orchard",
+   "dur": 3.8,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      14,
+      1.0,
+      120.5,
+      14,
+      6.5,
+      134,
+      58
+     ]
+    },
+    {
+     "v": [
+      13,
+      2.0,
+      128,
+      15,
+      7.0,
+      140,
+      54
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.35,
+   "roll": 0.0,
+   "fog": 0.55,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      11,
+      8,
+      131,
+      12,
+      1.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      18,
+      8,
+      138,
+      12,
+      1.3,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "school_ext",
+   "dur": 3.6,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      -24,
+      1.0,
+      149,
+      -33,
+      6.0,
+      163,
+      50
+     ]
+    },
+    {
+     "v": [
+      -27,
+      1.2,
+      153,
+      -34,
+      6.4,
+      164,
+      46
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.45,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -37.4,
+      6.0,
+      163,
+      8,
+      2.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      -30.6,
+      6.0,
+      163,
+      8,
+      2.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      -30,
+      9,
+      154,
+      16,
+      1.0,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "cannery",
+   "dur": 4.6,
+   "type": "3d",
+   "action": "cannery",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      65.0,
+      4.1,
+      191.0,
+      59,
+      3.2,
+      194.2,
+      60
+     ]
+    },
+    {
+     "v": [
+      62.4,
+      3.6,
+      192.0,
+      56,
+      3.1,
+      194.4,
+      54
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.3,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      62,
+      4.9,
+      192.5,
+      9,
+      1.6,
+      0.45,
+      1.0,
+      0.8
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.7
+    },
+    {
+     "v": [
+      57,
+      4.8,
+      195,
+      8,
+      1.5,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.5
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "beacons",
+   "dur": 6.2,
+   "type": "3d",
+   "action": "beacons",
+   "a": [
+    0.9,
+    1.0
+   ],
+   "keys": [
+    {
+     "v": [
+      -70,
+      9.5,
+      47,
+      -92,
+      1.5,
+      70,
+      56
+     ]
+    },
+    {
+     "v": [
+      -74,
+      7.0,
+      50,
+      -98,
+      1.8,
+      74,
+      52
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.1,
+   "roll": 0.0,
+   "fog": 0.35,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -92,
+      12,
+      66,
+      40,
+      1.0,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "boardwalk",
+   "dur": 3.6,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      -90.3,
+      2.45,
+      74,
+      -90,
+      2.1,
+      100,
+      58
+     ]
+    },
+    {
+     "v": [
+      -89.8,
+      2.15,
+      85,
+      -90,
+      2.0,
+      108,
+      58
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "linear",
+   "shake": 0.5,
+   "roll": 0.0,
+   "fog": 0.9,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -92,
+      3.4,
+      90,
+      11,
+      1.3,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    },
+    {
+     "v": [
+      -88,
+      3.0,
+      101,
+      10,
+      1.8,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "wreck",
+   "dur": 9.0,
+   "type": "3d",
+   "action": "wreck",
+   "a": [
+    2.4,
+    0.13
+   ],
+   "keys": [
+    {
+     "v": [
+      -102.5,
+      2.7,
+      83.0,
+      -113,
+      3.0,
+      96,
+      52
+     ]
+    },
+    {
+     "v": [
+      -107.5,
+      2.2,
+      87.0,
+      -115,
+      3.0,
+      96,
+      48
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.55,
+   "expo": 0.35,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -112,
+      6,
+      90,
+      18,
+      1.3,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.6,
+   "fo": 0.4,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "handprints",
+   "dur": 3.6,
+   "type": "3d",
+   "action": "handprints",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      91.6,
+      2.5,
+      92.4,
+      86.2,
+      2.3,
+      93.2,
+      56
+     ]
+    },
+    {
+     "v": [
+      89.3,
+      2.35,
+      92.7,
+      86.2,
+      2.25,
+      93.4,
+      50
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.45,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.2,
+   "unease": 0.35,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      90,
+      3.2,
+      92,
+      5,
+      0.35,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.6
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "count",
+   "dur": 2.4,
+   "type": "card",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.3,
+   "fo": 0.3,
+   "flash": false,
+   "text": [
+    {
+     "s": "SOMEONE IS STILL KEEPING COUNT.",
+     "y": 0,
+     "size": 60,
+     "font": "italic",
+     "color": "bone",
+     "at": 0.0,
+     "spacing": 0
+    }
+   ],
+   "bu": 0.0
+  },
+  {
+   "id": "chairs_a",
+   "dur": 3.0,
+   "type": "3d",
+   "action": "chairs",
+   "a": [
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      -34,
+      6.45,
+      161.55,
+      -34,
+      4.95,
+      167,
+      66
+     ]
+    },
+    {
+     "v": [
+      -34,
+      6.35,
+      162.1,
+      -34,
+      4.95,
+      167,
+      62
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.15,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.3,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -34,
+      6.7,
+      163.0,
+      8,
+      2.4,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.35
+    },
+    {
+     "v": [
+      -37,
+      6.3,
+      167,
+      6,
+      0.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "blink1",
+   "dur": 0.4,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "chairs_b",
+   "dur": 2.0,
+   "type": "3d",
+   "action": "chairs",
+   "a": [
+    1
+   ],
+   "keys": [
+    {
+     "v": [
+      -34,
+      6.35,
+      162.1,
+      -34,
+      4.95,
+      167,
+      62
+     ]
+    },
+    {
+     "v": [
+      -34,
+      6.3,
+      162.3,
+      -34,
+      4.95,
+      167,
+      60
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.6,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.3,
+   "unease": 0.4,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -34,
+      6.7,
+      163.0,
+      8,
+      2.4,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.35
+    },
+    {
+     "v": [
+      -37,
+      6.3,
+      167,
+      6,
+      0.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "doll",
+   "dur": 3.2,
+   "type": "3d",
+   "action": "doll",
+   "a": [
+    2.1
+   ],
+   "keys": [
+    {
+     "v": [
+      -33.1,
+      5.75,
+      167.0,
+      -34,
+      5.15,
+      168.3,
+      40
+     ]
+    },
+    {
+     "v": [
+      -33.4,
+      5.6,
+      167.35,
+      -34,
+      5.15,
+      168.3,
+      34
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.1,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 1.6,
+   "lights": [
+    {
+     "v": [
+      -33.0,
+      6.3,
+      167.2,
+      5,
+      1.8,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.4
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "watcher1",
+   "dur": 2.0,
+   "type": "3d",
+   "action": "watcher",
+   "a": [
+    1.5,
+    51.0
+   ],
+   "keys": [
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.0,
+      1.3,
+      1.35,
+      46,
+      62
+     ]
+    },
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.1,
+      1.3,
+      1.4,
+      46,
+      60
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": true,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.3,
+   "unease": 0.15,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      1.6,
+      2.2,
+      39.2,
+      9,
+      1.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      -2,
+      4,
+      52,
+      14,
+      1.4,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "watcher2",
+   "dur": 1.4,
+   "type": "3d",
+   "action": "watcher",
+   "a": [
+    1.5,
+    45.0
+   ],
+   "keys": [
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.0,
+      1.3,
+      1.35,
+      46,
+      58
+     ]
+    },
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.1,
+      1.3,
+      1.4,
+      46,
+      56
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": true,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.3,
+   "unease": 0.44999999999999996,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      1.6,
+      2.2,
+      39.2,
+      9,
+      1.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      -2,
+      4,
+      52,
+      14,
+      1.4,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "watcher3",
+   "dur": 1.1,
+   "type": "3d",
+   "action": "watcher",
+   "a": [
+    1.05,
+    40.1
+   ],
+   "keys": [
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.0,
+      1.3,
+      1.35,
+      46,
+      54
+     ]
+    },
+    {
+     "v": [
+      1.0,
+      1.65,
+      38.1,
+      1.3,
+      1.4,
+      46,
+      52
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": true,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.3,
+   "unease": 0.75,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      1.6,
+      2.2,
+      39.2,
+      9,
+      1.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0.2
+    },
+    {
+     "v": [
+      -2,
+      4,
+      52,
+      14,
+      1.4,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "sea_figs",
+   "dur": 5.4,
+   "type": "3d",
+   "action": "sea_figs",
+   "a": [
+    -19,
+    -27,
+    7,
+    5,
+    2.7,
+    99,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      -21,
+      2.6,
+      -49,
+      -16,
+      2.6,
+      -24,
+      52
+     ]
+    },
+    {
+     "v": [
+      -19.5,
+      1.3,
+      -39,
+      -16,
+      2.0,
+      -18,
+      50
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.15,
+   "roll": 0.0,
+   "fog": 0.28,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -19,
+      6,
+      -30,
+      24,
+      1.4,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    },
+    {
+     "v": [
+      -10,
+      4,
+      -20,
+      18,
+      0.8,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.8,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "heads",
+   "dur": 4.0,
+   "type": "3d",
+   "action": "sea_figs",
+   "a": [
+    -19,
+    -27,
+    7,
+    5,
+    2.7,
+    1.2,
+    0.5
+   ],
+   "keys": [
+    {
+     "v": [
+      -17.6,
+      1.15,
+      -38.5,
+      -19,
+      0.8,
+      -28,
+      38
+     ]
+    },
+    {
+     "v": [
+      -18.2,
+      1.0,
+      -36.5,
+      -19,
+      0.8,
+      -28,
+      32
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.1,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.4,
+   "unease": 0.25,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -18,
+      3,
+      -35,
+      12,
+      1.5,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "run",
+   "dur": 3.6,
+   "type": "3d",
+   "action": "fpv",
+   "a": [
+    1.0,
+    -1,
+    -1,
+    0.75,
+    1
+   ],
+   "keys": [
+    {
+     "v": [
+      1,
+      0,
+      57,
+      4,
+      6.5,
+      68,
+      76
+     ]
+    },
+    {
+     "v": [
+      1,
+      0,
+      57,
+      7,
+      9,
+      76,
+      76
+     ]
+    },
+    {
+     "v": [
+      1,
+      0,
+      57,
+      9,
+      11,
+      80,
+      78
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0,
+   "roll": 0.0,
+   "fog": 0.8,
+   "expo": 0.2,
+   "unease": 0.75,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "gutter",
+   "dur": 3.2,
+   "type": "3d",
+   "action": "fpv",
+   "a": [
+    0.0,
+    -1,
+    2.2,
+    0.85
+   ],
+   "keys": [
+    {
+     "v": [
+      5,
+      0,
+      72,
+      7,
+      9.5,
+      84,
+      70
+     ]
+    },
+    {
+     "v": [
+      5,
+      0,
+      72,
+      3,
+      8.5,
+      82,
+      70
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 1.0,
+   "expo": 0.15,
+   "unease": 0.85,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "silence",
+   "dur": 4.0,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m1",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "beacons",
+   "a": [
+    -9,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      -79,
+      2.3,
+      59,
+      -83,
+      3.0,
+      55,
+      50
+     ]
+    },
+    {
+     "v": [
+      -79.6,
+      2.2,
+      58.4,
+      -83,
+      3.0,
+      55,
+      46
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.4,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m2",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "stairs",
+   "a": [
+    20,
+    27
+   ],
+   "keys": [
+    {
+     "v": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      72
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.8,
+   "roll": 0.0,
+   "fog": 0.2,
+   "expo": 0.4,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m3",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "gate",
+   "a": [
+    0.0
+   ],
+   "keys": [
+    {
+     "v": [
+      0,
+      1.4,
+      26.4,
+      0,
+      5.6,
+      30,
+      56
+     ]
+    },
+    {
+     "v": [
+      0,
+      1.4,
+      27.0,
+      0,
+      5.6,
+      30,
+      50
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -1,
+      6,
+      28,
+      9,
+      2.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.2
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m4",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "face",
+   "a": [
+    -19,
+    -30,
+    0,
+    0.15
+   ],
+   "keys": [
+    {
+     "v": [
+      -18.6,
+      1.0,
+      -32.6,
+      -19,
+      0.75,
+      -30,
+      36
+     ]
+    },
+    {
+     "v": [
+      -18.8,
+      0.95,
+      -31.8,
+      -19,
+      0.75,
+      -30,
+      34
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -18,
+      2,
+      -32,
+      6,
+      1.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m5",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "wreck",
+   "a": [
+    -9,
+    0
+   ],
+   "keys": [
+    {
+     "v": [
+      -108,
+      1.7,
+      91,
+      -113,
+      2.9,
+      95,
+      50
+     ]
+    },
+    {
+     "v": [
+      -108.8,
+      1.7,
+      91.4,
+      -113,
+      2.9,
+      95,
+      46
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 1.0,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m6",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "chairs",
+   "a": [
+    1
+   ],
+   "keys": [
+    {
+     "v": [
+      -31.0,
+      5.4,
+      162.0,
+      -35,
+      5.0,
+      165,
+      56
+     ]
+    },
+    {
+     "v": [
+      -31.4,
+      5.35,
+      162.3,
+      -35,
+      5.0,
+      165,
+      52
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.3,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -34,
+      6.7,
+      163.0,
+      8,
+      2.4,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0.35
+    },
+    {
+     "v": [
+      -37,
+      6.3,
+      167,
+      6,
+      0.8,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m7",
+   "dur": 0.75,
+   "type": "3d",
+   "action": "fpv",
+   "a": [
+    1.0,
+    -1,
+    -1,
+    0.9,
+    1
+   ],
+   "keys": [
+    {
+     "v": [
+      40,
+      0,
+      120,
+      40,
+      6,
+      140,
+      78
+     ]
+    },
+    {
+     "v": [
+      40,
+      0,
+      120,
+      38,
+      6,
+      140,
+      78
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.9,
+   "expo": 0.25,
+   "unease": 0.9,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "m8",
+   "dur": 0.9,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      3,
+      0.6,
+      86,
+      6,
+      34,
+      98,
+      64
+     ]
+    },
+    {
+     "v": [
+      3.4,
+      0.7,
+      87,
+      6,
+      36,
+      98,
+      58
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": false,
+   "ease": "inout",
+   "shake": 1.2,
+   "roll": 0.0,
+   "fog": 0.2,
+   "expo": 0.45,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      8,
+      16,
+      90,
+      20,
+      2.2,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "figure",
+   "dur": 1.5,
+   "type": "3d",
+   "action": "face",
+   "a": [
+    6,
+    80,
+    0.0,
+    0.45
+   ],
+   "keys": [
+    {
+     "v": [
+      6,
+      1.5,
+      82.4,
+      6,
+      1.52,
+      80,
+      48
+     ]
+    },
+    {
+     "v": [
+      6,
+      1.52,
+      81.3,
+      6,
+      1.55,
+      80,
+      40
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": true,
+   "gl": true,
+   "ease": "inout",
+   "shake": 1.6,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.3,
+   "unease": 0.8,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      6.7,
+      1.3,
+      81.4,
+      6,
+      2.2,
+      1,
+      0.55,
+      0.25
+     ],
+     "g": true,
+     "on": 0.0,
+     "fl": 0.8
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": true,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "cut",
+   "dur": 1.2,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "title",
+   "dur": 8.0,
+   "type": "3d",
+   "action": "",
+   "a": [],
+   "keys": [
+    {
+     "v": [
+      -24,
+      3.0,
+      -58,
+      0,
+      22,
+      98,
+      50
+     ]
+    },
+    {
+     "v": [
+      -20,
+      3.6,
+      -50,
+      1,
+      23,
+      98,
+      48
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.08,
+   "roll": 0.0,
+   "fog": 0.19,
+   "expo": 0.2,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      12,
+      26,
+      80,
+      45,
+      1.6,
+      0.45,
+      0.6,
+      1.0
+     ],
+     "g": false,
+     "on": 0.0,
+     "fl": 0
+    }
+   ],
+   "fi": 2.0,
+   "fo": 0.8,
+   "flash": false,
+   "text": [
+    {
+     "s": "HOLLOWTIDE",
+     "y": -40,
+     "size": 170,
+     "font": "italic",
+     "color": "bone",
+     "at": 1.2,
+     "spacing": 14
+    },
+    {
+     "s": "No word from Gull's End Light in six days.",
+     "y": 100,
+     "size": 42,
+     "font": "italic",
+     "color": "bone",
+     "at": 3.6,
+     "spacing": 0
+    }
+   ],
+   "bu": 0.0
+  },
+  {
+   "id": "end",
+   "dur": 4.6,
+   "type": "card",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.6,
+   "fo": 1.0,
+   "flash": false,
+   "text": [
+    {
+     "s": "PLAY THE DEMO",
+     "y": -30,
+     "size": 84,
+     "font": "title",
+     "color": "bone",
+     "at": 0.0,
+     "spacing": 10
+    },
+    {
+     "s": "WINDOWS  \u2022  ANDROID",
+     "y": 70,
+     "size": 34,
+     "font": "ui",
+     "color": "bone",
+     "at": 0.6,
+     "spacing": 8
+    },
+    {
+     "s": "Full game coming soon.",
+     "y": 140,
+     "size": 32,
+     "font": "italic",
+     "color": "ember",
+     "at": 1.4,
+     "spacing": 0
+    }
+   ],
+   "bu": 0.0
+  },
+  {
+   "id": "hush",
+   "dur": 2.4,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  },
+  {
+   "id": "stinger",
+   "dur": 1.7,
+   "type": "3d",
+   "action": "face",
+   "a": [
+    -1.2,
+    -3.0,
+    0.0,
+    0.55
+   ],
+   "keys": [
+    {
+     "v": [
+      -1.2,
+      2.35,
+      -4.35,
+      -1.2,
+      2.35,
+      -3.0,
+      46
+     ]
+    },
+    {
+     "v": [
+      -1.2,
+      2.35,
+      -4.15,
+      -1.2,
+      2.35,
+      -3.0,
+      42
+     ]
+    }
+   ],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 1.0,
+   "roll": 0.0,
+   "fog": 0.6,
+   "expo": 0.3,
+   "unease": 0.7,
+   "dof": 0.0,
+   "lights": [
+    {
+     "v": [
+      -0.6,
+      2.3,
+      -4.0,
+      5,
+      2.6,
+      1,
+      0.62,
+      0.3
+     ],
+     "g": false,
+     "on": 0.55,
+     "fl": 0.7
+    }
+   ],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.55
+  },
+  {
+   "id": "tail",
+   "dur": 2.4,
+   "type": "black",
+   "action": "",
+   "a": [],
+   "keys": [],
+   "space": "world",
+   "lookSpace": "world",
+   "gp": false,
+   "gl": false,
+   "ease": "inout",
+   "shake": 0.25,
+   "roll": 0.0,
+   "fog": 0.5,
+   "expo": 0.25,
+   "unease": 0.0,
+   "dof": 0.0,
+   "lights": [],
+   "fi": 0.0,
+   "fo": 0.0,
+   "flash": false,
+   "text": [],
+   "bu": 0.0
+  }
+ ],
+ "vo": [
+  {
+   "shot": "open",
+   "at": 0.6,
+   "id": "wren_01",
+   "text": "Papa says if the light goes out, we have to be very quiet.",
+   "who": "wren",
+   "fallback": ""
+  },
+  {
+   "shot": "sea_beam",
+   "at": 1.8,
+   "id": "ansel_03",
+   "text": "Thirty years on this water, and I've never seen that lamp go\u2014",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "boat_side",
+   "at": 0.9,
+   "id": "tr_ansel_01",
+   "text": "Six days. Not one flash from the Light. Not one word from Hale.",
+   "who": "ansel",
+   "fallback": "ansel_01"
+  },
+  {
+   "shot": "boat_bow",
+   "at": 0.8,
+   "id": "ansel_02",
+   "text": "Keeper's name is Hale. Got a wife, and a little girl.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "boat_lantern",
+   "at": 0.4,
+   "id": "tr_ansel_02",
+   "text": "You're the relief. God help you.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "dock",
+   "at": 0.8,
+   "id": "hale_01",
+   "text": "Night nine. The children are counting people who aren't there.",
+   "who": "hale",
+   "fallback": ""
+  },
+  {
+   "shot": "walk",
+   "at": 1.2,
+   "id": "tr_hale_01",
+   "text": "Night four. I looked for the gulls this morning. There weren't any.",
+   "who": "hale",
+   "fallback": ""
+  },
+  {
+   "shot": "chapel",
+   "at": 0.4,
+   "id": "tr_hale_02",
+   "text": "Night sixteen. The bell rang at the turn of the tide. Nobody was in the tower.",
+   "who": "hale",
+   "fallback": ""
+  },
+  {
+   "shot": "school_ext",
+   "at": 0.4,
+   "id": "hale_02",
+   "text": "Night twenty-one. The cannery is running. There's no one inside.",
+   "who": "hale",
+   "fallback": ""
+  },
+  {
+   "shot": "beacons",
+   "at": 0.4,
+   "id": "hale_03",
+   "text": "Night thirty-eight. Every lamp on the path was burning. I didn't light them.",
+   "who": "hale",
+   "fallback": ""
+  },
+  {
+   "shot": "wreck",
+   "at": 0.1,
+   "id": "ansel_05",
+   "text": "That's the Marta Lise. Don't look at her long.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "wreck",
+   "at": 3.8,
+   "id": "ansel_06",
+   "text": "She came home with every lantern lit, and nobody aboard.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "sea_figs",
+   "at": 0.8,
+   "id": "ansel_07",
+   "text": "Eyes in the boat. Whatever you do, don't wave.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "heads",
+   "at": 1.6,
+   "id": "ansel_08",
+   "text": "They're not watching the tower anymore.",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "run",
+   "at": 0.3,
+   "id": "tr_ansel_03",
+   "text": "Don't stop. Don't you dare stop!",
+   "who": "ansel",
+   "fallback": ""
+  },
+  {
+   "shot": "silence",
+   "at": 0.8,
+   "id": "tr_wren_01",
+   "text": "They asked me what your name is.",
+   "who": "wren",
+   "fallback": ""
+  },
+  {
+   "shot": "title",
+   "at": 3.8,
+   "id": "wren_02",
+   "text": "You came on the boat. Will you turn it back on?",
+   "who": "wren",
+   "fallback": ""
+  },
+  {
+   "shot": "tail",
+   "at": 0.1,
+   "id": "tr_wren_02",
+   "text": "Shhh.",
+   "who": "wren",
+   "fallback": ""
+  }
+ ],
+ "sfx": [
+  {
+   "shot": "open",
+   "at": 0.0,
+   "name": "sea_bed",
+   "vol": 1,
+   "pan": 0.0
+  },
+  {
+   "shot": "sea_beam",
+   "at": 6.6,
+   "name": "snuff",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "sea_beam",
+   "at": 6.65,
+   "name": "impact",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "boat_side",
+   "at": 0.6,
+   "name": "oar",
+   "vol": 0.8,
+   "pan": -0.3
+  },
+  {
+   "shot": "boat_side",
+   "at": 4.0,
+   "name": "oar",
+   "vol": 0.8,
+   "pan": -0.3
+  },
+  {
+   "shot": "boat_bow",
+   "at": 1.4,
+   "name": "oar",
+   "vol": 0.8,
+   "pan": 0.3
+  },
+  {
+   "shot": "boat_bow",
+   "at": 4.8,
+   "name": "oar",
+   "vol": 0.8,
+   "pan": 0.3
+  },
+  {
+   "shot": "boat_lantern",
+   "at": 1.6,
+   "name": "oar",
+   "vol": 0.7,
+   "pan": 0.0
+  },
+  {
+   "shot": "order",
+   "at": 0.0,
+   "name": "thud",
+   "vol": 0.7,
+   "pan": 0.0
+  },
+  {
+   "shot": "keep",
+   "at": 0.0,
+   "name": "braam",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "dock",
+   "at": 0.8,
+   "name": "ignite",
+   "vol": 0.6,
+   "pan": -0.4
+  },
+  {
+   "shot": "take",
+   "at": 0.5,
+   "name": "creak",
+   "vol": 0.4,
+   "pan": 0.0
+  },
+  {
+   "shot": "take",
+   "at": 1.7,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "walk",
+   "at": 0.5,
+   "name": "step_wood",
+   "vol": 0.55,
+   "pan": -0.1
+  },
+  {
+   "shot": "walk",
+   "at": 1.22,
+   "name": "step_wood",
+   "vol": 0.55,
+   "pan": 0.1
+  },
+  {
+   "shot": "walk",
+   "at": 1.94,
+   "name": "step_gravel",
+   "vol": 0.55,
+   "pan": -0.1
+  },
+  {
+   "shot": "walk",
+   "at": 2.66,
+   "name": "step_gravel",
+   "vol": 0.55,
+   "pan": 0.1
+  },
+  {
+   "shot": "walk",
+   "at": 3.38,
+   "name": "step_gravel",
+   "vol": 0.55,
+   "pan": -0.1
+  },
+  {
+   "shot": "walk",
+   "at": 4.1,
+   "name": "step_gravel",
+   "vol": 0.55,
+   "pan": 0.1
+  },
+  {
+   "shot": "walk",
+   "at": 4.82,
+   "name": "step_gravel",
+   "vol": 0.55,
+   "pan": -0.1
+  },
+  {
+   "shot": "gate",
+   "at": 1.0,
+   "name": "creak",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "gate",
+   "at": 1.1,
+   "name": "chain",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "crossroads",
+   "at": 1.6,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "chapel",
+   "at": 0.3,
+   "name": "bell",
+   "vol": 0.9,
+   "pan": 0.4
+  },
+  {
+   "shot": "chapel",
+   "at": 3.0,
+   "name": "bell",
+   "vol": 0.5,
+   "pan": 0.4
+  },
+  {
+   "shot": "stones",
+   "at": 0.2,
+   "name": "thud",
+   "vol": 0.6,
+   "pan": 0.0
+  },
+  {
+   "shot": "orchard",
+   "at": 1.0,
+   "name": "creak",
+   "vol": 0.5,
+   "pan": -0.5
+  },
+  {
+   "shot": "cannery",
+   "at": 0.0,
+   "name": "tins",
+   "vol": 0.8,
+   "pan": 0.3
+  },
+  {
+   "shot": "beacons",
+   "at": 0.9,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": -0.6
+  },
+  {
+   "shot": "beacons",
+   "at": 1.9,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": -0.3
+  },
+  {
+   "shot": "beacons",
+   "at": 2.9,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "beacons",
+   "at": 3.9,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": 0.29999999999999993
+  },
+  {
+   "shot": "beacons",
+   "at": 4.9,
+   "name": "ignite",
+   "vol": 0.9,
+   "pan": 0.6
+  },
+  {
+   "shot": "wreck",
+   "at": 2.4,
+   "name": "swell",
+   "vol": 0.7,
+   "pan": 0.0
+  },
+  {
+   "shot": "handprints",
+   "at": 0.2,
+   "name": "whisper",
+   "vol": 0.9,
+   "pan": -0.6
+  },
+  {
+   "shot": "handprints",
+   "at": 2.4,
+   "name": "whisper",
+   "vol": 0.7,
+   "pan": 0.7
+  },
+  {
+   "shot": "count",
+   "at": 0.0,
+   "name": "braam",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "chairs_a",
+   "at": 2.0,
+   "name": "riser_short",
+   "vol": 0.6,
+   "pan": 0.0
+  },
+  {
+   "shot": "chairs_b",
+   "at": 0.0,
+   "name": "sting",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "doll",
+   "at": 2.1,
+   "name": "creak",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "doll",
+   "at": 2.1,
+   "name": "sting",
+   "vol": 0.6,
+   "pan": 0.0
+  },
+  {
+   "shot": "watcher1",
+   "at": 0.0,
+   "name": "heart",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "watcher2",
+   "at": 0.0,
+   "name": "heart",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "watcher2",
+   "at": 0.0,
+   "name": "thud",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "watcher3",
+   "at": 0.0,
+   "name": "sting",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "sea_figs",
+   "at": 0.0,
+   "name": "swell",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "heads",
+   "at": 1.2,
+   "name": "impact",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "heads",
+   "at": 2.4,
+   "name": "whisper",
+   "vol": 0.8,
+   "pan": 0.5
+  },
+  {
+   "shot": "run",
+   "at": 0.0,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 0.36,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "run",
+   "at": 0.72,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 1.08,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "run",
+   "at": 1.44,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 1.7999999999999998,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "run",
+   "at": 2.16,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 2.52,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "run",
+   "at": 2.88,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 3.2399999999999998,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": 0.2
+  },
+  {
+   "shot": "run",
+   "at": 3.5999999999999996,
+   "name": "step_gravel",
+   "vol": 0.9,
+   "pan": -0.2
+  },
+  {
+   "shot": "run",
+   "at": 0.0,
+   "name": "riser",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "gutter",
+   "at": 0.0,
+   "name": "heart",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "gutter",
+   "at": 0.9,
+   "name": "heart",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "gutter",
+   "at": 2.2,
+   "name": "snuff",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "silence",
+   "at": 3.4,
+   "name": "riser_short",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "m1",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.78,
+   "pan": 0.0
+  },
+  {
+   "shot": "m2",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.81,
+   "pan": 0.0
+  },
+  {
+   "shot": "m3",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.84,
+   "pan": 0.0
+  },
+  {
+   "shot": "m4",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.87,
+   "pan": 0.0
+  },
+  {
+   "shot": "m5",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "m6",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.9299999999999999,
+   "pan": 0.0
+  },
+  {
+   "shot": "m7",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.96,
+   "pan": 0.0
+  },
+  {
+   "shot": "m8",
+   "at": 0.0,
+   "name": "hit",
+   "vol": 0.99,
+   "pan": 0.0
+  },
+  {
+   "shot": "figure",
+   "at": 0.0,
+   "name": "sting",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "figure",
+   "at": 0.0,
+   "name": "impact",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "title",
+   "at": 1.2,
+   "name": "braam",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "title",
+   "at": 1.2,
+   "name": "bell",
+   "vol": 0.9,
+   "pan": 0.0
+  },
+  {
+   "shot": "end",
+   "at": 0.0,
+   "name": "thud",
+   "vol": 0.8,
+   "pan": 0.0
+  },
+  {
+   "shot": "end",
+   "at": 0.0,
+   "name": "bell",
+   "vol": 0.4,
+   "pan": 0.0
+  },
+  {
+   "shot": "stinger",
+   "at": 0.55,
+   "name": "ignite",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "stinger",
+   "at": 0.55,
+   "name": "sting",
+   "vol": 1.0,
+   "pan": 0.0
+  },
+  {
+   "shot": "stinger",
+   "at": 1.68,
+   "name": "snuff",
+   "vol": 1.0,
+   "pan": 0.0
+  }
+ ],
+ "music": [
+  {
+   "cue": "drone",
+   "frm": "open",
+   "to": "silence"
+  },
+  {
+   "cue": "theme",
+   "frm": "boat_side",
+   "to": "keep"
+  },
+  {
+   "cue": "pulse",
+   "frm": "take",
+   "to": "handprints"
+  },
+  {
+   "cue": "strings",
+   "frm": "stones",
+   "to": "handprints"
+  },
+  {
+   "cue": "dread",
+   "frm": "count",
+   "to": "gutter"
+  },
+  {
+   "cue": "drive",
+   "frm": "m1",
+   "to": "figure"
+  },
+  {
+   "cue": "finale",
+   "frm": "title",
+   "to": "end"
+  }
+ ]
+}
