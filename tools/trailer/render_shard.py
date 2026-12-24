@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
 """One CI render job: run the trailer player for this job's shots under a virtual display, then compose them."""
 import os, shutil, subprocess, sys
-from common import HERE, ROOT, load, split
+from common import HERE, ROOT, load, split, pieces
 
 env = os.environ.get
 W, H, FPS = int(env("RT_WIDTH", "1920")), int(env("RT_HEIGHT", "1080")), int(env("RT_FPS", "30"))
-SHARD, SHARDS = int(env("RT_SHARD", "0")), int(env("RT_SHARDS", "1"))
+SHARD = int(env("RT_SHARD", "0"))
 PREVIEW = env("RT_PREVIEW", "false") == "true"
 MAX = float(env("RT_MAX_SECS", "0") or 0)
 PLAYER = os.path.abspath(env("RT_PLAYER", "build/Trailer/trailer.x86_64"))
 RAW, OUT = os.path.abspath("render-raw"), os.path.abspath("render-out")
 
+def jobs():
+    """Preview: 20 jobs of whole shots. Full video: many short pieces."""
+    tl = load(MAX)
+    if PREVIEW:
+        return [[(s, 0, int(round(s["dur"] * FPS))) for s in job] for job in split(tl, 20)]
+    return pieces(tl, FPS)
+
+def plan():
+    n = len(jobs())
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        out.write("count=%d\nlist=%s\n" % (n, list(range(n))))
+    print(n, "render jobs")
+
 def main():
     os.makedirs(RAW, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
-    mine = split(load(MAX), SHARDS)[SHARD]
-    scene = [s["id"] for s in mine if s["type"] == "3d"]
-    print("shots:", ", ".join(s["id"] for s in mine), flush=True)
+    mine = jobs()[SHARD]
+    scene = ["%s:%d:%d" % (s["id"], a, b) for s, a, b in mine if s["type"] == "3d"]
+    print("pieces:", ", ".join("%s %d-%d" % (s["id"], a, b) for s, a, b in mine), flush=True)
     if scene or SHARD == 0:
         log = os.path.join(OUT, "player-%d.log" % SHARD)
         cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", PLAYER, "-force-glcore", "-screen-fullscreen", "0",
@@ -43,8 +56,8 @@ def main():
                 shutil.copy(os.path.join(RAW, f), OUT)
     elif mine:
         subprocess.check_call([sys.executable, os.path.join(HERE, "compose.py"), "--frames", RAW, "--out", OUT,
-                               "--shots", ",".join(s["id"] for s in mine), "--width", str(W), "--height", str(H),
+                               "--shots", ",".join("%s:%d:%d" % (s["id"], a, b) for s, a, b in mine), "--width", str(W), "--height", str(H),
                                "--fps", str(FPS), "--max-secs", str(MAX)])
 
 if __name__ == "__main__":
-    main()
+    plan() if sys.argv[1:] == ["plan"] else main()
