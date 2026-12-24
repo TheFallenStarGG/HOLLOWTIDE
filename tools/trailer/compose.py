@@ -126,14 +126,14 @@ def frame(shot, i, fps, W, H, source, cues):
             break
     return img
 
-def encode(shot, a, cues):
+def encode(shot, a, cues, first=0, end=None):
     W, H, fps = a.width, a.height, a.fps
     n = int(round(shot["dur"] * fps))
-    out = os.path.join(a.out, "seg_%03d.mp4" % shot["index"])
+    out = os.path.join(a.out, "seg_%03d_%05d.mp4" % (shot["index"], first))
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p",
                           "-video_track_timescale", "15360", out], stdin=subprocess.PIPE)
-    for i in range(n):
+    for i in range(first, n if end is None else end):
         source = None
         if shot["type"] == "3d":
             path = os.path.join(a.frames, "frames", shot["id"], "%05d.jpg" % i)
@@ -184,8 +184,14 @@ if __name__ == "__main__":
     else:
         tl = load(a.max_secs)
         cues = voice_cues(tl)
-        wanted = set(x for x in a.shots.split(",") if x)
+        # "--shots id,id:first:end" (no range means the whole shot)
+        wanted = []
+        for item in a.shots.split(","):
+            if item:
+                p = item.split(":")
+                wanted.append((p[0], (int(p[1]), int(p[2])) if len(p) == 3 else (0, None)))
         for shot in tl["shots"]:
-            if not wanted or shot["id"] in wanted:
-                encode(shot, a, cues)
+            ranges = [r for i, r in wanted if i == shot["id"]] if wanted else [(0, None)]
+            for first, end in ranges:
+                encode(shot, a, cues, first, end)
                 print("composed", shot["id"], flush=True)
