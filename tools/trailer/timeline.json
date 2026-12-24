@@ -3195,7 +3195,7 @@
   },
   {
    "shot": "boat_side",
-   "at": 0.9,
+   "at": 0.2,
    "id": "tr_ansel_01",
    "text": "Six days. Not one flash from the Light. Not one word from Hale.",
    "who": "ansel",
@@ -3203,7 +3203,7 @@
   },
   {
    "shot": "boat_bow",
-   "at": 0.8,
+   "at": 2.7,
    "id": "ansel_02",
    "text": "Keeper's name is Hale. Got a wife, and a little girl.",
    "who": "ansel",
@@ -3219,7 +3219,7 @@
   },
   {
    "shot": "dock",
-   "at": 0.8,
+   "at": 1.15,
    "id": "hale_01",
    "text": "Night nine. The children are counting people who aren't there.",
    "who": "hale",
@@ -3267,7 +3267,7 @@
   },
   {
    "shot": "wreck",
-   "at": 3.8,
+   "at": 4.1,
    "id": "ansel_06",
    "text": "She came home with every lantern lit, and nobody aboard.",
    "who": "ansel",
