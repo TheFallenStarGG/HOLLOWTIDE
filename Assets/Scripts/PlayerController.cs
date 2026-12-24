@@ -161,6 +161,10 @@ public class PlayerController : MonoBehaviour
     public float Unease;
     public float LookSensitivity = 0.13f;
     public bool Cinema;
+#if HOLLOWTIDE_TRAILER
+    public Vector2 TrailerMove;
+    public bool TrailerRun;
+#endif
     public float CineYaw, CinePitch, CineSpeed = 0.8f, CineShake;
 
     CharacterController cc;
@@ -366,8 +370,14 @@ public class PlayerController : MonoBehaviour
         float feetH = transform.position.y;
         bool wading = feetH < 0.05f && transform.position.y < 0.05f && World.H(transform.position.x, transform.position.z) < -0.1f && !OnDeck();
         float speed = (TouchControls.RunOn ? 4.0f : 2.4f);
+#if HOLLOWTIDE_TRAILER
+        if (TrailerRun) speed = 4.0f;
+#endif
         if (wading) speed *= 0.55f;
         if (MoveLocked || !active) mv = Vector2.zero;
+#if HOLLOWTIDE_TRAILER
+        if (active) mv = TrailerMove;
+#endif
         lastMove = mv;
         wadeNow = wading;
         Vector3 want = (transform.forward * mv.y + transform.right * mv.x);
