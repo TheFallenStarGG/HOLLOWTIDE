@@ -28,7 +28,7 @@ public partial class TrailerDirector : MonoBehaviour
     PlayerController player;
     Camera cam;
     Transform camT;
-    RenderTexture rt, rtResolve;
+    RenderTexture rt, rtResolve, rtIdle;
     Texture2D grab;
     DepthOfField dofFx;
     string outDir;
@@ -113,6 +113,9 @@ public partial class TrailerDirector : MonoBehaviour
         rt.Create();
         rtResolve = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         rtResolve.Create();
+        // Frames that will never be saved are drawn into this, so they cost next to nothing.
+        rtIdle = new RenderTexture(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        rtIdle.Create();
         cam.targetTexture = rt;
         grab = new Texture2D(width, height, TextureFormat.RGB24, false);
 
@@ -176,7 +179,12 @@ public partial class TrailerDirector : MonoBehaviour
             float t = Mathf.Max(0, f) / (float)fps;
             float u = frames > 1 ? Mathf.Max(0, f) / (float)(frames - 1) : 0f;
             bool take = f >= 0 && (!preview || f == picks[0] || f == picks[1] || f == picks[2]);
-            cam.cullingMask = take || f >= -4 ? fullMask : 0;
+            // A few frames ahead of each saved one are drawn properly too, so motion blur has a history.
+            bool draw = take || (!preview && f >= -4);
+            if (preview)
+                foreach (int p in picks)
+                    if (f >= p - 3 && f <= p) draw = true;
+            DrawFully(draw);
 
             ApplyLook(s);
             UpdateLights(s, t);
@@ -198,6 +206,14 @@ public partial class TrailerDirector : MonoBehaviour
             File.WriteAllBytes(file, grab.EncodeToJPG(preview ? 85 : 96));
         }
         Debug.Log("TRAILER SHOT " + s.id + " took " + (Time.realtimeSinceStartup - t0).ToString("0") + " s");
+    }
+
+    // The camera stays enabled either way, because the game finds it through Camera.main.
+    void DrawFully(bool on)
+    {
+        cam.targetTexture = on ? rt : rtIdle;
+        cam.cullingMask = on ? fullMask : 0;
+        cam.GetUniversalAdditionalCameraData().renderPostProcessing = on;
     }
 
     void ApplyLook(Shot s)
