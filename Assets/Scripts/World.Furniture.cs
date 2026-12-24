@@ -395,23 +395,103 @@ public static partial class World
     static void DollModel(Transform doll)
     {
         var f = NewForge();
-        Material skin = Surfaces.Cloth(new Color(0.62f, 0.53f, 0.42f));
-        f.Lathe(mBlanket, Vector3.zero, Quaternion.identity, 24, P2(0f, 0f), P2(0.14f, 0f), P2(0.115f, 0.05f), P2(0.07f, 0.16f), P2(0.062f, 0.25f), P2(0.072f, 0.3f), P2(0.028f, 0.34f), P2(0f, 0.34f));
-        f.Ball(skin, Y(0.42f), new Vector3(0.078f, 0.085f, 0.072f), 24);
+        Material skin = Surfaces.Cloth(new Color(0.74f, 0.7f, 0.64f));
+        Material dress = Surfaces.Cloth(new Color(0.34f, 0.3f, 0.25f));
+        Material hair = Surfaces.Cloth(new Color(0.05f, 0.035f, 0.025f));
+        Material lip = Surfaces.Cloth(new Color(0.24f, 0.05f, 0.045f));
+        f.Lathe(dress, Vector3.zero, Quaternion.identity, 28, P2(0f, 0f), P2(0.145f, 0f), P2(0.112f, 0.05f), P2(0.064f, 0.15f), P2(0.052f, 0.2f), P2(0.066f, 0.27f), P2(0.056f, 0.31f), P2(0.022f, 0.325f), P2(0f, 0.325f));
+        for (int i = 0; i < 26; i++)
+        {
+            float a = i * Mathf.PI * 2f / 26f;
+            Vector3 d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            f.Path(dress, new[] { d * 0.132f + Y(0.022f), d * f.Rnd(0.15f, 0.185f) + Y(f.Rnd(-0.012f, 0.008f)) }, new[] { 0.017f, 0.002f }, 5);
+        }
+        f.Ring(mRope, Y(0.195f), Quaternion.identity, 0.054f, 0.006f, 24);
+        for (int i = 0; i < 4; i++) f.Ball(mBlack, new Vector3(0f, 0.215f + i * 0.027f, 0.054f + i * 0.0035f), new Vector3(0.006f, 0.006f, 0.004f), 8);
+        f.Ball(skin, Y(0.335f), new Vector3(0.022f, 0.03f, 0.022f), 12);
         foreach (float s in new[] { -1f, 1f })
         {
-            f.Path(mBlanket, new[] { new Vector3(s * 0.065f, 0.29f, 0f), new Vector3(s * 0.12f, 0.21f, 0.02f), new Vector3(s * 0.125f, 0.13f, 0.06f) }, new[] { 0.028f, 0.022f, 0.018f }, 10);
-            f.Ball(skin, new Vector3(s * 0.126f, 0.11f, 0.068f), new Vector3(0.018f, 0.025f, 0.018f), 10);
-            f.Path(skin, new[] { new Vector3(s * 0.045f, 0.03f, 0.06f), new Vector3(s * 0.052f, 0.028f, 0.2f) }, new[] { 0.026f, 0.022f }, 10);
-            f.Ball(mShroud, new Vector3(s * 0.053f, 0.03f, 0.22f), new Vector3(0.027f, 0.03f, 0.038f), 12);
-            f.Ball(mBlack, new Vector3(s * 0.028f, 0.43f, 0.069f), new Vector3(0.012f, 0.012f, 0.006f), 10);
-            for (int k = 0; k < 9; k++)
-                f.Path(mRope, new[] { new Vector3(s * 0.01f * k, 0.505f - k * 0.002f, 0.01f), new Vector3(s * (0.075f + k * 0.002f), 0.44f, 0.035f - k * 0.012f), new Vector3(s * 0.095f, f.Rnd(0.28f, 0.34f), 0.02f - k * 0.008f) }, new[] { 0.008f, 0.008f, 0.004f }, 6);
+            Vector3 shoulder = new Vector3(s * 0.062f, 0.285f, 0f), elbow = new Vector3(s * 0.112f, 0.19f, 0.01f), wrist = new Vector3(s * 0.118f, 0.1f, 0.07f);
+            f.Path(dress, new[] { shoulder, elbow }, new[] { 0.028f, 0.019f }, 10);
+            f.Ball(skin, elbow, new Vector3(0.016f, 0.016f, 0.016f), 10);
+            f.Path(skin, new[] { elbow, wrist }, new[] { 0.013f, 0.008f }, 8);
+            f.Ball(skin, wrist, new Vector3(0.014f, 0.012f, 0.014f), 10);
+            for (int k = 0; k < 4; k++)
+            {
+                float x = s * (-0.012f + k * 0.008f);
+                f.Path(skin, new[] { wrist + new Vector3(x, -0.004f, 0.006f), wrist + new Vector3(x * 1.4f, -0.022f, 0.022f), wrist + new Vector3(x * 1.6f, -0.046f, 0.024f) }, new[] { 0.0045f, 0.0035f, 0.0015f }, 5);
+            }
+            Vector3 knee = new Vector3(s * 0.05f, 0.028f, 0.15f), ankle = new Vector3(s * 0.062f, -0.075f, 0.185f);
+            f.Path(skin, new[] { new Vector3(s * 0.042f, 0.028f, 0.07f), knee }, new[] { 0.022f, 0.016f }, 10);
+            f.Ball(skin, knee, new Vector3(0.019f, 0.019f, 0.019f), 10);
+            f.Path(skin, new[] { knee, ankle }, new[] { 0.015f, 0.009f }, 10);
+            f.Ball(mBlack, ankle + new Vector3(0f, -0.012f, 0.012f), new Vector3(0.018f, 0.016f, 0.03f), 12);
         }
-        f.Ball(mRope, new Vector3(0f, 0.445f, -0.018f), new Vector3(0.083f, 0.075f, 0.068f), 20);
-        f.Path(mBlack, new[] { new Vector3(-0.022f, 0.39f, 0.064f), new Vector3(0f, 0.384f, 0.071f), new Vector3(0.022f, 0.39f, 0.064f) }, new[] { 0.0025f }, 6);
-        f.Ring(mBone, Y(0.335f), Quaternion.identity, 0.042f, 0.012f, 18);
         f.Build(doll);
+
+        var head = Grp("Head", doll);
+        head.localPosition = new Vector3(0f, 0.428f, 0.004f);
+        head.localRotation = Quaternion.Euler(7f, 0f, -17f);
+        var h = NewForge();
+        h.Ball(skin, Vector3.zero, new Vector3(0.09f, 0.102f, 0.082f), 40);
+        h.Ball(mBlack, DollFace(-0.033f, 0.012f, -0.004f), new Vector3(0.024f, 0.022f, 0.009f), 18);
+        h.Ball(mBone, DollFace(0.033f, 0.012f, -0.003f), new Vector3(0.022f, 0.017f, 0.008f), 18);
+        h.Ball(mBlack, DollFace(0.031f, 0.011f, 0.0045f), new Vector3(0.0065f, 0.0065f, 0.003f), 10);
+        h.Ball(mBone, DollFace(0.029f, 0.014f, 0.0078f), new Vector3(0.0018f, 0.0018f, 0.001f), 6);
+        h.Path(mBlack, new[] { DollFace(0.009f, 0.018f, 0.007f), DollFace(0.032f, 0.031f, 0.005f), DollFace(0.056f, 0.017f, 0.003f) }, new[] { 0.002f, 0.0035f, 0.0015f }, 6);
+        for (int k = 0; k < 5; k++)
+        {
+            float x = 0.016f + k * 0.009f;
+            h.Path(mBlack, new[] { DollFace(x, 0.029f, 0.006f), DollFace(x + 0.004f, 0.043f, 0.004f) }, new[] { 0.0012f, 0.0004f }, 4);
+        }
+        h.Ball(skin, DollFace(0f, -0.012f, 0f), new Vector3(0.007f, 0.01f, 0.008f), 10);
+        var mouth = new Vector3[9];
+        for (int i = 0; i < 9; i++)
+        {
+            float x = -0.042f + i * 0.0105f;
+            mouth[i] = DollFace(x, -0.043f + x * x * 9f, 0.002f);
+        }
+        h.Path(lip, mouth, new[] { 0.0028f }, 6);
+        for (int i = 1; i < 8; i++)
+        {
+            float x = -0.042f + i * 0.0105f, y = -0.043f + x * x * 9f;
+            h.Path(mBlack, new[] { DollFace(x - 0.002f, y + 0.008f, 0.003f), DollFace(x + 0.002f, y - 0.008f, 0.003f) }, new[] { 0.0011f }, 4);
+        }
+        DollCrack(h, new[] { -0.012f, 0.082f, -0.022f, 0.062f, -0.012f, 0.048f, -0.03f, 0.033f });
+        DollCrack(h, new[] { -0.034f, -0.009f, -0.046f, -0.025f, -0.04f, -0.037f, -0.055f, -0.052f });
+        DollCrack(h, new[] { -0.052f, 0.014f, -0.066f, 0.022f, -0.073f, 0.01f });
+        DollCrack(h, new[] { -0.022f, 0.062f, -0.04f, 0.064f });
+        h.Ball(hair, new Vector3(0f, 0.022f, -0.022f), new Vector3(0.097f, 0.094f, 0.077f), 28);
+        for (int i = 0; i < 44; i++)
+        {
+            float a = Mathf.Lerp(62f, 298f, i / 43f) * Mathf.Deg2Rad;
+            Vector3 d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            h.Path(hair, new[] { d * 0.02f + Y(0.105f), d * 0.096f + Y(f.Rnd(0.035f, 0.065f)), d * f.Rnd(0.095f, 0.112f) + Y(f.Rnd(-0.05f, -0.01f)), d * f.Rnd(0.085f, 0.13f) + Y(f.Rnd(-0.18f, -0.1f)) }, new[] { 0.006f, 0.005f, 0.0035f, 0.001f }, 5);
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            float x = f.Rnd(-0.07f, -0.02f) + (i > 1 ? 0.085f : 0f);
+            h.Path(hair, new[] { new Vector3(x * 0.3f, 0.105f, 0.02f), DollFace(x, 0.062f, 0.012f), DollFace(x * 1.15f, 0.01f, 0.016f), DollFace(x * 1.2f, -0.06f, 0.014f) }, new[] { 0.0022f, 0.0018f, 0.0012f, 0.0005f }, 4);
+        }
+        h.Build(head);
+    }
+
+    static Vector3 DollFace(float x, float y, float lift)
+    {
+        float u = x / 0.09f, v = y / 0.102f;
+        return new Vector3(x, y, 0.082f * Mathf.Sqrt(Mathf.Max(0.04f, 1f - u * u - v * v)) + lift);
+    }
+
+    static void DollCrack(Forge h, float[] xy)
+    {
+        var pts = new Vector3[xy.Length / 2];
+        var radii = new float[pts.Length];
+        for (int i = 0; i < pts.Length; i++)
+        {
+            pts[i] = DollFace(xy[i * 2], xy[i * 2 + 1], 0.0008f);
+            radii[i] = Mathf.Lerp(0.0016f, 0.0004f, i / (pts.Length - 1f));
+        }
+        h.Path(mBlack, pts, radii, 4);
     }
 
     static void HorseModel(Transform h)
