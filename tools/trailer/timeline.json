@@ -3194,16 +3194,16 @@
    "fallback": ""
   },
   {
-   "shot": "boat_side",
-   "at": 0.2,
+   "shot": "boat_bow",
+   "at": 0.5,
    "id": "tr_ansel_01",
    "text": "Six days. Not one flash from the Light. Not one word from Hale.",
    "who": "ansel",
    "fallback": "ansel_01"
   },
   {
-   "shot": "boat_bow",
-   "at": 2.7,
+   "shot": "boat_side",
+   "at": 0.2,
    "id": "ansel_02",
    "text": "Keeper's name is Hale. Got a wife, and a little girl.",
    "who": "ansel",
