@@ -73,6 +73,7 @@ public partial class TrailerDirector
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         var ig = g.AddComponent<IntroGlow>();
         ig.size = size;
+        ig.wobble = 0f;
         return ig;
     }
 
