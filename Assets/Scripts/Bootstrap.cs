@@ -93,6 +93,11 @@ public class Bootstrap : MonoBehaviour
         AudioDirector.Create(player.transform);
         yield return null;
 
+#if HOLLOWTIDE_TRAILER
+        TrailerDirector.Begin(gm);
+        yield break;
+#endif
+
         MenuSystem.I.SetLoading(false, null);
         gm.EnterTitle();
         MenuSystem.I.ShowNotice(MenuSystem.Page.Main);
