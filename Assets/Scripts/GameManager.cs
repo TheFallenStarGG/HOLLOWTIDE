@@ -255,6 +255,9 @@ public partial class GameManager : MonoBehaviour
     void OnApplicationFocus(bool focus)
     {
         if (focus) return;
+#if HOLLOWTIDE_TRAILER
+        return;
+#endif
         SaveSystem.Save();
         if (!PlatformInfo.IsPc) return;
         if (state == State.Playing && !menuOpen && !transitioning && MenuSystem.I != null)
