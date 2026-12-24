@@ -1,0 +1,229 @@
+name: 7 - Patch trailer
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID of the last FULL video run (or the last patch run)"
+        required: true
+      shots:
+        description: "Extra shots to re-render (voice timing changes are found automatically)"
+        default: "doll"
+      width:
+        description: "Must match the full run"
+        default: "1920"
+      height:
+        description: "Must match the full run"
+        default: "1080"
+      fps:
+        description: "Must match the full run"
+        default: "30"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.p.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out what changed
+        id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RT_FPS: ${{ inputs.fps }}
+          EXTRA_SHOTS: ${{ inputs.shots }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          export OLD_SHA=$(gh api repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }} --jq .head_sha)
+          python3 tools/trailer/patch_plan.py
+
+  build:
+    name: Build the trailer player
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
+
+      - uses: actions/checkout@v4
+
+      - name: Restore downloaded assets
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: Assets/Resources/Downloaded
+          key: assets-v2-${{ hashFiles('tools/asset_sources.txt', 'tools/fetch_assets.sh') }}
+
+      - name: Download optional assets
+        if: steps.assets.outputs.cache-hit != 'true'
+        run: bash tools/fetch_assets.sh
+
+      - name: Restore Unity Library
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: Library-v2-Trailer-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            Library-v2-Trailer-
+
+      - name: Build
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6.0.0
+        with:
+          cliVersion: v0.1.72
+          unityVersion: 2022.3.62f1
+          targetPlatform: StandaloneLinux64
+          buildMethod: BuildScript.BuildTrailer
+          buildName: game
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Check and pack the player
+        run: |
+          if [ ! -f build/Trailer/trailer.x86_64 ]; then
+            echo "::error::No player was built. Open the 'Build' step and search for 'error CS'."
+            exit 1
+          fi
+          tar -czf trailer-player.tar.gz --exclude='*_DoNotShip' build/Trailer
+
+      - name: Save Unity Library
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: Library-v2-Trailer-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trailer-player
+          path: trailer-player.tar.gz
+          overwrite: true
+          retention-days: 3
+
+  render:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb xauth libgl1-mesa-dri libglu1-mesa fonts-dejavu-core
+          pip install numpy pillow
+
+      - name: Restore downloaded assets
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: Assets/Resources/Downloaded
+          key: assets-v2-${{ hashFiles('tools/asset_sources.txt', 'tools/fetch_assets.sh') }}
+
+      - name: Download fonts
+        if: steps.assets.outputs.cache-hit != 'true'
+        run: bash tools/fetch_assets.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: trailer-player
+
+      - name: Render this shard
+        env:
+          RT_WIDTH: ${{ inputs.width }}
+          RT_HEIGHT: ${{ inputs.height }}
+          RT_FPS: ${{ inputs.fps }}
+          RT_SHARD: ${{ matrix.shard }}
+          RT_MAX_SECS: "0"
+          RT_PREVIEW: "false"
+        run: |
+          tar -xzf trailer-player.tar.gz
+          chmod +x build/Trailer/trailer.x86_64
+          python3 tools/trailer/render_shard.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trailer-patch-${{ matrix.shard }}
+          path: render-out/
+          overwrite: true
+          retention-days: 3
+
+  merge:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install numpy scipy pillow
+
+      - name: Old segments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: trailer-part-*
+          path: parts
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: New segments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: trailer-patch-*
+          path: parts
+          merge-multiple: true
+
+      - name: Soundtrack, then stitch
+        env:
+          FPS: ${{ inputs.fps }}
+        run: |
+          set -euo pipefail
+          mkdir -p final
+          python3 tools/trailer/audio.py --sfx parts/sfx --out final/trailer_audio.wav
+          EXP=$(PYTHONPATH=tools/trailer python3 -c "import common; print(sum(map(len, common.pieces(common.load(), int('$FPS')))))")
+          GOT=$(ls parts/seg_*.mp4 | wc -l)
+          [ "$GOT" -eq "$EXP" ] || { echo "::error::expected $EXP video segments, found $GOT. Use the run ID of a FULL video run, not a preview."; exit 1; }
+          ls "$PWD"/parts/seg_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
+          ffmpeg -y -loglevel warning -f concat -safe 0 -i list.txt -i final/trailer_audio.wav \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -shortest -movflags +faststart final/HOLLOWTIDE-trailer.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HOLLOWTIDE-trailer
+          path: final/
+          retention-days: 14
+
+      - name: Keep segments for the next patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: trailer-part-all
+          path: |
+            parts/seg_*.mp4
+            parts/sfx
+          retention-days: 14
