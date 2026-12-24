@@ -57,6 +57,20 @@ def voice_cues(tl, verbose=False):
                 print("voice: WARNING %s overlaps %s by %.1f s" % (a["id"], b["id"], a["start"] + a["dur"] - b["start"]))
     return cues
 
+def pieces(tl, fps, size=48, limit=250):
+    """Full renders: many small jobs that idle machines pick up in turn. Each piece is (shot, first frame, end frame)."""
+    frames = {s["id"]: int(round(s["dur"] * fps)) for s in tl["shots"]}
+    scenes = [s for s in tl["shots"] if s["type"] == "3d"]
+    flat = [(s, 0, frames[s["id"]]) for s in tl["shots"] if s["type"] != "3d"]
+    while sum(-(-frames[s["id"]] // size) for s in scenes) > limit:
+        size += 8
+    jobs = [flat] if flat else []
+    for s in scenes:
+        n = frames[s["id"]]
+        parts = -(-n // size)
+        jobs += [[(s, n * i // parts, n * (i + 1) // parts)] for i in range(parts)]
+    return jobs
+
 def split(tl, shards):
     """Whole shots per render job, balanced by expected cost, so there are never seams inside a shot."""
     jobs, load_ = [[] for _ in range(shards)], [0.0] * shards
