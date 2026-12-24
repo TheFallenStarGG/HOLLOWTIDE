@@ -83,7 +83,13 @@ public partial class TrailerDirector : MonoBehaviour
         fps = int.Parse(Arg("-rtFps", "30"), CultureInfo.InvariantCulture);
         preview = Arg("-rtPreview", "0") == "1";
         var tl = JsonUtility.FromJson<Timeline>(File.ReadAllText(Arg("-rtTimeline", "tools/trailer/timeline.json")));
-        var wanted = new HashSet<string>(Arg("-rtShots", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+        // "id:first:end,..." : which frames of which shots this job draws.
+        var wanted = new Dictionary<string, int[]>();
+        foreach (var item in Arg("-rtShots", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var p = item.Split(':');
+            wanted[p[0]] = p.Length == 3 ? new[] { int.Parse(p[1]), int.Parse(p[2]) } : new[] { 0, int.MaxValue };
+        }
         Directory.CreateDirectory(outDir);
 
         Application.runInBackground = true;
@@ -139,10 +145,27 @@ public partial class TrailerDirector : MonoBehaviour
         if (Arg("-rtSfx", "0") == "1") ExportSfx();
 
         Time.captureFramerate = fps;
+        float shotStart = 0f;
         foreach (var s in tl.shots)
         {
-            if (s.type != "3d" || (wanted.Count > 0 && !wanted.Contains(s.id))) continue;
-            var it = RenderShot(s);
+            float start = shotStart;
+            shotStart += s.dur;
+            int[] range = new[] { 0, int.MaxValue };
+            if (s.type != "3d" || (wanted.Count > 0 && !wanted.TryGetValue(s.id, out range))) continue;
+
+            // Water, flames and fog move with the game clock. Put it at the same reading on every
+            // machine, so pieces of one shot drawn by different jobs join without a jump.
+            ResetStage();
+            DrawFully(false);
+            float clock = 400f + start;
+            while (!preview && clock - Time.time > 0.001f)
+            {
+                Time.captureDeltaTime = Mathf.Min(clock - Time.time, 5f);
+                yield return null;
+            }
+            Time.captureFramerate = fps;
+
+            var it = RenderShot(s, range[0], range[1]);
             while (it.MoveNext()) yield return it.Current;
         }
 
@@ -154,7 +177,7 @@ public partial class TrailerDirector : MonoBehaviour
 
     // ---------------------------------------------------------------- one shot
 
-    IEnumerator RenderShot(Shot s)
+    IEnumerator RenderShot(Shot s, int first, int end)
     {
         float t0 = Time.realtimeSinceStartup;
         Debug.Log("TRAILER SHOT " + s.id);
@@ -173,14 +196,15 @@ public partial class TrailerDirector : MonoBehaviour
         string dir = Path.Combine(outDir, "frames/" + s.id);
         if (!preview) Directory.CreateDirectory(dir);
 
-        for (int f = -warm; f < frames; f++)
+        end = Mathf.Min(end, frames);
+        for (int f = -warm; f < end; f++)
         {
             yield return null;
             float t = Mathf.Max(0, f) / (float)fps;
             float u = frames > 1 ? Mathf.Max(0, f) / (float)(frames - 1) : 0f;
-            bool take = f >= 0 && (!preview || f == picks[0] || f == picks[1] || f == picks[2]);
+            bool take = preview ? f >= 0 && (f == picks[0] || f == picks[1] || f == picks[2]) : f >= first;
             // A few frames ahead of each saved one are drawn properly too, so motion blur has a history.
-            bool draw = take || (!preview && f >= -4);
+            bool draw = take || (!preview && f >= first - 4);
             if (preview)
                 foreach (int p in picks)
                     if (f >= p - 3 && f <= p) draw = true;
