@@ -1,0 +1,46 @@
+name: 6 - Redo preview merge
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID of the failed preview run (the number after /runs/ in its URL)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install numpy scipy pillow
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trailer-part-*
+          path: parts
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Soundtrack and contact sheets
+        run: |
+          set -euo pipefail
+          mkdir -p final
+          python3 tools/trailer/audio.py --sfx parts/sfx --out final/trailer_audio.wav
+          cat parts/report-*.txt > final/camera_report.txt 2>/dev/null || true
+          python3 tools/trailer/compose.py --contact --frames parts --out final
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HOLLOWTIDE-trailer-preview
+          path: final/
+          retention-days: 14
