@@ -19,9 +19,6 @@ on:
       fps:
         description: "Frames per second (30 or 60). 60 takes twice as long."
         default: "30"
-      shards:
-        description: "Parallel render jobs (1-20)"
-        default: "20"
       max_secs:
         description: "Only render shots that start in the first N seconds (0 = the whole trailer)"
         default: "0"
@@ -36,15 +33,13 @@ jobs:
       list: ${{ steps.p.outputs.list }}
       count: ${{ steps.p.outputs.count }}
     steps:
+      - uses: actions/checkout@v4
       - id: p
         env:
-          N: ${{ inputs.shards }}
-        run: |
-          if ! [[ "$N" =~ ^[0-9]+$ ]]; then N=20; fi
-          if [ "$N" -lt 1 ]; then N=1; fi
-          if [ "$N" -gt 20 ]; then N=20; fi
-          echo "count=$N" >> "$GITHUB_OUTPUT"
-          echo "list=$(seq 0 $((N-1)) | paste -sd, - | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
+          RT_FPS: ${{ inputs.fps }}
+          RT_MAX_SECS: ${{ inputs.max_secs }}
+          RT_PREVIEW: ${{ inputs.preview }}
+        run: python3 tools/trailer/render_shard.py plan
 
   build:
     name: Build the trailer player
@@ -116,14 +111,15 @@ jobs:
         with:
           name: trailer-player
           path: trailer-player.tar.gz
-          retention-days: 1
+          overwrite: true
+          retention-days: 3
 
   render:
     needs: [plan, build]
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.list) }}
     steps:
@@ -156,7 +152,6 @@ jobs:
           RT_HEIGHT: ${{ inputs.preview && '540' || inputs.height }}
           RT_FPS: ${{ inputs.fps }}
           RT_SHARD: ${{ matrix.shard }}
-          RT_SHARDS: ${{ needs.plan.outputs.count }}
           RT_MAX_SECS: ${{ inputs.max_secs }}
           RT_PREVIEW: ${{ inputs.preview }}
         run: |
@@ -169,7 +164,8 @@ jobs:
         with:
           name: trailer-part-${{ matrix.shard }}
           path: render-out/
-          retention-days: 1
+          overwrite: true
+          retention-days: 3
 
   merge:
     needs: render
@@ -193,6 +189,7 @@ jobs:
         env:
           PREVIEW: ${{ inputs.preview }}
           MAX: ${{ inputs.max_secs }}
+          FPS: ${{ inputs.fps }}
         run: |
           set -euo pipefail
           mkdir -p final
@@ -201,7 +198,7 @@ jobs:
           if [ "$PREVIEW" = "true" ]; then
             python3 tools/trailer/compose.py --contact --frames parts --out final
           else
-            EXP=$(PYTHONPATH=tools/trailer python3 -c "import common; print(len(common.load(float('${MAX:-0}' or 0))['shots']))")
+            EXP=$(PYTHONPATH=tools/trailer python3 -c "import common; print(sum(map(len, common.pieces(common.load(float('${MAX:-0}' or 0)), int('$FPS')))))")
             GOT=$(ls parts/seg_*.mp4 | wc -l)
             [ "$GOT" -eq "$EXP" ] || { echo "::error::expected $EXP video segments, found $GOT"; exit 1; }
             ls "$PWD"/parts/seg_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
