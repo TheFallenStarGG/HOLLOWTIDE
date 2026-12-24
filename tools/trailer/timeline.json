@@ -3195,7 +3195,7 @@
   },
   {
    "shot": "boat_bow",
-   "at": 0.5,
+   "at": 0.8,
    "id": "tr_ansel_01",
    "text": "Six days. Not one flash from the Light. Not one word from Hale.",
    "who": "ansel",
@@ -3211,7 +3211,7 @@
   },
   {
    "shot": "boat_lantern",
-   "at": 0.4,
+   "at": 0.8,
    "id": "tr_ansel_02",
    "text": "You're the relief. God help you.",
    "who": "ansel",
@@ -3219,7 +3219,7 @@
   },
   {
    "shot": "dock",
-   "at": 1.15,
+   "at": 2.5,
    "id": "hale_01",
    "text": "Night nine. The children are counting people who aren't there.",
    "who": "hale",
@@ -3267,7 +3267,7 @@
   },
   {
    "shot": "wreck",
-   "at": 4.1,
+   "at": 4.9,
    "id": "ansel_06",
    "text": "She came home with every lantern lit, and nobody aboard.",
    "who": "ansel",
@@ -3283,7 +3283,7 @@
   },
   {
    "shot": "heads",
-   "at": 1.6,
+   "at": 1.4,
    "id": "ansel_08",
    "text": "They're not watching the tower anymore.",
    "who": "ansel",
@@ -3291,7 +3291,7 @@
   },
   {
    "shot": "run",
-   "at": 0.3,
+   "at": 0.9,
    "id": "tr_ansel_03",
    "text": "Don't stop. Don't you dare stop!",
    "who": "ansel",
