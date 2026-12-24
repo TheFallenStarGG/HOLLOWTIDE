@@ -154,10 +154,7 @@ public static partial class World
         var doll = Grp("Doll", g);
         doll.position = new Vector3(-34f, y0 + 0.45f, 168.3f);
         doll.rotation = Quaternion.Euler(0f, 180f, 0f);
-        Cyl(doll, new Vector3(0f, 0.18f, 0f), 0.09f, 0.34f, mBlanket);
-        Sph(doll, new Vector3(0f, 0.42f, 0f), 0.08f, mBone);
-        Sph(doll, new Vector3(-0.03f, 0.44f, 0.07f), 0.015f, mBlack);
-        Sph(doll, new Vector3(0.03f, 0.44f, 0.07f), 0.015f, mBlack);
+        DollModel(doll);
         var shift = doll.gameObject.AddComponent<UnseenShift>();
         shift.rotateBy = new Vector3(0f, 180f, 0f); shift.radius = 10f; shift.minDelay = 6f; shift.sound = "creak";
 
