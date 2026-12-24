@@ -161,10 +161,8 @@ public class PlayerController : MonoBehaviour
     public float Unease;
     public float LookSensitivity = 0.13f;
     public bool Cinema;
-#if HOLLOWTIDE_TRAILER
-    public Vector2 TrailerMove;
-    public bool TrailerRun;
-#endif
+    [System.NonSerialized] public Vector2 TrailerMove;
+    [System.NonSerialized] public bool TrailerRun;
     public float CineYaw, CinePitch, CineSpeed = 0.8f, CineShake;
 
     CharacterController cc;
