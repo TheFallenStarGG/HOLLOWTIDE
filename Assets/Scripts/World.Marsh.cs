@@ -172,17 +172,16 @@ public static partial class World
         var wv = Grp("Vis", wg);
         float dy = 1.2f;
         var deck2 = Box(wg, new Vector3(-114f, dy - 0.05f, 96f), new Vector3(10.6f, 0.2f, 3.1f), mWoodDark, true); Tag(deck2, "wood"); ArchFloor(deck2);
-        Box(wg, new Vector3(-116.5f, dy + 0.7f, 97.6f), new Vector3(6f, 1.4f, 0.18f), mWoodDark, true);
-        Box(wg, new Vector3(-110f, dy + 0.7f, 97.6f), new Vector3(3.2f, 1.4f, 0.18f), mWoodDark, true);
-        Box(wg, new Vector3(-116.5f, dy + 0.7f, 94.4f), new Vector3(6f, 1.4f, 0.18f), mWoodDark, true);
-        Box(wg, new Vector3(-110f, dy + 0.7f, 94.4f), new Vector3(3.2f, 1.4f, 0.18f), mWoodDark, true);
-        BoxR(wg, new Vector3(-108.1f, dy + 0.7f, 94.9f), new Vector3(0.18f, 1.4f, 1.9f), -35f, mWoodDark, true);
-        BoxR(wg, new Vector3(-108.1f, dy + 0.7f, 97.1f), new Vector3(0.18f, 1.4f, 1.9f), 35f, mWoodDark, true);
-        Box(wg, new Vector3(-118f, dy + 1.8f, 94.4f), new Vector3(3.0f, 0.8f, 0.18f), mWoodDark, false);
-        Box(wg, new Vector3(-118f, dy + 1.8f, 97.6f), new Vector3(3.0f, 0.8f, 0.18f), mWoodDark, false);
-        Box(wg, new Vector3(-116.6f, dy + 1.1f, 94.85f), new Vector3(0.18f, 2.2f, 1.1f), mWoodDark, true);
-        Box(wg, new Vector3(-116.6f, dy + 1.1f, 97.15f), new Vector3(0.18f, 2.2f, 1.1f), mWoodDark, true);
-        Box(wg, new Vector3(-119.45f, dy + 1.1f, 96f), new Vector3(0.18f, 2.2f, 3.4f), mWoodDark, true);
+        MartaCollider(wg, new Vector3(-116.5f, dy + 0.7f, 97.6f), new Vector3(6f, 1.4f, 0.18f), 0f);
+        MartaCollider(wg, new Vector3(-112.55f, dy + 0.7f, 97.6f), new Vector3(1.9f, 1.4f, 0.18f), 0f);
+        MartaCollider(wg, new Vector3(-110f, dy + 0.7f, 97.6f), new Vector3(3.2f, 1.4f, 0.18f), 0f);
+        MartaCollider(wg, new Vector3(-116.5f, dy + 0.7f, 94.4f), new Vector3(6f, 1.4f, 0.18f), 0f);
+        MartaCollider(wg, new Vector3(-110f, dy + 0.7f, 94.4f), new Vector3(3.2f, 1.4f, 0.18f), 0f);
+        MartaCollider(wg, new Vector3(-108.1f, dy + 0.7f, 94.9f), new Vector3(0.18f, 1.4f, 1.9f), 35f);
+        MartaCollider(wg, new Vector3(-108.1f, dy + 0.7f, 97.1f), new Vector3(0.18f, 1.4f, 1.9f), -35f);
+        MartaCollider(wg, new Vector3(-116.6f, dy + 1.1f, 94.85f), new Vector3(0.18f, 2.2f, 1.1f), 0f);
+        MartaCollider(wg, new Vector3(-116.6f, dy + 1.1f, 97.15f), new Vector3(0.18f, 2.2f, 1.1f), 0f);
+        MartaCollider(wg, new Vector3(-119.45f, dy + 1.1f, 96f), new Vector3(0.18f, 2.2f, 3.4f), 0f);
         ArchFloor(Box(wg, new Vector3(-118f, dy + 2.25f, 96f), new Vector3(3.4f, 0.15f, 3.6f), mWoodDark, true));
         Box(wg, new Vector3(-118.6f, dy + 0.5f, 95.6f), new Vector3(0.4f, 0.06f, 1.4f), mWoodMid, true);
         MakePickup(wg, "crowbar", new Vector3(-118.9f, dy + 0.6f, 95.6f), 90f);
@@ -190,24 +189,8 @@ public static partial class World
         MakeNote(wg, "wreckcap", new Vector3(-117.7f, dy + 0.8f, 97.0f), -20f);
         Bed(wg, new Vector3(-118.4f, dy + 0.1f, 94.95f), 90f, 0.75f, 1.6f, -1f);
         MakeFlask(wg, new Vector3(-117.2f, dy + 0.1f, 95.0f));
-        Stick(wv, new Vector3(-112f, dy, 96f), new Vector3(-110.6f, dy + 5.6f, 96.5f), 0.12f, mWoodPale);
-        Stick(wv, new Vector3(-111.2f, dy + 3.4f, 96.3f), new Vector3(-108.8f, dy + 3.0f, 98.4f), 0.05f, mRope);
-        for (int i = 0; i < 6; i++)
-            BoxE(wv, new Vector3(-113f + i * 0.7f, 0.9f, 93.2f), new Vector3(0.1f, 1.6f, 0.1f), new Vector3(Rnd(-12f, 12f), 0f, Rnd(-20f, 20f)), mWoodDark, false);
-
-        var glints = new GameObject[40];
-        for (int i = 0; i < 20; i++)
-        {
-            float lx = -116.2f + i * 0.4f;
-            foreach (int side in new[] { 0, 1 })
-            {
-                float lz = side == 0 ? 94.4f : 97.6f;
-                Box(wv, new Vector3(lx, dy + 1.55f, lz), new Vector3(0.12f, 0.2f, 0.12f), mDeadGlass, false);
-                var gl = Glint(wg, new Vector3(lx, dy + 1.6f, lz), new Color(1f, 0.65f, 0.3f, 0.55f), 0.7f);
-                gl.SetActive(false);
-                glints[i * 2 + side] = gl;
-            }
-        }
+        MartaModel(wv, dy);
+        var glints = MartaLanterns(wv, wg, dy);
         var ship = wg.gameObject.AddComponent<ShipLanterns>();
         ship.glints = glints;
         AddZone("wreck", new Vector3(-114f, 2.5f, 96f), new Vector3(12f, 5f, 5f), 0.35f, ship.Kindle, ship.Douse, false);
