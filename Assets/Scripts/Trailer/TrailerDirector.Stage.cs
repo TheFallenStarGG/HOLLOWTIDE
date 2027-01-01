@@ -3,8 +3,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// What happens in front of the camera. Every change to the world is paired with an undo,
-// so each shot starts from the same island no matter which render job draws it.
 public partial class TrailerDirector
 {
     static readonly Vector3 Lamp = new Vector3(6f, 37.1f, 98f);
@@ -30,7 +28,6 @@ public partial class TrailerDirector
         foreach (var g in FindObjectsOfType<GlowReveal>())
         {
             g.enabled = false;
-            // Only the handprints are ever shown; the painted digits are a puzzle answer.
             var hands = new List<Renderer>();
             foreach (var r in g.GetComponentsInChildren<Renderer>(true))
             {
@@ -39,7 +36,6 @@ public partial class TrailerDirector
             }
             handPrints = hands.ToArray();
         }
-        // The school blackboard is also a puzzle answer: wipe the chalk.
         foreach (var r in World.Root.GetComponentsInChildren<Renderer>(true))
         {
             Vector3 p = r.transform.position;
@@ -99,7 +95,7 @@ public partial class TrailerDirector
 
     void Setup(Shot s)
     {
-        boat = null; beamRoot = null; cans = null;
+        boat = null; beamRoot = null; cans = null; rower = null; beast = null;
         figs.Clear(); timedOn.Clear(); timedAt.Clear();
         float[] a = s.a;
         switch (s.action)
@@ -153,8 +149,14 @@ public partial class TrailerDirector
                 if (doll == null) break;
                 Remember(doll);
                 doll.rotation = Quaternion.identity;
-                Vector3 d = KeyPos(s, 0) - doll.position; d.y = 0f;
-                At(a[0], () => doll.rotation = Quaternion.LookRotation(d));
+                dollHead = doll.Find("Head");
+                if (dollHead == null) break;
+                var head = dollHead;
+                var rest = head.localRotation;
+                undo.Add(() => { if (head != null) head.localRotation = rest; });
+                Vector3 d = KeyPos(s, 0) - doll.position;
+                dollYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                if (Mathf.Abs(dollYaw) > 176f) dollYaw = 176f;
                 break;
             }
             case "watcher":
@@ -193,6 +195,7 @@ public partial class TrailerDirector
                 f.delay = a[3];
                 break;
             }
+            case "grin": SetupGrin(s); break;
         }
     }
 
@@ -204,6 +207,9 @@ public partial class TrailerDirector
         if (beamRoot != null) TickBeam(t, s.a[0]);
         if (boat != null) TickBoat(s, t, u);
         if (cans != null) cans.localPosition = new Vector3(Mathf.Repeat(t * 0.45f, 0.68f), 0f, 0f);
+
+        if (s.action == "doll") TickDoll(s, t);
+        if (beast != null) TickGrin(s, t);
 
         if (s.action == "sea_figs")
         {
@@ -228,7 +234,6 @@ public partial class TrailerDirector
         }
     }
 
-    // ---------------------------------------------------------------- the lighthouse lamp
 
     void SetupBeam()
     {
@@ -268,7 +273,6 @@ public partial class TrailerDirector
             float fl = Mathf.PerlinNoise(tt * 20f, 4f) > 0.4f ? 1f : 0.1f;
             level = Mathf.Clamp01((1.1f - tt) / 1.1f) * fl;
         }
-        // Timed so that one arm sweeps across the lens just before the lamp dies.
         beamRoot.rotation = Quaternion.Euler(0f, 190f + (Mathf.Min(t, dieAt + 0.6f) - (dieAt - 1.6f)) * 30f, 0f);
         beamOuter.SetColor("_BaseColor", new Color(1f, 0.88f, 0.65f, 0.30f * level));
         beamInner.SetColor("_BaseColor", new Color(1f, 0.92f, 0.75f, 0.35f * level));
@@ -276,7 +280,6 @@ public partial class TrailerDirector
         lampGlow.level = level;
     }
 
-    // ---------------------------------------------------------------- the boat
 
     void SetupBoat()
     {
@@ -298,30 +301,6 @@ public partial class TrailerDirector
         BuildBoatman();
     }
 
-    void BuildBoatman()
-    {
-        var t = new GameObject("Boatman").transform;
-        t.SetParent(boat, false);
-        t.localPosition = new Vector3(0f, 0f, -0.55f);
-        var f = new Forge(812);
-        var coat = Surfaces.Cloth(new Color(0.09f, 0.10f, 0.09f));
-        var hat = Surfaces.Cloth(new Color(0.14f, 0.11f, 0.06f));
-        var skin = Surfaces.Cloth(new Color(0.36f, 0.25f, 0.19f));
-        var beard = Surfaces.Cloth(new Color(0.34f, 0.33f, 0.31f));
-        f.Lathe(coat, new Vector3(0f, 0.3f, 0f), Quaternion.identity, 24, new Vector2(0f, 0f), new Vector2(0.27f, 0f), new Vector2(0.22f, 0.3f), new Vector2(0.25f, 0.55f), new Vector2(0.15f, 0.68f), new Vector2(0f, 0.7f));
-        f.Ball(skin, new Vector3(0f, 1.11f, 0.02f), new Vector3(0.11f, 0.13f, 0.11f), 20);
-        f.Ball(beard, new Vector3(0f, 1.05f, 0.09f), new Vector3(0.085f, 0.08f, 0.055f), 16);
-        f.Lathe(hat, new Vector3(0f, 1.17f, 0.01f), Quaternion.identity, 24, new Vector2(0f, 0f), new Vector2(0.21f, 0f), new Vector2(0.125f, 0.035f), new Vector2(0.105f, 0.11f), new Vector2(0f, 0.135f));
-        foreach (float side in new[] { -1f, 1f })
-        {
-            f.Rod(coat, new Vector3(side * 0.22f, 0.88f, 0f), new Vector3(side * 0.34f, 0.68f, 0.18f), 0.075f, 0.055f, 12);
-            f.Rod(coat, new Vector3(side * 0.34f, 0.68f, 0.18f), new Vector3(side * 0.36f, 0.76f, 0.42f), 0.055f, 0.045f, 12);
-            f.Ball(skin, new Vector3(side * 0.36f, 0.77f, 0.44f), new Vector3(0.042f, 0.042f, 0.05f), 12);
-        }
-        f.Build(t);
-    }
-
-    // a = [path start, path end]
     void TickBoat(Shot s, float t, float u)
     {
         float p = Mathf.Lerp(s.a[0], s.a[1], u), k = 1f - p;
@@ -332,18 +311,17 @@ public partial class TrailerDirector
         boat.position = new Vector3(at.x, 0.02f + bob, at.z);
         boat.rotation = Quaternion.Euler(Mathf.Sin(t * 0.65f + 0.5f), yaw, Mathf.Sin(t * 0.8f) * 1.4f + Mathf.Sin(t * 1.9f) * 0.5f);
         float phase = t * Mathf.PI * 2f / 3.4f;
-        float sweep = Mathf.Cos(phase) * 27f, dip = 19f + Mathf.Sin(phase) * 9f;
+        float sweep = -Mathf.Cos(phase) * 25f, dip = 20f + Mathf.Sin(phase) * 10f;
         oarL.localRotation = Quaternion.Euler(0f, -sweep, dip);
         oarR.localRotation = Quaternion.Euler(0f, sweep, -dip);
+        TickBoatman(t);
         float n = Mathf.PerlinNoise(t * 7f, 3.3f);
         boatLight.intensity = 2.6f * (0.82f + 0.36f * n);
         boatGlint.level = 0.9f + 0.2f * n;
         if (boatLantern.flame != null) boatLantern.flame.transform.localScale = new Vector3(0.045f, 0.075f * (0.85f + 0.3f * n), 0.045f);
     }
 
-    // ---------------------------------------------------------------- lamps and fires
 
-    // a = [first ignition, gap, radius around the point the camera looks at]
     void SetupLamps(Shot s)
     {
         Vector3 focus = KeyLook(s, s.keys.Length - 1), from = KeyPos(s, 0);
@@ -368,7 +346,6 @@ public partial class TrailerDirector
         }
     }
 
-    // a = [first ignition (negative: already lit), gap]
     void SetupBeacons(Shot s)
     {
         var all = new List<BeaconPost>(FindObjectsOfType<BeaconPost>());
@@ -384,15 +361,21 @@ public partial class TrailerDirector
         }
     }
 
-    // ---------------------------------------------------------------- school
 
-    // a = [0: facing the board, 1: facing the camera]
     void SetupChairs(Shot s)
     {
         var school = World.Root.Find("School");
         var turner = school != null ? school.GetComponent<ChairTurner>() : null;
         if (turner == null) return;
         Vector3 eye = KeyPos(s, 0);
+        foreach (var dl in school.GetComponentsInChildren<DialLock>())
+            foreach (var r in dl.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                var rr = r;
+                rr.enabled = false;
+                undo.Add(() => { if (rr != null) rr.enabled = true; });
+            }
         foreach (var c in turner.chairs)
         {
             var chair = c;
@@ -402,9 +385,64 @@ public partial class TrailerDirector
         }
     }
 
-    // ---------------------------------------------------------------- inside the tower
+    Transform dollHead;
+    float dollYaw;
 
-    // a = [first step, last step]
+    void TickDoll(Shot s, float t)
+    {
+        if (dollHead == null) return;
+        float u = Mathf.Clamp01((t - s.a[0]) / s.a[1]);
+        float e = u * u * u * (u * (6f * u - 15f) + 10f);
+        float steps = e * 9f, whole = Mathf.Floor(steps);
+        float ratchet = (whole + Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((steps - whole) * 1.8f))) / 9f;
+        float k = Mathf.Lerp(e, ratchet, 0.45f);
+        float tip = Mathf.SmoothStep(0f, 1f, (t - s.a[0] - s.a[1] - 0.1f) / 0.6f);
+        dollHead.localRotation = Quaternion.Euler(Mathf.Lerp(7f, 11f, tip), dollYaw * k, Mathf.Lerp(-17f, 15f, tip));
+    }
+
+    Beast beast;
+    readonly List<Transform> jaws = new List<Transform>();
+
+    void SetupGrin(Shot s)
+    {
+        var at = new Vector3(s.a[0], s.a[1], s.a[2]);
+        beast = Beast.Create(stage);
+        beast.transform.position = at;
+        beast.transform.rotation = Quaternion.LookRotation(KeyPos(s, 0) - at, Vector3.up);
+        beast.transform.localScale = Vector3.one * s.a[3];
+        beast.Watch = camT;
+        beast.Open = 0f;
+        beast.Squint = 0.001f;
+        beast.Tremble = 0.15f;
+        foreach (var r in beast.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r.name != "Eye" && r.name != "Teeth" && r.name != "Gum") r.enabled = false;
+            if (r.name != "Teeth" && r.name != "Gum") continue;
+            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+            var cols = mesh.colors;
+            for (int i = 0; i < cols.Length; i++) cols[i] = new Color(cols[i].r * 0.38f, cols[i].g * 0.38f, cols[i].b * 0.38f, cols[i].a * 0.4f);
+            mesh.colors = cols;
+        }
+        jaws.Clear();
+        foreach (var tr in beast.GetComponentsInChildren<Transform>(true))
+            if (tr.name == "UpperJaw" || tr.name == "LowerJaw")
+            {
+                jaws.Add(tr);
+                tr.gameObject.SetActive(false);
+            }
+    }
+
+    void TickGrin(Shot s, float t)
+    {
+        float open = Mathf.SmoothStep(0f, 1f, (t - s.a[4]) / 0.5f);
+        bool shut = Mathf.Abs(t - (s.a[4] + 0.95f)) < 0.08f;
+        beast.Squint = shut ? 0.001f : Mathf.Max(0.001f, 0.62f * open);
+        bool grin = t >= s.a[5];
+        foreach (var j in jaws) j.gameObject.SetActive(grin);
+        beast.Open = Mathf.Lerp(0.02f, 0.13f, Mathf.SmoothStep(0f, 1f, (t - s.a[5]) / 0.9f));
+    }
+
+
     void PoseStairs(Shot s, float u)
     {
         float i = Mathf.Lerp(s.a[0], s.a[1], u);
