@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Renders the shots in tools/trailer/timeline.json to JPG frames. Only exists in the trailer build.
 public partial class TrailerDirector : MonoBehaviour
 {
     [Serializable] class Key { public float[] v; }
@@ -16,7 +15,7 @@ public partial class TrailerDirector : MonoBehaviour
     [Serializable] class Shot
     {
         public string id, type, action, space, lookSpace, ease;
-        public float dur, shake, roll, fog, expo, unease, dof;
+        public float dur, shake, roll, fog, expo, unease;
         public float[] a;
         public Key[] keys;
         public Lamp2[] lights;
@@ -30,7 +29,6 @@ public partial class TrailerDirector : MonoBehaviour
     Transform camT;
     RenderTexture rt, rtResolve, rtIdle;
     Texture2D grab;
-    DepthOfField dofFx;
     string outDir;
     int width = 1920, height = 1080, fps = 30;
     bool preview;
@@ -46,7 +44,6 @@ public partial class TrailerDirector : MonoBehaviour
         d.StartCoroutine(d.Guard(d.Run()));
     }
 
-    // A failure must end the process, not leave the render job waiting for hours.
     IEnumerator Guard(IEnumerator it)
     {
         while (true)
@@ -83,7 +80,6 @@ public partial class TrailerDirector : MonoBehaviour
         fps = int.Parse(Arg("-rtFps", "30"), CultureInfo.InvariantCulture);
         preview = Arg("-rtPreview", "0") == "1";
         var tl = JsonUtility.FromJson<Timeline>(File.ReadAllText(Arg("-rtTimeline", "tools/trailer/timeline.json")));
-        // "id:first:end,..." : which frames of which shots this job draws.
         var wanted = new Dictionary<string, int[]>();
         foreach (var item in Arg("-rtShots", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -119,23 +115,17 @@ public partial class TrailerDirector : MonoBehaviour
         rt.Create();
         rtResolve = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         rtResolve.Create();
-        // Frames that will never be saved are drawn into this, so they cost next to nothing.
         rtIdle = new RenderTexture(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         rtIdle.Create();
         cam.targetTexture = rt;
         grab = new Texture2D(width, height, TextureFormat.RGB24, false);
 
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-        dofFx = profile.Add<DepthOfField>(true);
-        dofFx.mode.value = DepthOfFieldMode.Off;
-        dofFx.focalLength.value = 55f;
-        dofFx.aperture.value = 2.4f;
         var blur = profile.Add<MotionBlur>(true);
         blur.intensity.value = 0.22f;
         var vol = gameObject.AddComponent<Volume>();
         vol.isGlobal = true; vol.priority = 5; vol.sharedProfile = profile;
 
-        // Let the fog bake and the title fade finish in real time before fixing the frame rate.
         if (FogDirector.I != null) FogDirector.I.fadeInSeconds = 0.05f;
         float wait = Time.realtimeSinceStartup + 12f;
         while (Time.realtimeSinceStartup < wait) yield return null;
@@ -153,8 +143,6 @@ public partial class TrailerDirector : MonoBehaviour
             int[] range = new[] { 0, int.MaxValue };
             if (s.type != "3d" || (wanted.Count > 0 && !wanted.TryGetValue(s.id, out range))) continue;
 
-            // Water, flames and fog move with the game clock. Put it at the same reading on every
-            // machine, so pieces of one shot drawn by different jobs join without a jump.
             ResetStage();
             DrawFully(false);
             float clock = 400f + start;
@@ -175,7 +163,6 @@ public partial class TrailerDirector : MonoBehaviour
         Application.Quit(0);
     }
 
-    // ---------------------------------------------------------------- one shot
 
     IEnumerator RenderShot(Shot s, int first, int end)
     {
@@ -203,7 +190,6 @@ public partial class TrailerDirector : MonoBehaviour
             float t = Mathf.Max(0, f) / (float)fps;
             float u = frames > 1 ? Mathf.Max(0, f) / (float)(frames - 1) : 0f;
             bool take = preview ? f >= 0 && (f == picks[0] || f == picks[1] || f == picks[2]) : f >= first;
-            // A few frames ahead of each saved one are drawn properly too, so motion blur has a history.
             bool draw = take || (!preview && f >= first - 4);
             if (preview)
                 foreach (int p in picks)
@@ -232,7 +218,6 @@ public partial class TrailerDirector : MonoBehaviour
         Debug.Log("TRAILER SHOT " + s.id + " took " + (Time.realtimeSinceStartup - t0).ToString("0") + " s");
     }
 
-    // The camera stays enabled either way, because the game finds it through Camera.main.
     void DrawFully(bool on)
     {
         cam.targetTexture = on ? rt : rtIdle;
@@ -267,11 +252,8 @@ public partial class TrailerDirector : MonoBehaviour
         player.SetLanternVisible(false);
         camT.SetParent(null, true);
         cam.farClipPlane = 420f;
-        dofFx.mode.value = s.dof > 0f ? DepthOfFieldMode.Bokeh : DepthOfFieldMode.Off;
-        if (s.dof > 0f) dofFx.focusDistance.value = s.dof;
     }
 
-    // ---------------------------------------------------------------- camera
 
     static Vector3 Spline(IList<Vector3> p, float u)
     {
@@ -355,7 +337,6 @@ public partial class TrailerDirector : MonoBehaviour
             report.Add(s.id + ": view may be blocked by '" + hit.collider.name + "' " + hit.distance.ToString("0.0") + " m from the camera");
     }
 
-    // ---------------------------------------------------------------- lights
 
     readonly List<Light> shotLights = new List<Light>();
 
@@ -387,7 +368,6 @@ public partial class TrailerDirector : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- first person
 
     static float GroundY(float x, float z)
     {
@@ -398,10 +378,56 @@ public partial class TrailerDirector : MonoBehaviour
     }
 
     bool lanternHeld;
+    float equipAt = -1f;
+    Transform lifting;
+    Vector3 liftFrom;
+
+    const float LiftTime = 0.6f;
+
+    void DriveLantern(Shot s, float t, bool live)
+    {
+        if (!lanternHeld && live && s.a[1] >= 0f && t >= s.a[1])
+        {
+            if (lifting == null)
+            {
+                lifting = World.Root.Find("Dock/Pickup_lantern");
+                if (lifting != null)
+                {
+                    var go = lifting.gameObject;
+                    var tr = lifting;
+                    Vector3 p = tr.position;
+                    liftFrom = p;
+                    undo.Add(() => { if (go != null) { tr.position = p; go.SetActive(true); } });
+                    foreach (var c in go.GetComponentsInChildren<MonoBehaviour>())
+                        if (!(c is IntroGlow)) c.enabled = false;
+                }
+            }
+            float u = Mathf.Clamp01((t - s.a[1]) / LiftTime);
+            if (lifting != null)
+            {
+                Vector3 to = camT.TransformPoint(new Vector3(0.34f, -0.78f, 0.75f));
+                float e = u * u * (3f - 2f * u);
+                lifting.position = Vector3.Lerp(liftFrom, to, e) + Vector3.up * Mathf.Sin(u * Mathf.PI) * 0.18f;
+            }
+            if (u >= 1f || lifting == null)
+            {
+                if (lifting != null) lifting.gameObject.SetActive(false);
+                lanternHeld = true;
+                equipAt = t;
+                player.EquipLantern();
+            }
+        }
+        if (equipAt >= 0f)
+        {
+            float k = Mathf.Lerp(0.06f, 1f, Mathf.SmoothStep(0f, 1f, (t - equipAt) / 1.1f));
+            foreach (var light in player.GetComponentsInChildren<Light>())
+                if (light.name == "LanternSpot" || light.name == "LanternFill" || light.name == "LanternPool")
+                    light.intensity *= k;
+        }
+    }
 
     void EnterFirstPerson(Shot s)
     {
-        dofFx.mode.value = DepthOfFieldMode.Off;
         camT.SetParent(player.transform, false);
         camT.localPosition = new Vector3(0f, 1.62f, 0f);
         cam.farClipPlane = 300f;
@@ -417,6 +443,7 @@ public partial class TrailerDirector : MonoBehaviour
         player.Oil = 100f;
         gm.state = GameManager.State.Playing;
         lanternHeld = s.a[1] < 0f;
+        equipAt = -1f; lifting = null;
         if (lanternHeld) player.EquipLantern();
         else { player.HasLantern = false; player.LanternOn = false; player.SetLanternVisible(false); }
         undo.Add(() => { player.TrailerMove = Vector2.zero; player.TrailerRun = false; player.Focused = false; });
@@ -429,7 +456,6 @@ public partial class TrailerDirector : MonoBehaviour
         pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
     }
 
-    // a = [forward input, pickup time or -1, lantern-out time or -1, unease, run]
     void DriveFirstPerson(Shot s, float t, float u, bool live)
     {
         var ls = new List<Vector3>();
@@ -444,13 +470,7 @@ public partial class TrailerDirector : MonoBehaviour
         player.TrailerMove = new Vector2(0f, live ? s.a[0] : 0f);
         player.Unease = s.a.Length > 3 ? s.a[3] : s.unease;
 
-        if (!lanternHeld && live && s.a[1] >= 0f && t >= s.a[1])
-        {
-            lanternHeld = true;
-            var pick = World.Root.Find("Dock/Pickup_lantern");
-            if (pick != null) { var go = pick.gameObject; go.SetActive(false); undo.Add(() => go.SetActive(true)); }
-            player.EquipLantern();
-        }
+        DriveLantern(s, t, live);
         if (s.a[2] >= 0f && live)
         {
             if (t > s.a[2] - 1.4f) player.Oil = Mathf.Lerp(9f, 1f, (t - (s.a[2] - 1.4f)) / 1.4f);
@@ -459,7 +479,6 @@ public partial class TrailerDirector : MonoBehaviour
         cam.fieldOfView = s.keys[0].v[6];
     }
 
-    // ---------------------------------------------------------------- sound effects for the mix
 
     void ExportSfx()
     {
