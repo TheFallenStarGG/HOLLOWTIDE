@@ -4,19 +4,6 @@ using UnityEngine.Rendering;
 
 public static partial class World
 {
-    static void Handprint(Transform p, Vector3 lp, float yaw, float roll)
-    {
-        var h = Grp("Hand", p);
-        h.localPosition = lp;
-        h.localRotation = Quaternion.Euler(0f, yaw, roll);
-        Box(h, new Vector3(0f, 0f, 0f), new Vector3(0.12f, 0.14f, 0.02f), mGlowPaint, false);
-        float[] fx = { -0.045f, -0.015f, 0.015f, 0.045f };
-        float[] fl = { 0.09f, 0.115f, 0.105f, 0.08f };
-        for (int i = 0; i < 4; i++)
-            Box(h, new Vector3(fx[i], 0.07f + fl[i] * 0.5f, 0f), new Vector3(0.022f, fl[i], 0.02f), mGlowPaint, false);
-        BoxE(h, new Vector3(-0.09f, 0.03f, 0f), new Vector3(0.1f, 0.025f, 0.02f), new Vector3(0f, 0f, 30f), mGlowPaint, false);
-    }
-
     static void BuildQuarry()
     {
         var g = Grp("Quarry", Root);
