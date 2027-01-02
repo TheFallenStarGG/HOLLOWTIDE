@@ -15,6 +15,9 @@ public class Bootstrap : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
     {
+#if HOLLOWTIDE_CHECK
+        return;
+#endif
         if (FindObjectOfType<Bootstrap>() != null) return;
         var go = new GameObject("Bootstrap");
         DontDestroyOnLoad(go);
