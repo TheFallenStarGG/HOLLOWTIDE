@@ -122,6 +122,42 @@ public static class BuildScript
         }
     }
 
+    public static void BuildCollisionCheck()
+    {
+        try
+        {
+            PrepareAssets();
+            ConfigureCommon();
+            KeepFogVariants();
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.OpenGLCore });
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 320;
+            PlayerSettings.defaultScreenHeight = 180;
+            PlayerSettings.runInBackground = true;
+
+            string outDir = "build/Check";
+            Directory.CreateDirectory(outDir);
+            string exe = Path.Combine(outDir, "check.x86_64");
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = exe,
+                target = BuildTarget.StandaloneLinux64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+                extraScriptingDefines = new[] { "HOLLOWTIDE_CHECK" }
+            };
+            RunBuild(options, exe);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            EditorApplication.Exit(1);
+        }
+    }
+
     static void RunBuild(BuildPlayerOptions options, string output)
     {
         var report = BuildPipeline.BuildPlayer(options);
