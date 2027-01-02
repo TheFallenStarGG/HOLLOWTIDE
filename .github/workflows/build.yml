@@ -23,6 +23,10 @@ on:
         description: "Publish the release even if one of the two builds failed"
         type: boolean
         default: false
+      collision_check:
+        description: "Check the world for clipping objects, low ceilings and stuck spots"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -313,6 +317,94 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  collisions:
+    name: Collision check
+    if: ${{ inputs.collision_check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ inputs.one_at_a_time && 'hollowtide-seat' || 'hollowtide-seat-check' }}
+      cancel-in-progress: false
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore downloaded assets
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: Assets/Resources/Downloaded
+          key: assets-v2-${{ hashFiles('tools/asset_sources.txt', 'tools/fetch_assets.sh') }}
+
+      - name: Download optional assets
+        if: steps.assets.outputs.cache-hit != 'true'
+        run: bash tools/fetch_assets.sh
+
+      - name: Restore Unity Library
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: Library-v2-Trailer-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            Library-v2-Trailer-
+
+      - name: Build the checker
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6.0.0
+        with:
+          cliVersion: v0.1.72
+          unityVersion: 2022.3.62f1
+          targetPlatform: StandaloneLinux64
+          buildMethod: BuildScript.BuildCollisionCheck
+          buildName: game
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Run the check
+        run: |
+          if [ ! -f build/Check/check.x86_64 ]; then
+            echo "::error::The checker was not built. Open 'Build the checker' and search for 'error CS'."
+            exit 1
+          fi
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglu1-mesa
+          sudo chmod -R a+rwx build
+          export COLLISION_OUT="$GITHUB_WORKSPACE/collision-report.txt"
+          timeout 1200 xvfb-run -a build/Check/check.x86_64 -logFile "$GITHUB_WORKSPACE/player.log" || true
+          if [ ! -f collision-report.txt ]; then
+            echo "::error::No report was written. Download player.log from this run."
+            exit 1
+          fi
+          {
+            echo '```'
+            head -c 60000 collision-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: collision-report
+          path: |
+            collision-report.txt
+            player.log
+          retention-days: 14
+
   release:
     name: Publish release
     needs: [android, windows]
@@ -343,6 +435,7 @@ jobs:
         with:
           path: release
           merge-multiple: true
+          pattern: '{android,windows}'
 
       - name: List files to publish
         run: |
