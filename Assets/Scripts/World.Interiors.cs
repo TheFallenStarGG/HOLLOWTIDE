@@ -130,12 +130,11 @@ public static partial class World
         var f2 = Box(g, new Vector3(39.9f, by, 57f), new Vector3(1.8f, 0.1f, 3.6f), mWoodDark, true); Tag(f2, "wood");
         var f3 = Box(g, new Vector3(38.5f, by, 57.6f), new Vector3(1f, 0.1f, 2.4f), mWoodDark, true); Tag(f3, "wood");
         var f4 = Box(g, new Vector3(38.5f, by, 55.3f), new Vector3(1f, 0.1f, 0.2f), mWoodDark, true); Tag(f4, "wood");
-        Ladder(g, new Vector3(38.5f, y0 + 0.1f, 55.3f), 7.4f, 0.7f);
+        Ladder(g, new Vector3(38.5f, y0 + 0.1f, 55.47f), 7.4f, 0.7f);
         foreach (float side in new[] { 55f, 59f })
             Solid(g, new Vector3(39f, y0 + 7.6f, side), new Vector3(4f, 2.2f, 0.4f), "stone");
         Solid(g, new Vector3(41f, y0 + 7.6f, 57f), new Vector3(0.4f, 2.2f, 4f), "stone");
-        MakeClimb(g, new Vector3(38.5f, y0 + 1.2f, 55.85f), new Vector3(1f, 2.4f, 0.8f), new Vector3(38.5f, y0 + 6.6f, 57.2f), 0f, "CLIMB UP");
-        MakeClimb(g, new Vector3(38.5f, by + 0.9f, 56.7f), new Vector3(1f, 1.6f, 0.6f), new Vector3(38.5f, y0 + 0.15f, 56.7f), 180f, "CLIMB DOWN");
+        MakeClimb(g, new Vector3(38.5f, y0 + 0.1f, 55.47f), 7.4f, 0.7f, y0 + 4f, new Vector3(38.5f, y0 + 6.6f, 57.2f), 0f, new Vector3(38.5f, y0 + 0.15f, 56.2f), 180f);
         Surfaces.Metal(new Color(0.25f, 0.2f, 0.1f), 0.5f);
         MeshObj(g, MeshKit.Cone(0.5f, 0.8f, 14), new Vector3(39f, y0 + 7.15f, 57f), Quaternion.identity, Vector3.one, Surfaces.Metal(new Color(0.28f, 0.22f, 0.1f), 0.5f), false);
         Cyl(g, new Vector3(39f, y0 + 7.0f, 57f), 0.06f, 0.5f, mIron);
@@ -151,13 +150,13 @@ public static partial class World
         AddZone("belltower", new Vector3(39f, y0 + 5f, 57f), new Vector3(4f, 10f, 4f), 0.42f);
     }
 
-    static void MakeClimb(Transform g, Vector3 pos, Vector3 size, Vector3 dest, float yaw, string label)
+    static void MakeClimb(Transform g, Vector3 foot, float height, float width, float splitY, Vector3 top, float topYaw, Vector3 bottom, float bottomYaw)
     {
         var go = new GameObject("Climb");
-        go.transform.SetParent(g, false); go.transform.position = pos;
-        var bc = go.AddComponent<BoxCollider>(); bc.size = size;
+        go.transform.SetParent(g, false); go.transform.position = foot + Vector3.up * (height * 0.5f);
+        var bc = go.AddComponent<BoxCollider>(); bc.size = new Vector3(width + 0.12f, height, 0.14f);
         var cl = go.AddComponent<ClimbLink>();
-        cl.dest = dest; cl.destYaw = yaw; cl.prompt = label;
+        cl.splitY = splitY; cl.top = top; cl.topYaw = topYaw; cl.bottom = bottom; cl.bottomYaw = bottomYaw;
     }
 
     static void BuildCottage()
@@ -184,16 +183,15 @@ public static partial class World
         var floor = Box(g, new Vector3(-28f, y0 + 0.05f, 60f), new Vector3(9f, 0.1f, 8f), mFloorWood, true); Tag(floor, "wood"); ArchFloor(floor);
 
         float cy = y0 + 2.9f;
-        foreach (var c in new[] { new Vector4(-30.6f, 60f, 3.8f, 8f), new Vector4(-25.4f, 60f, 3.8f, 8f), new Vector4(-28f, 61.05f, 1.4f, 5.9f), new Vector4(-28f, 56.45f, 1.4f, 0.9f) })
+        foreach (var c in new[] { new Vector4(-30.2f, 60f, 4.6f, 8f), new Vector4(-25.15f, 60f, 3.3f, 8f), new Vector4(-27.35f, 61.15f, 1.1f, 5.7f), new Vector4(-27.35f, 56.5f, 1.1f, 1f) })
         {
             var cb = Box(g, new Vector3(c.x, cy, c.y), new Vector3(c.z, 0.2f, c.w), mWoodDark, true); Tag(cb, "wood");
         }
         MeshObj(g, MeshKit.Gable(10.2f, 3.8f, 9f), new Vector3(-28f, y0 + wh, 60f), Quaternion.identity, Vector3.one, mRoof, true); ArchRoof(g, 10.2f, 3.8f, 9f, new Vector3(-28f, y0 + wh, 60f), Quaternion.identity);
         Box(g, new Vector3(-24.5f, y0 + 4f, 62f), new Vector3(0.7f, 3.0f, 0.7f), mStone, false);
 
-        Ladder(g, new Vector3(-28f, y0 + 0.1f, 57.0f), 3.6f, 0.8f);
-        MakeClimb(g, new Vector3(-28f, y0 + 1.2f, 56.6f), new Vector3(1.2f, 2.4f, 0.7f), new Vector3(-28f, y0 + 3.05f, 60.4f), 0f, "CLIMB UP");
-        MakeClimb(g, new Vector3(-28f, y0 + 3.7f, 58.6f), new Vector3(1.2f, 1.4f, 0.6f), new Vector3(-26.4f, y0 + 0.15f, 58.4f), 90f, "CLIMB DOWN");
+        Ladder(g, new Vector3(-27.35f, y0 + 0.1f, 57.07f), 3.9f, 0.8f);
+        MakeClimb(g, new Vector3(-27.35f, y0 + 0.1f, 57.07f), 3.9f, 0.8f, y0 + 1.8f, new Vector3(-28f, y0 + 3.05f, 60.4f), 0f, new Vector3(-27.35f, y0 + 0.15f, 57.75f), 180f);
 
         Table(g, new Vector3(-26.2f, y0 + 0.1f, 60.9f), 0f, 1.3f, 0.9f, 0.68f);
         for (int i = 0; i < 4; i++)
