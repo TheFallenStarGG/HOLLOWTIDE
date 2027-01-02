@@ -629,6 +629,7 @@ public static partial class World
         BuildWatchers(); yield return null;
         ArchProps();
         ArchFlush();
+        Declutter();
         if (status != null) status("Calling the tide");
         BuildAtmosphere(); yield return null;
         BuildMist();
