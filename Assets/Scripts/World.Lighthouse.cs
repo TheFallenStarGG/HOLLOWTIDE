@@ -14,14 +14,15 @@ public static partial class World
 
     static void LampFloor(Transform tower)
     {
-        const float holeFrom = 6f * 18f + TowerTheta0, holeTo = 15.5f * 18f + TowerTheta0;
+        const float holeFrom = 37.5f + TowerTheta0, holeTo = 15.5f * 18f + TowerTheta0;
         Material wood = Grain(mWoodDark);
         var f = NewForge();
         for (int i = 0; i < 48; i++)
         {
             float a0 = TowerTheta0 + i * 7.5f, a1 = a0 + 7.5f, mid = a0 + 3.75f;
             bool hole = Mathf.Repeat(mid - holeFrom, 360f) < holeTo - holeFrom;
-            float inner = hole ? 2.6f : 0.45f;
+            if (hole) continue;
+            float inner = 0.45f;
             var sector = Grp("LampFloor", tower);
             var v = new Vector3[8];
             for (int k = 0; k < 8; k++)
@@ -41,12 +42,15 @@ public static partial class World
             f.Box(wood, q * new Vector3(0f, 23.97f, inner + len * 0.5f), new Vector3(2f * Mathf.Sin(3.75f * Mathf.Deg2Rad) * (inner + len * 0.5f) - 0.008f, 0.06f, len), q, 0.008f);
             f.Box(wood, q * new Vector3(0f, 23.84f, inner + 0.08f), new Vector3(2f * Mathf.Sin(3.75f * Mathf.Deg2Rad) * (inner + 0.2f), 0.2f, 0.12f), q, 0.012f);
         }
-        for (float a = holeFrom; a < holeTo - 18f; a += 18f)
-        {
-            Quaternion q = Quaternion.Euler(0f, a, 0f), n = Quaternion.Euler(0f, a + 18f, 0f);
-            f.Rod(mIron, q * new Vector3(0f, 24f, 2.6f), q * new Vector3(0f, 24.9f, 2.6f), 0.022f, 0.018f);
-            f.Rod(wood, q * new Vector3(0f, 24.9f, 2.6f), n * new Vector3(0f, 24.9f, 2.6f), 0.035f, 0.035f);
-        }
+        Quaternion edge = Quaternion.Euler(0f, holeFrom, 0f);
+        foreach (float r in new[] { 0.85f, 1.45f, 2.05f, 2.55f })
+            f.Rod(mIron, edge * new Vector3(0f, 24f, r), edge * new Vector3(0f, 24.95f, r), 0.022f, 0.018f);
+        f.Rod(wood, edge * new Vector3(0f, 24.95f, 0.85f), edge * new Vector3(0f, 24.95f, 2.55f), 0.035f, 0.035f);
+        var guard = new GameObject("HoleGuard").AddComponent<BoxCollider>();
+        guard.transform.SetParent(tower, false);
+        guard.transform.localPosition = edge * new Vector3(0f, 24.5f, 1.7f);
+        guard.transform.localRotation = edge;
+        guard.size = new Vector3(0.08f, 1f, 1.8f);
         f.Build(tower);
     }
 
@@ -169,31 +173,15 @@ public static partial class World
 
         var ped = Cyl(tower, new Vector3(0f, 24.55f, 0f), 0.8f, 1.1f, mStoneDark, true);
         Tag(ped, "stone");
-        Cyl(tower, new Vector3(0f, 25.6f, 0f), 0.62f, 1.7f, Surfaces.Alpha(null, new Color(0.6f, 0.8f, 0.95f, 0.14f)));
-        foreach (float by in new[] { 24.95f, 25.6f, 26.3f }) Cyl(tower, new Vector3(0f, by, 0f), 0.66f, 0.07f, mBrass);
-        Cyl(tower, new Vector3(0f, 25.6f, 0f), 0.1f, 0.6f, mIron);
-        var oilV = Cyl(tower, new Vector3(0f, 25.0f, 0f), 0.3f, 0.28f, Surfaces.Metal(new Color(0.5f, 0.38f, 0.14f), 0.5f)); oilV.SetActive(false);
-        var manV = Sph(tower, new Vector3(0f, 25.65f, 0f), 0.11f, Surfaces.Glow(new Color(0.9f, 0.8f, 0.6f))); manV.SetActive(false);
-        var crankV = Grp("CrankV", tower); crankV.localPosition = new Vector3(0.75f, 25.2f, 0f);
-        Box(crankV, Vector3.zero, new Vector3(0.3f, 0.05f, 0.05f), mIron, false);
-        Box(crankV, new Vector3(0.14f, -0.1f, 0f), new Vector3(0.05f, 0.25f, 0.05f), mRust, false);
-        crankV.gameObject.SetActive(false);
-        var lensV = Grp("LensV", tower);
-        Cyl(lensV, new Vector3(0f, 25.6f, 0f), 0.98f, 0.08f, mBrass);
-        Cyl(lensV, new Vector3(0f, 25.6f, 0f), 0.92f, 1.3f, Surfaces.Alpha(null, new Color(0.7f, 0.9f, 1f, 0.16f)));
-        Cyl(lensV, new Vector3(0f, 24.95f, 0f), 0.98f, 0.06f, mBrass);
-        lensV.gameObject.SetActive(false);
-        var weightV = Grp("WeightV", tower); weightV.localPosition = new Vector3(-1.15f, 25.0f, 0f);
-        Box(weightV, Vector3.zero, new Vector3(0.3f, 0.42f, 0.3f), mIron, false);
-        Cyl(weightV, new Vector3(0f, 1.3f, 0f), 0.012f, 2.2f, mIron);
-        weightV.gameObject.SetActive(false);
+        GameObject oilV, manV, crankV, lensV, weightV;
+        BuildLamp(tower, out oilV, out manV, out crankV, out lensV, out weightV);
         var flameV = CineModels.FlameObject(tower, new Vector3(0f, 25.7f, 0f), new Vector3(0.24f, 0.46f, 0.24f), Surfaces.Glow(new Color(7f, 4.2f, 1.4f))); flameV.AddComponent<CineFlame>(); flameV.SetActive(false);
         var lampLight = new GameObject("LampLight").AddComponent<Light>();
         lampLight.transform.SetParent(tower, false); lampLight.transform.localPosition = new Vector3(0f, 25.6f, 0f);
         lampLight.type = LightType.Point; lampLight.range = 45f; lampLight.intensity = 0f; lampLight.color = new Color(1f, 0.78f, 0.45f);
         lampLight.enabled = false;
         var assembly = ped.AddComponent<LampAssembly>();
-        assembly.visuals = new[] { oilV, manV, crankV.gameObject, lensV.gameObject, weightV.gameObject };
+        assembly.visuals = new[] { oilV, manV, crankV, lensV, weightV };
         assembly.flameVisual = flameV;
         assembly.lampLight = lampLight; assembly.towerPos = center;
         assembly.galleryDoor = galleryDoor;
