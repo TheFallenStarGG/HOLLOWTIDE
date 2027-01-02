@@ -306,13 +306,16 @@ public class CandlePuzzle : MonoBehaviour, IPersist
 
 public class ClimbLink : Interactable
 {
-    public Vector3 dest;
-    public float destYaw;
+    public Vector3 top, bottom;
+    public float topYaw, bottomYaw, splitY;
     void Awake() { prompt = "CLIMB"; }
+    bool Above { get { return PlayerController.I != null && PlayerController.I.transform.position.y > splitY; } }
+    public override string GetPrompt() { return Above ? "CLIMB DOWN" : "CLIMB UP"; }
     public override void Interact()
     {
+        bool above = Above;
         AudioDirector.Play("ladder", transform.position, 0.8f);
-        GameManager.I.StartCoroutine(GameManager.I.FadeTeleport(dest, destYaw, 0.35f));
+        GameManager.I.StartCoroutine(GameManager.I.FadeTeleport(above ? bottom : top, above ? bottomYaw : topYaw, 0.35f));
     }
 }
 
