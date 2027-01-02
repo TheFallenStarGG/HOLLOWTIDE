@@ -179,6 +179,11 @@ public class PlayerController : MonoBehaviour
     float shutterT;
     int echoSteps;
     Vector3 curVel, lastSafe;
+    readonly System.Collections.Generic.List<Vector3> trail = new System.Collections.Generic.List<Vector3>();
+    Vector3 stuckFrom;
+    Vector2 stuckInput;
+    float stuckTime;
+    bool stuckTurned;
     Interactable cur;
     bool holdBlocked;
     float titleYaw;
@@ -392,6 +397,7 @@ public class PlayerController : MonoBehaviour
             if (Time.time - lastToast > 3f) { gm.Toast("THE WATER IS TOO DEEP"); lastToast = Time.time; }
         }
         else if (cc.isGrounded && transform.position.y > -0.5f) lastSafe = transform.position;
+        Unstick(dt, mv, gm);
 
         float hSpeed = new Vector2(curVel.x, curVel.z).magnitude;
         if (gm.Playing) Distance += hSpeed * dt;
@@ -425,6 +431,33 @@ public class PlayerController : MonoBehaviour
         if (active) Interact(dt); else { ClearTarget(); }
 
         UpdateUnease(dt, gm);
+    }
+
+    void Unstick(float dt, Vector2 input, GameManager gm)
+    {
+        Vector3 here = transform.position;
+        if (cc.isGrounded && (trail.Count == 0 || (here - trail[trail.Count - 1]).sqrMagnitude > 4f))
+        {
+            trail.Add(here);
+            if (trail.Count > 20) trail.RemoveAt(0);
+        }
+        if (!cc.enabled || input.sqrMagnitude < 0.1f || (here - stuckFrom).sqrMagnitude > 0.8f)
+        {
+            stuckFrom = here; stuckTime = 0f; stuckTurned = false; stuckInput = input;
+            return;
+        }
+        stuckTime += dt;
+        if (Vector2.Angle(stuckInput, input) > 90f) stuckTurned = true;
+        if (stuckTime < 5f || !stuckTurned) return;
+        stuckTime = 0f;
+        for (int i = trail.Count - 1; i >= 0; i--)
+        {
+            if ((trail[i] - here).sqrMagnitude < 9f) continue;
+            cc.enabled = false; transform.position = trail[i]; cc.enabled = true;
+            trail.RemoveRange(i, trail.Count - i);
+            gm.Toast("YOU PULL YOURSELF FREE");
+            return;
+        }
     }
 
     bool OnDeck()
