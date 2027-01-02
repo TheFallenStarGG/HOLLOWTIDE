@@ -89,10 +89,10 @@ public static partial class World
             }
         MakeFlask(g, new Vector3(29.9f, y0 + 0.49f, 59.1f));
 
-        Box(g, new Vector3(36.3f, y0 + 0.55f, 57f), new Vector3(1.0f, 1.1f, 2.4f), mStone, true);
-        Box(g, new Vector3(36.3f, y0 + 1.12f, 57f), new Vector3(0.9f, 0.03f, 2.3f), mCloth, false);
-        Box(g, new Vector3(36.3f, y0 + 1.6f, 57f), new Vector3(0.08f, 0.9f, 0.08f), mWoodDark, false);
-        Box(g, new Vector3(36.3f, y0 + 1.8f, 57f), new Vector3(0.08f, 0.08f, 0.5f), mWoodDark, false);
+        Box(g, new Vector3(35.3f, y0 + 0.55f, 57f), new Vector3(1.0f, 1.1f, 2.4f), mStone, true);
+        Box(g, new Vector3(35.3f, y0 + 1.12f, 57f), new Vector3(0.9f, 0.03f, 2.3f), mCloth, false);
+        Box(g, new Vector3(35.3f, y0 + 1.6f, 57f), new Vector3(0.08f, 0.9f, 0.08f), mWoodDark, false);
+        Box(g, new Vector3(35.3f, y0 + 1.8f, 57f), new Vector3(0.08f, 0.08f, 0.5f), mWoodDark, false);
         Cyl(g, new Vector3(35.2f, y0 + 0.6f, 55.2f), 0.08f, 1.2f, mWoodDark, true);
         Box(g, new Vector3(35.2f, y0 + 1.25f, 55.2f), new Vector3(0.42f, 0.05f, 0.55f), mWoodDark, false).transform.rotation = Quaternion.Euler(0f, 0f, 22f);
         MakeNote(g, "hymn", new Vector3(35.2f, y0 + 1.3f, 55.2f), 90f, 0f).transform.rotation = Quaternion.Euler(0f, 90f, 22f);
