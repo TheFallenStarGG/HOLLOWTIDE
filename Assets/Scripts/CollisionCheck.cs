@@ -120,6 +120,7 @@ public class CollisionCheck : MonoBehaviour
                 int i = a.GetInstanceID(), j = b.GetInstanceID();
                 long key = ((long)Mathf.Min(i, j) << 32) ^ (uint)Mathf.Max(i, j);
                 if (!seen.Add(key)) continue;
+                if (Intended(PathOf(a.transform), PathOf(b.transform))) continue;
                 Vector3 dir;
                 float depth;
                 if (Physics.ComputePenetration(a, a.transform.position, a.transform.rotation, b, b.transform.position, b.transform.rotation, out dir, out depth) && depth > 0.08f)
@@ -136,6 +137,20 @@ public class CollisionCheck : MonoBehaviour
         int n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (Fit + 0.06f), feet + Vector3.up * (height - Fit + 0.04f), Fit, buffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         blocker = n > 0 ? buffer[0] : null;
         return n == 0;
+    }
+
+    static bool Overhead(Vector3 feet)
+    {
+        RaycastHit hit;
+        return Physics.SphereCast(feet + Vector3.up * (Crouch - 0.15f), 0.15f, Vector3.up, out hit, Height - Crouch, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y < -0.5f;
+    }
+
+    static bool Intended(string a, string b)
+    {
+        if (a.StartsWith("Terrain/") || b.StartsWith("Terrain/")) return true;
+        if (a.Contains("Gable") || b.Contains("Gable") || a.Contains("RoofSolid") || b.Contains("RoofSolid")) return true;
+        if (a.Contains("LampFloor") || b.Contains("LampFloor")) return true;
+        return a == b && (a.Contains("Wall") || a.Contains("Rim") || a.StartsWith("Marsh/"));
     }
 
     bool Land(Vector3 from, float x, float z, out Vector3 feet)
@@ -188,7 +203,7 @@ public class CollisionCheck : MonoBehaviour
                     if (!Free(next, Height, out blocker))
                     {
                         Collider low;
-                        if (Free(next, Crouch, out low))
+                        if (Free(next, Crouch, out low) && Overhead(next))
                         {
                             string name = PathOf(blocker.transform);
                             int count;
@@ -204,7 +219,11 @@ public class CollisionCheck : MonoBehaviour
             foreach (var c in climbs)
             {
                 Bounds b = c.GetComponent<Collider>().bounds;
-                if (p.y > b.max.y || p.y < b.min.y - 1.2f || (b.ClosestPoint(p + Vector3.up) - (p + Vector3.up)).magnitude > 1.5f) continue;
+                if (p.y > b.max.y || p.y < b.min.y - 1.2f) continue;
+                Vector3 eye = p + Vector3.up * 1.62f;
+                Vector3 aim = b.ClosestPoint(eye) - eye;
+                RaycastHit sight;
+                if (aim.magnitude > 2.9f || !Physics.SphereCast(eye, 0.09f, aim.normalized, out sight, 2.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || sight.collider.GetComponentInParent<ClimbLink>() != c) continue;
                 Vector3 dest = p.y > c.splitY ? c.bottom : c.top, landed;
                 if (Land(dest, dest.x, dest.z, out landed)) back[Node(landed, queue)].Add(from);
             }
