@@ -97,7 +97,7 @@ public static partial class World
         rs.dial = dl;
         MakeNote(g, "gatelog", new Vector3(-12.6f, y0 + 0.8f, 4.35f), 20f);
         Chair(g, new Vector3(-11.8f, y0 + 0.1f, 3.6f), 270f, 0.45f);
-        Bed(g, new Vector3(-10.3f, y0 + 0.1f, 5.3f), 90f, 0.75f, 1.9f, 1f);
+        Bed(g, new Vector3(-10.55f, y0 + 0.1f, 5.3f), 90f, 0.75f, 1.9f, 1f);
         Stove(g, new Vector3(-9.2f, y0 + 0.1f, 5.15f), 2.4f);
         WallNote(g, "tide", new Vector3(-9.3f, y0 + 1.7f, 5.68f), Vector3.back);
         Box(g, new Vector3(-13.3f, y0 + 1.4f, 5.0f), new Vector3(0.3f, 0.05f, 1.2f), mWoodDark, false);
